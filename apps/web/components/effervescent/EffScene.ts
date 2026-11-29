@@ -67,6 +67,8 @@ export class EffScene {
   private content: EffSceneContent | undefined;
   /** Studio models of the exploded view, loaded once per content (cm, anchored, turned up). */
   private models = new Map<string, THREE.Object3D>();
+  /** The real cap (E5), placed in mm with its inner ceiling at the origin; null: the drawn cap. */
+  private capModel: THREE.Object3D | null = null;
   /** Content arrived while the shaders compiled: rebuild once they are done. */
   private stale = false;
   private progress = 0;
@@ -194,8 +196,13 @@ export class EffScene {
         img.src = src;
       });
     const mounts = Object.values(c?.parts ?? {}).flat().filter((p) => p.mount);
-    const placeMounted = mounts.length ? (await import("@/components/sections/blocks/partScene")).placeMounted : null;
-    const [logo, sleeve, tablet, crown, ...models] = await Promise.all([
+    const placeMounted = mounts.length || c?.capModel ? (await import("@/components/sections/blocks/partScene")).placeMounted : null;
+    // The real cap: its spiral cage runs along +Z into the tube; the inner ceiling is just above z = 0.
+    const capModel = c?.capModel
+      ? placeMounted!({ src: c.capModel.src, axis: "+Z", anchorMm: [0, 0, 0.2], look: { finish: "gloss", hex: "#f2f3f1" } }, new THREE.Vector3(0, -1, 0)).catch(() => null)
+      : Promise.resolve(null);
+    const [cap, logo, sleeve, tablet, crown, ...models] = await Promise.all([
+      capModel,
       image(c?.logo),
       image(c?.sleeve),
       image(c?.tablet),
@@ -215,6 +222,8 @@ export class EffScene {
     if (this.disposed || c !== this.content) return;
     for (const m of this.models.values()) disposeTree(m);
     this.models = new Map(models.filter((m): m is readonly [string, THREE.Group] => !!m));
+    if (this.capModel) disposeTree(this.capModel);
+    this.capModel = cap;
     this.art = { word: c?.word || DRAWN_ART.word, logo, sleeve, tablet, crown, ...(c?.stage ? { tabletColor: c.stage.tabletColor, speckleColor: c.stage.speckleColor } : {}) };
     this.glass.setArt(this.art);
     if (this.warmed) this.build();
@@ -225,7 +234,31 @@ export class EffScene {
   /** The pieces for the current cap, each studio model a fresh copy (rebuilds dispose the old). */
   private pieces(): PieceSpec[] {
     const list = this.content?.parts[this.variant];
-    if (!list) return DEFAULT_PIECES;
+    const base: PieceSpec[] = list ? this.listPieces(list) : DEFAULT_PIECES;
+    // The real cap is one moulded piece with its spiral cage: it stands for the drawn cap, and the
+    // drawn cage goes (E5). Scaled from the diameter it was drawn for.
+    const real = this.capModel;
+    const cm = this.content?.capModel;
+    if (!real || !cm || !cm.variants.includes(this.variant)) return base;
+    return base.flatMap((p): PieceSpec[] => {
+      if (p.kind === "cage") return [];
+      if (p.kind !== "cap") return [p];
+      const model = new THREE.Group();
+      const copy = real.clone(true);
+      copy.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.geometry = m.geometry.clone();
+        m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone();
+      });
+      copy.scale.setScalar(0.1 * ((this.size.d * 10) / cm.diameter));
+      model.add(copy);
+      model.updateMatrixWorld(true);
+      return [{ id: p.id, kind: "model", gap: p.gap, model }];
+    });
+  }
+
+  private listPieces(list: NonNullable<EffSceneContent["parts"]>[CapVariant]): PieceSpec[] {
     return list.flatMap((p): PieceSpec[] => {
       if (p.kind !== "model") return [{ id: p.id, kind: p.kind, gap: p.gap, ...(p.color ? { color: p.color } : {}) }];
       const src = this.models.get(p.id);
@@ -295,9 +328,10 @@ export class EffScene {
    */
   productShot(pxPerMm: number, exploded = false) {
     const { d, h } = this.size;
-    const R = (d / 2) * 1.12;
     const parts = this.assembly!.parts;
     parts.forEach((p) => (p.obj.position.y = exploded ? p.open : p.closed));
+    // The frame fits the widest piece (the real cap is wider than the drawn one, E5).
+    const R = Math.max((d / 2) * 1.12, this.assembly!.radius);
     this.assembly!.root.position.set(0, 0, 0);
     this.assembly!.root.quaternion.identity();
     const top = exploded ? this.assembly!.top.open : this.assembly!.top.closed;

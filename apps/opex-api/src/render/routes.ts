@@ -48,6 +48,7 @@ const SceneInput = z.object({
   crown: SitePath.optional(),
   parts: z.object({ spiral: z.array(ScenePart).max(16), plain: z.array(ScenePart).max(16) }),
   stage: Stage.optional(),
+  capModel: z.object({ src: SitePath, diameter: z.number().min(10).max(80), variants: z.array(z.enum(["spiral", "plain"])).max(2) }).optional(),
 });
 
 /** Approved studio models by id, from a `product.parts` revision's data. */
@@ -103,7 +104,8 @@ export const touchesRender = (changes: Change[]) =>
       c.path === "/data" ||
       /^\/data\/art(\/|$)/.test(c.path) ||
       /^\/data\/assembly(\/|$)/.test(c.path) ||
-      /^\/data\/stage(\/|$)/.test(c.path),
+      /^\/data\/stage(\/|$)/.test(c.path) ||
+      /^\/data\/capModel(\/|$)/.test(c.path),
   );
 
 /** The 3D studio's approved models (the published library, as the site shows it). */

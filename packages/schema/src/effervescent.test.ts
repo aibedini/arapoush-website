@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { EFF_DEFAULT_PARTS, effParts, effSceneContent } from "./effervescent.ts";
+import { EFF_DEFAULT_PARTS, effCapModel, effParts, effSceneContent } from "./effervescent.ts";
 
 const file = JSON.parse(readFileSync(new URL("../../../apps/web/content/products/effervescent-tube.json", import.meta.url), "utf8"));
 
@@ -30,4 +30,14 @@ test("scene content: drawn defaults when the art is empty; studio models resolve
   assert.equal(c.logo, "/logo.png");
   assert.equal(c.sleeve, undefined);
   assert.equal(c.parts.spiral[0]?.mount?.src, "/m.glb");
+});
+
+test("cap model (E5): a site GLB path, a sane diameter and known variants, or nothing", () => {
+  assert.deepEqual(effCapModel({ src: "/models/eff/cap27.glb", diameter: 27, variants: ["spiral", "x"] }), { src: "/models/eff/cap27.glb", diameter: 27, variants: ["spiral"] });
+  assert.equal(effCapModel({ src: "https://evil.example/cap.glb" }), undefined);
+  assert.equal(effCapModel({ src: "/models/../api/x.glb" }), undefined);
+  assert.equal(effCapModel({ src: "/images/cap.png" }), undefined, "a model, not an image");
+  assert.deepEqual(effCapModel({ src: "/media/ast_01KB0000000000000000000000.glb", diameter: 500 }), { src: "/media/ast_01KB0000000000000000000000.glb", diameter: 27, variants: ["spiral", "plain"] });
+  const file = JSON.parse(readFileSync(new URL("../../../apps/web/content/products/effervescent-tube.json", import.meta.url), "utf8"));
+  assert.deepEqual(effSceneContent(file, () => undefined).capModel, { src: "/models/eff/cap27.glb", diameter: 27, variants: ["spiral"] }, "the shipped cap reaches the scene");
 });

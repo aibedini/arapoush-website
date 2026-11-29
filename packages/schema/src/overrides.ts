@@ -37,6 +37,8 @@ export const OVERRIDES: Override[] = [
   { type: "product.effervescent.page", path: "/data/images/poster", set: { locked: true } },
   { type: "product.effervescent.page", path: "/data/images/uses", set: { locked: true } },
   { type: "product.effervescent.page", path: "/data/images/posters", set: { locked: true } },
+  // The real cap (E5), converted from Arapoush's CAD file by our team.
+  { type: "product.effervescent.page", path: "/data/capModel", set: { locked: true } },
   // Section order and the exploded parts are operator work, like the tube page's layout (E1, E3).
   { type: "product.effervescent.page", path: "/layout/sections", set: { operatorOnly: true } },
   { type: "product.effervescent.page", path: "/data/assembly/parts", set: { operatorOnly: true } },
