@@ -292,6 +292,10 @@ test("backfill: fields added after the import reach existing entries without pub
       const data = structuredClone((await getRevision(q, e.draft_revision_id!)).data) as Record<string, any>;
       data.data.sizes[0].render = { src: "/media/ast_01KB0000000000000000000000.glb" };
       data.data.caps.variants[0].photo = { src: "" };
+      const { width: _w, height: _h, ...noSize } = data.data.sizes[1].render;
+      data.data.sizes[1].render = noSize;
+      data.data.sizes[2].id = "renamed";
+      data.data.sizes[2].render = { src: "/media/ast_01KB0000000000000000000001.glb" };
       // Stored before images were checked (saveDraft refuses it now): written as a raw revision.
       const id = `rev_TEST${Date.now()}`;
       await q(`INSERT INTO revisions (id, entry_id, number, data, data_hash, parent_revision_id, author_principal_id) SELECT $1, entry_id, number + 1, $2, 'x', id, author_principal_id FROM revisions WHERE id = $3`, [id, JSON.stringify(data), e.draft_revision_id]);
@@ -301,6 +305,8 @@ test("backfill: fields added after the import reach existing entries without pub
     s = await state();
     assert.match(String(getAt(s.draft, "/data/sizes[0]/render/src")), /\.(webp|png|jpe?g|avif)$/, "size render restored");
     assert.match(String(getAt(s.draft, "/data/caps/variants[0]/photo/src")), /\.(webp|png|jpe?g|avif)$/, "cap photo restored");
+    assert.ok(Number(getAt(s.draft, "/data/sizes[1]/render/width")) > 0, "a render without its pixel size is restored");
+    assert.match(String(getAt(s.draft, "/data/sizes[2]/render/src")), /\.webp$/, "a renamed size is matched by position");
   } finally {
     await t.close();
   }
