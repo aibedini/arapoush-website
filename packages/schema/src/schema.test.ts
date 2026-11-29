@@ -99,3 +99,17 @@ test("field paths refuse prototype keys (S2: prototype pollution)", () => {
   assert.throws(() => setAt({ a: {} }, "/__proto__@polluted", "yes"));
   assert.equal(({} as Record<string, unknown>).polluted, undefined);
 });
+
+test("image and file paths stay plain site paths (S6: no traversal, no markup, sizes are numbers)", () => {
+  const img = { kind: "image" } as const;
+  const file = { kind: "file" } as const;
+  const codes = (f: Parameters<typeof validate>[0], v: unknown) => validate(f, v).issues.map((i) => i.code);
+  assert.deepEqual(codes(img, { src: "/media/ast_01HZZZZZZZZZZZZZZZZZZZZZZZ.webp", width: 1200, height: 800 }), []);
+  assert.deepEqual(codes(img, { src: "/images/../api/opex/preview?exit=1" }), ["IMAGE_PATH"]);
+  assert.deepEqual(codes(img, { src: '/media/x.webp" onerror="alert(1)' }), ["IMAGE_PATH"]);
+  assert.deepEqual(codes(img, { src: "/images/a.png", width: "100%;x" }), ["TYPE"]);
+  assert.deepEqual(codes(file, "/files/video/factory.mp4"), []);
+  assert.deepEqual(codes(file, "/files/../../etc/passwd"), ["FILE"]);
+  assert.deepEqual(codes(file, { src: "javascript:alert(1)" }), ["FILE"]);
+  assert.deepEqual(codes(file, { src: "/media/ast_01HZZZZZZZZZZZZZZZZZZZZZZZ.woff2" }), []);
+});

@@ -122,8 +122,12 @@ Replay caches (signature nonces, DPoP `jti`, assertion `jti`) share the `jti_see
 - **Validation.**
   - Every request is parsed with its route contract's zod schema.
   - Every response is checked against the contract in the tests (docs/DOCS-PLAN.md, D2).
-- **Rich text.** Content text is rendered as React elements. The only raw HTML the site writes is
-  JSON-LD, serialized with `<` escaped.
+- **Rich text.** Content text is rendered as React elements. The only raw markup the site writes is
+  JSON-LD (serialized with `<` escaped) and two stylesheets built from checked values only: the
+  slider's (`sliderCss.ts`: clamped numbers, whitelisted colours, fonts and alignments) and the
+  uploaded fonts' (`fonts.ts`: slug keys, `/media/ast_…` sources).
+- **Paths in content.** Images must be `/images/…` or `/media/…` and files `/files/…` or
+  `/media/…`, in plain characters with no `..`; image sizes are numbers (`validate.ts`).
 - **Media.**
   - The real type of an upload comes from its magic bytes, never from its name or `Content-Type`.
   - Raster images are always re-encoded to WebP. This strips EXIF and GPS data and breaks
@@ -184,6 +188,22 @@ authorization, client side, deployment). Fixed:
 | Site had no CSP; `/media` SVG lost its sandbox through the site | `object-src`, `base-uri`, `form-action`, `frame-ancestors`; sandbox on `/media` |
 | Next.js 15.5.28 advisories | Next 15.5.29 |
 | Token comparison leaked the length | Both sides hashed first |
+
+## Security review, November 2026 (S6)
+
+A second white-box pass over the API, console, website and deployment files, plus a dependency
+audit (`pnpm audit --prod`: one moderate advisory, in lint tooling only). The S2 fixes held. Fixed:
+
+| Finding | Fix |
+|---|---|
+| A file field stored as `{ src }` accepted any `src` (for example `javascript:`); image `src` allowed `..` and sizes of any type | `validate.ts` checks both like the string form; test |
+| The slider stylesheet trusted `align` to be validated upstream | Whitelisted where the CSS is written; test |
+| The render API answered on the public OPEX name (token-guarded, but not needed there) | Caddy answers `/v1/render/*` with 404, like the console and delivery APIs |
+
+Server items from this review (not in the repository): `CONSOLE_ALLOW` should list the office or
+VPN ranges rather than the whole internet (a public sign-in page lets anyone lock an operator out
+by guessing), SSH should take keys only with root password login off, and the host needs a firewall
+and fail2ban.
 
 Still open (deployment decisions): a DMARC check before threading inbound mail into tickets,
 Turnstile required in production when confirmation emails are on, the `__Host-` cookie prefix, and

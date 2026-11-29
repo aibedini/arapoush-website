@@ -33,8 +33,9 @@
 	# 		trust_pool file /etc/caddy/partner-ca.pem
 	# 	}
 	# }
-	# The console API and delivery API are internal: the console and site reach the API directly.
-	@internal path /v1/manage/* /v1/delivery/* /metrics
+	# The console, delivery and render APIs are internal: the console, site and renderer reach the
+	# API directly on the internal network, so none of them needs to answer on the public name (S6).
+	@internal path /v1/manage/* /v1/delivery/* /v1/render/* /metrics
 	respond @internal 404
 	reverse_proxy opex-api:4000 {
 		header_up X-Client-Cert-Sha256 {http.request.tls.client.fingerprint}
