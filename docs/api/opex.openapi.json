@@ -27011,7 +27011,7 @@
       "post": {
         "operationId": "queueRender",
         "summary": "Render the effervescent page's 3D images again",
-        "description": "Queues a job for the current draft; older pending jobs are superseded. Jobs are also queued automatically when sizes or caps change.\n\n**Permission:** `render.run`; built-in roles with it by default: super_admin; fresh step-up (authenticator) required.\n\n**Audit:** records `render.queued`.\n\n**Source:** `apps/opex-api/src/render/routes.ts`",
+        "description": "Queues a job for the current draft; older pending jobs are superseded. Jobs are also queued automatically when sizes, caps, the print artwork or the exploded parts change.\n\n**Permission:** `render.run`; built-in roles with it by default: super_admin; fresh step-up (authenticator) required.\n\n**Audit:** records `render.queued`.\n\n**Source:** `apps/opex-api/src/render/routes.ts`",
         "tags": [
           "Content"
         ],
@@ -37626,6 +37626,179 @@
                         },
                         "renderPxPerMm": {
                           "type": "number"
+                        },
+                        "scene": {
+                          "type": "object",
+                          "properties": {
+                            "word": {
+                              "type": "string"
+                            },
+                            "logo": {
+                              "type": "string"
+                            },
+                            "sleeve": {
+                              "type": "string"
+                            },
+                            "tablet": {
+                              "type": "string"
+                            },
+                            "crown": {
+                              "type": "string"
+                            },
+                            "parts": {
+                              "type": "object",
+                              "properties": {
+                                "spiral": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cap",
+                                          "cage",
+                                          "cartridge",
+                                          "ring",
+                                          "model"
+                                        ]
+                                      },
+                                      "gap": {
+                                        "type": "number",
+                                        "description": "Space under the piece in the exploded view, percent of the diameter."
+                                      },
+                                      "color": {
+                                        "type": "string"
+                                      },
+                                      "mount": {
+                                        "description": "A 3D studio model (kind model).",
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "body",
+                                              "closure",
+                                              "insert"
+                                            ]
+                                          },
+                                          "src": {
+                                            "type": "string"
+                                          },
+                                          "axis": {
+                                            "type": "string"
+                                          },
+                                          "anchorMm": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "look": {}
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "src",
+                                          "axis",
+                                          "anchorMm"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "kind",
+                                      "gap"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "plain": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cap",
+                                          "cage",
+                                          "cartridge",
+                                          "ring",
+                                          "model"
+                                        ]
+                                      },
+                                      "gap": {
+                                        "type": "number",
+                                        "description": "Space under the piece in the exploded view, percent of the diameter."
+                                      },
+                                      "color": {
+                                        "type": "string"
+                                      },
+                                      "mount": {
+                                        "description": "A 3D studio model (kind model).",
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "body",
+                                              "closure",
+                                              "insert"
+                                            ]
+                                          },
+                                          "src": {
+                                            "type": "string"
+                                          },
+                                          "axis": {
+                                            "type": "string"
+                                          },
+                                          "anchorMm": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "look": {}
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "src",
+                                          "axis",
+                                          "anchorMm"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "kind",
+                                      "gap"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "spiral",
+                                "plain"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Exploded pieces per cap variant, top to bottom."
+                            }
+                          },
+                          "required": [
+                            "word",
+                            "parts"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Print, marks and exploded parts from the draft (site paths); the renderer passes it to window.__effScene.setContent. Absent on jobs queued before E2."
                         }
                       },
                       "required": [

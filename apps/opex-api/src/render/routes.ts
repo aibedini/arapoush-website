@@ -1,6 +1,6 @@
 import { RENDER, RenderResult, Shot } from "./contract.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { getAt, setAt } from "@arapoush/schema";
+import { effSceneContent, getAt, setAt, type EffMount, type EffSceneContent } from "@arapoush/schema";
 import { z } from "zod";
 import type { Deps } from "../app.ts";
 import { audit, type Actor, type RequestInfo } from "../audit/audit.ts";
@@ -28,26 +28,64 @@ const STALE_MINUTES = 15;
 const RENDERER: Actor = { kind: "service", id: "renderer", display: "3D renderer" };
 
 type Size = { id: string; d: number; h: number };
-export type RenderInput = { sizes: Size[]; caps: string[]; defaultSize: string; renderPxPerMm: number };
+export type RenderInput = { sizes: Size[]; caps: string[]; defaultSize: string; renderPxPerMm: number; scene?: EffSceneContent };
 
-/** The parts of a draft the renderer needs, checked so the scene never gets absurd geometry. */
-export function renderInput(data: unknown): RenderInput {
+/** Site paths only: the renderer's browser never fetches another origin's artwork or model. */
+const SitePath = z.string().max(300).regex(/^\/(?!\/)[\w\-./%]+$/);
+const ScenePart = z.object({
+  id: z.string().regex(/^[\w-]{1,40}$/),
+  kind: z.enum(["cap", "cage", "cartridge", "ring", "model"]),
+  gap: z.number().min(0).max(200),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+  mount: z.object({ kind: z.enum(["body", "closure", "insert"]), src: SitePath, axis: z.enum(["+Y", "-Y", "+X", "-X", "+Z", "-Z"]), anchorMm: z.tuple([z.number(), z.number(), z.number()]), look: z.unknown().optional() }).optional(),
+});
+const SceneInput = z.object({
+  word: z.string().min(1).max(24),
+  logo: SitePath.optional(),
+  sleeve: SitePath.optional(),
+  tablet: SitePath.optional(),
+  crown: SitePath.optional(),
+  parts: z.object({ spiral: z.array(ScenePart).max(16), plain: z.array(ScenePart).max(16) }),
+});
+
+/** Approved studio models by id, from a `product.parts` revision's data. */
+export function partLookup(library: unknown): (id: string) => EffMount | undefined {
+  const parts = ((getAt(library, "/parts") as Record<string, unknown>[] | undefined) ?? []).filter((p) => p && typeof p === "object");
+  return (id) => {
+    const p = parts.find((x) => x.id === id) as (EffMount & { id: string }) | undefined;
+    return p ? { kind: p.kind, src: p.src, axis: p.axis, anchorMm: p.anchorMm, ...(p.look ? { look: p.look } : {}) } : undefined;
+  };
+}
+
+/**
+ * The parts of a draft the renderer needs, checked so the scene never gets absurd geometry: sizes,
+ * caps and scale, plus the print, marks and exploded parts (E2, E3) with studio models resolved.
+ */
+export function renderInput(data: unknown, part: (id: string) => EffMount | undefined = () => undefined, siteLogo?: string): RenderInput {
   const d = (getAt(data, "/data") ?? {}) as { sizes?: Size[]; caps?: { variants?: { id: string }[] }; defaultSize?: string; renderPxPerMm?: number };
-  const input = { sizes: (d.sizes ?? []).map((s) => ({ id: s.id, d: s.d, h: s.h })), caps: (d.caps?.variants ?? []).map((v) => v.id), defaultSize: d.defaultSize ?? "", renderPxPerMm: d.renderPxPerMm ?? 0 };
+  const input = {
+    sizes: (d.sizes ?? []).map((s) => ({ id: s.id, d: s.d, h: s.h })),
+    caps: (d.caps?.variants ?? []).map((v) => v.id),
+    defaultSize: d.defaultSize ?? "",
+    renderPxPerMm: d.renderPxPerMm ?? 0,
+    scene: effSceneContent(d as Parameters<typeof effSceneContent>[0], part, siteLogo),
+  };
   return z
     .object({
       sizes: z.array(z.object({ id: z.string().regex(/^[\w-]{1,40}$/), d: z.number().min(10).max(80), h: z.number().min(30).max(320) })).min(1).max(30),
       caps: z.array(z.string().regex(/^[\w-]{1,40}$/)).max(10),
       defaultSize: z.string().min(1),
       renderPxPerMm: z.number().min(1).max(20),
+      scene: SceneInput,
     })
     .refine((x) => x.sizes.some((s) => s.id === x.defaultSize), "defaultSize must be one of the sizes")
-    .parse(input);
+    .parse(input) as RenderInput;
 }
 
 /**
  * True when a draft change alters what the renders show: a size added, removed or resized, a cap
- * variant added or removed, the scale or the hero size. Marker positions, names and photos are not.
+ * variant added or removed, the scale or the hero size, the print and marks, or the exploded
+ * parts. Marker positions, names and photos are not.
  */
 export const touchesRender = (changes: Change[]) =>
   changes.some(
@@ -55,14 +93,39 @@ export const touchesRender = (changes: Change[]) =>
       c.path === "/data/defaultSize" ||
       c.path === "/data/renderPxPerMm" ||
       /^\/data\/sizes(\[id=[^\]]+\](\/(d|h|id))?)?$/.test(c.path) ||
-      /^\/data\/caps\/variants(\[id=[^\]]+\](\/id)?)?$/.test(c.path),
+      /^\/data\/caps\/variants(\[id=[^\]]+\](\/id)?)?$/.test(c.path) ||
+      c.path === "/data" ||
+      /^\/data\/art(\/|$)/.test(c.path) ||
+      /^\/data\/assembly(\/|$)/.test(c.path),
   );
+
+/** The 3D studio's approved models (the published library, as the site shows it). */
+async function approvedParts(q: Q, tenant: string) {
+  try {
+    const e = await getEntry(q, tenant, "product.parts");
+    const rev = e.published_revision_id ?? e.draft_revision_id;
+    return partLookup(rev ? (await getRevision(q, rev)).data : undefined);
+  } catch {
+    return partLookup(undefined);
+  }
+}
+
+/** The site's published logo, for the drawn sleeve when the page has no logo of its own. */
+async function siteLogo(q: Q, tenant: string) {
+  try {
+    const e = await getEntry(q, tenant, "global.site");
+    const src = e.published_revision_id ? getAt((await getRevision(q, e.published_revision_id)).data, "/images/logo/src") : undefined;
+    return typeof src === "string" ? src : "/images/logo.png";
+  } catch {
+    return "/images/logo.png";
+  }
+}
 
 /** Queues a render of the entry's current draft; older pending jobs for it are superseded. */
 export async function enqueueRender(q: Q, tenant: string, who: { actor: Actor; request: RequestInfo }, reason: string) {
   const e = await getEntry(q, tenant, RENDER_TYPE);
   if (!e.draft_revision_id) throw badRequest("NO_DRAFT", "Nothing to render");
-  const input = renderInput((await getRevision(q, e.draft_revision_id)).data);
+  const input = renderInput((await getRevision(q, e.draft_revision_id)).data, await approvedParts(q, tenant), await siteLogo(q, tenant));
   await q(`UPDATE render_jobs SET status = 'superseded', finished_at = clock_timestamp() WHERE tenant_id = $1 AND type_key = $2 AND status = 'pending'`, [tenant, RENDER_TYPE]);
   const id = ulid("rnd_");
   await q(`INSERT INTO render_jobs (id, tenant_id, type_key, revision_id, input, created_by) VALUES ($1,$2,$3,$4,$5,$6)`, [id, tenant, RENDER_TYPE, e.draft_revision_id, JSON.stringify(input), who.actor.id]);

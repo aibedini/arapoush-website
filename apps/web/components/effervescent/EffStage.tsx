@@ -6,6 +6,7 @@ import RollText from "@/components/ui/RollText";
 import type { Dictionary } from "@/lib/i18n";
 import type { EffProduct, EffSizeDef } from "@/lib/products";
 import type { EffScene } from "./EffScene";
+import type { EffSceneContent } from "@/lib/effScene";
 import styles from "./Effervescent.module.css";
 
 type Props = {
@@ -14,6 +15,8 @@ type Props = {
   size: EffSizeDef;
   dir: "rtl" | "ltr";
   locale: string;
+  /** Print, marks and exploded parts from content (E2, E3). */
+  scene?: EffSceneContent;
 };
 
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
@@ -34,7 +37,7 @@ function softwareGL() {
  * scrubbed by scroll (so it reverses on the way up). Until WebGL is ready, and wherever it fails, a
  * render of the same tube stands in.
  */
-export default function EffStage({ t, product, size, dir, locale }: Props) {
+export default function EffStage({ t, product, size, dir, locale, scene: content }: Props) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -73,7 +76,7 @@ export default function EffStage({ t, product, size, dir, locale }: Props) {
           canvas: canvas.current!,
           reducedMotion: reduced,
           side,
-          logo: "/images/logo.png",
+          content,
           onInteract: () => setTouched(true),
           onPoured: setPoured,
           onGlass: setCanDrop,
@@ -134,7 +137,7 @@ export default function EffStage({ t, product, size, dir, locale }: Props) {
       s?.dispose();
       scene.current = null;
     };
-  }, [side, size.d, size.h]);
+  }, [side, size.d, size.h, content]);
 
   // Art-directed poster: a wide and a tall render of the same tube, already on the right side.
   // Rendered images from content, or the original files named after the poster.

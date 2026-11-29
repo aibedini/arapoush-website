@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { capAssembly, tabletGeometry, tabletMaterial, tubeBody, type Assembly, type CapVariant } from "./EffParts";
+import { capAssembly, DEFAULT_PIECES, DRAWN_ART, tabletGeometry, tabletMaterial, tubeBody, type Art, type Assembly, type CapVariant, type PieceSpec } from "./EffParts";
+import type { EffSceneContent } from "@/lib/effScene";
 import { Glass } from "./EffGlass";
 import { Environment } from "./EffEnvironment";
 
@@ -16,7 +17,8 @@ export type EffSceneOptions = {
   reducedMotion: boolean;
   /** -1 puts the hero tube on the left (Persian), +1 on the right (English, Turkish). */
   side: 1 | -1;
-  logo: string;
+  /** Print, marks and exploded parts from content (E2, E3); without it, the drawn design. */
+  content?: EffSceneContent;
   onInteract?: () => void;
   /** Called when tablets come out or go back in (the page shows a "tap the tablets" hint). */
   onPoured?: (out: boolean) => void;
@@ -61,7 +63,12 @@ export class EffScene {
   private size = { d: 2.7, h: 17.5 };
   private neck = 0.5;
   private variant: CapVariant = "spiral";
-  private logo: THREE.Texture | null = null;
+  private art: Art = DRAWN_ART;
+  private content: EffSceneContent | undefined;
+  /** Studio models of the exploded view, loaded once per content (cm, anchored, turned up). */
+  private models = new Map<string, THREE.Object3D>();
+  /** Content arrived while the shaders compiled: rebuild once they are done. */
+  private stale = false;
   private progress = 0;
   /** Scroll position the story eases towards (scroll is damped, so wheel steps glide). */
   private target = 0;
@@ -141,14 +148,9 @@ export class EffScene {
     };
     this.scene.add(this.world.root, this.rig, this.shadow, this.glass.root);
 
-    new THREE.TextureLoader().load(o.logo, (tex) => {
-      if (this.disposed) return tex.dispose();
-      tex.colorSpace = THREE.SRGBColorSpace;
-      this.logo = tex;
-      // Rebuilding mid-compile would dispose materials the compiler is waiting on.
-      if (this.warmed) this.build();
-    });
+    this.content = o.content;
     this.build();
+    void this.setContent(o.content);
 
     o.canvas.style.touchAction = "pan-y";
     o.canvas.addEventListener("pointerdown", this.down);
@@ -173,6 +175,70 @@ export class EffScene {
     if (d / 10 === this.size.d && h / 10 === this.size.h) return;
     this.size = { d: d / 10, h: h / 10 };
     this.build();
+  }
+
+  /**
+   * Print, marks and parts (E2, E3). Images and studio models load first; the scene then rebuilds
+   * (after warm-up, since rebuilding mid-compile would dispose materials the compiler waits on).
+   * The OPEX renderer awaits it with a draft's content.
+   */
+  async setContent(c: EffSceneContent | undefined) {
+    this.content = c;
+    const image = (src?: string) =>
+      new Promise<HTMLImageElement | null>((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    const mounts = Object.values(c?.parts ?? {}).flat().filter((p) => p.mount);
+    const placeMounted = mounts.length ? (await import("@/components/sections/blocks/partScene")).placeMounted : null;
+    const [logo, sleeve, tablet, crown, ...models] = await Promise.all([
+      image(c?.logo),
+      image(c?.sleeve),
+      image(c?.tablet),
+      image(c?.crown),
+      ...mounts.map(async (p) => {
+        try {
+          const holder = await placeMounted!(p.mount!, new THREE.Vector3(0, p.mount!.kind === "closure" ? -1 : 1, 0));
+          holder.scale.setScalar(0.1); // millimetres → the scene's centimetres
+          const wrap = new THREE.Group();
+          wrap.add(holder);
+          return [p.id, wrap] as const;
+        } catch {
+          return null;
+        }
+      }),
+    ]);
+    if (this.disposed || c !== this.content) return;
+    for (const m of this.models.values()) disposeTree(m);
+    this.models = new Map(models.filter((m): m is readonly [string, THREE.Group] => !!m));
+    this.art = { word: c?.word || DRAWN_ART.word, logo, sleeve, tablet, crown };
+    this.glass.setArt(this.art);
+    if (this.warmed) this.build();
+    else this.stale = true;
+    this.invalidate();
+  }
+
+  /** The pieces for the current cap, each studio model a fresh copy (rebuilds dispose the old). */
+  private pieces(): PieceSpec[] {
+    const list = this.content?.parts[this.variant];
+    if (!list) return DEFAULT_PIECES;
+    return list.flatMap((p): PieceSpec[] => {
+      if (p.kind !== "model") return [{ id: p.id, kind: p.kind, gap: p.gap, ...(p.color ? { color: p.color } : {}) }];
+      const src = this.models.get(p.id);
+      if (!src) return [];
+      const model = src.clone(true);
+      model.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.geometry = m.geometry.clone();
+        m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone();
+      });
+      return [{ id: p.id, kind: "model", gap: p.gap, model }];
+    });
   }
 
   setVariant(v: CapVariant) {
@@ -231,11 +297,10 @@ export class EffScene {
     const { d, h } = this.size;
     const R = (d / 2) * 1.12;
     const parts = this.assembly!.parts;
-    const capH = d * 0.42;
     parts.forEach((p) => (p.obj.position.y = exploded ? p.open : p.closed));
     this.assembly!.root.position.set(0, 0, 0);
     this.assembly!.root.quaternion.identity();
-    const top = (exploded ? parts[0]!.open : parts[0]!.closed) + capH;
+    const top = exploded ? this.assembly!.top.open : this.assembly!.top.closed;
     const bottom = exploded ? h - d * 1.1 : 0;
     const pad = 0.15;
     const k = 10 * pxPerMm;
@@ -294,7 +359,7 @@ export class EffScene {
     this.world.dispose();
     this.scene.remove(this.world.root);
     disposeTree(this.scene);
-    this.logo?.dispose();
+    for (const m of this.models.values()) disposeTree(m);
     this.env.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -334,8 +399,9 @@ export class EffScene {
       // Older drivers: fall back to compiling on the first frame.
     }
     this.warmed = true;
-    // The logo arrived while compiling: put it on the sleeve now (same shaders, already compiled).
-    if (this.logo) this.build();
+    // Content arrived while compiling: put it on now (same shaders, already compiled).
+    if (this.stale) this.build();
+    this.stale = false;
     this.invalidate();
   }
 
@@ -473,7 +539,7 @@ export class EffScene {
     const down = (k: number) => (wide ? 0 : -h * k);
     const far = (k: number) => k * (wide ? 1 : 1.55);
     // Exploded stack: frame from just under the mouth to the top of the lifted cap.
-    const stackTop = (this.assembly?.parts[0]?.open ?? h + 8) + d * 0.42;
+    const stackTop = this.assembly?.top.open ?? h + 8;
     const span = stackTop - (h - d * 2);
     const fit = (span / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) * 1.12;
     const base = { open: 0, park: 0, pour: 0, tilt: 0, turn: 0 };
@@ -803,10 +869,10 @@ export class EffScene {
       this.spin.remove(this.droplets);
     }
     const { d, h } = this.size;
-    const body = tubeBody(d, h, this.logo);
+    const body = tubeBody(d, h, this.art);
     this.neck = body.neck;
     this.tube.add(body.group);
-    this.assembly = capAssembly(d, h, this.variant);
+    this.assembly = capAssembly(d, h, this.variant, this.pieces(), this.art);
     this.spin.add(this.assembly.root);
     this.droplets = makeDroplets(this.mobile ? 60 : 150, d / 2, h * 0.08, h - this.neck - 0.3);
     this.droplets.layers.set(1);
@@ -818,7 +884,7 @@ export class EffScene {
     const room = h - this.neck - d * 0.7;
     const count = Math.max(5, Math.min(22, Math.floor(room / (this.tabletT * 1.04))));
     this.slots = Array.from({ length: count }, (_, i) => 0.14 + this.tabletT * (i + 0.5) * 1.04);
-    this.tablets = new THREE.InstancedMesh(tabletGeometry(this.tabletR, this.tabletT), tabletMaterial(), count);
+    this.tablets = new THREE.InstancedMesh(tabletGeometry(this.tabletR, this.tabletT), tabletMaterial(this.art), count);
     this.tablets.frustumCulled = false;
     this.scene.add(this.tablets);
     this.pills = Array.from({ length: count }, () => ({

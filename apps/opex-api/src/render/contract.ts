@@ -9,7 +9,24 @@ export const RenderResult = z.strictObject({
   uses: Shot.optional(),
   posters: z.partialRecord(z.enum(["wide-ltr", "tall-ltr", "wide-rtl", "tall-rtl"]), Shot).optional(),
 });
-const Input = z.object({ sizes: z.array(z.object({ id: z.string(), d: z.number(), h: z.number() })), caps: z.array(z.string()), defaultSize: z.string(), renderPxPerMm: z.number() });
+const ScenePart = z.object({
+  id: z.string(),
+  kind: z.enum(["cap", "cage", "cartridge", "ring", "model"]),
+  gap: z.number().describe("Space under the piece in the exploded view, percent of the diameter."),
+  color: z.string().optional(),
+  mount: z.object({ kind: z.enum(["body", "closure", "insert"]), src: z.string(), axis: z.string(), anchorMm: z.array(z.number()), look: z.unknown().optional() }).optional().describe("A 3D studio model (kind model)."),
+});
+const Scene = z
+  .object({
+    word: z.string(),
+    logo: z.string().optional(),
+    sleeve: z.string().optional(),
+    tablet: z.string().optional(),
+    crown: z.string().optional(),
+    parts: z.object({ spiral: z.array(ScenePart), plain: z.array(ScenePart) }).describe("Exploded pieces per cap variant, top to bottom."),
+  })
+  .describe("Print, marks and exploded parts from the draft (site paths); the renderer passes it to window.__effScene.setContent. Absent on jobs queued before E2.");
+const Input = z.object({ sizes: z.array(z.object({ id: z.string(), d: z.number(), h: z.number() })), caps: z.array(z.string()), defaultSize: z.string(), renderPxPerMm: z.number(), scene: Scene.optional() });
 const IdParam = z.object({ id: z.string().max(40) });
 const JobState = { status: 409, code: "JOB_STATE", when: "The job is not running (finished, failed or superseded)." };
 const NoJob = { status: 404, code: "NOT_FOUND", when: "No such job." };
@@ -24,7 +41,7 @@ export const RENDER = {
     audience: "manage",
     tags: ["Content"],
     summary: "Render the effervescent page's 3D images again",
-    description: "Queues a job for the current draft; older pending jobs are superseded. Jobs are also queued automatically when sizes or caps change.",
+    description: "Queues a job for the current draft; older pending jobs are superseded. Jobs are also queued automatically when sizes, caps, the print artwork or the exploded parts change.",
     auth: "session",
     role: "super_admin",
     stepUp: true,

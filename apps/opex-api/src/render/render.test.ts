@@ -6,7 +6,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { getAt } from "@arapoush/schema";
 import { testApp, signIn, stepUp, as } from "../testing.ts";
-import { touchesRender } from "./routes.ts";
+import { partLookup, renderInput, touchesRender } from "./routes.ts";
 
 const RT = "renderer-token-0123456789abcdef";
 const env = () => ({ RENDER_TOKEN: RT, MEDIA_DIR: mkdtempSync(path.join(tmpdir(), "opex-media-")) });
@@ -23,6 +23,42 @@ test("render trigger: geometry changes only", () => {
   assert.equal(t("/data/caps/variants[id=spiral]/parts[id=cap]/y"), false, "marker positions");
   assert.equal(t("/data/caps/variants[id=spiral]/photo"), false);
   assert.equal(t("/productEff/title@en"), false);
+  assert.equal(t("/data/art/sleeve"), true, "the print artwork (E2)");
+  assert.equal(t("/data/art/word"), true);
+  assert.equal(t("/data/assembly/parts[id=cage]/gap"), true, "the exploded parts (E3)");
+  assert.equal(t("/data/assembly/parts[id=ring-x]"), true);
+  assert.equal(t("/data/artwork"), false);
+});
+
+test("render input: the print, marks and exploded parts go to the renderer, studio models resolved", () => {
+  const data = {
+    data: {
+      sizes: [{ id: "27x175", d: 27, h: 175 }],
+      caps: { variants: [{ id: "spiral" }, { id: "plain" }] },
+      defaultSize: "27x175",
+      renderPxPerMm: 6,
+      art: { word: " ", sleeve: { src: "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ01.webp" }, tablet: { src: "https://evil.example/x.png" } },
+      assembly: {
+        parts: [
+          { id: "cap", kind: "cap", gap: 31 },
+          { id: "seal", kind: "model", part: "seal-27", gap: 12, variants: ["plain"] },
+          { id: "ghost", kind: "model", part: "not-approved" },
+          { id: "ring", kind: "ring", color: "#123456", enabled: false },
+        ],
+      },
+    },
+  };
+  const lib = { parts: [{ id: "seal-27", kind: "insert", src: "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ02.glb", axis: "+Y", anchorMm: [0, 0, 0] }] };
+  // An off-site image is refused outright.
+  assert.throws(() => renderInput(data, partLookup(lib)));
+  delete (data.data.art as { tablet?: unknown }).tablet;
+  const input = renderInput(data, partLookup(lib), "/images/logo.png");
+  assert.equal(input.scene?.word, "ARAPOUSH", "blank wordmark falls back");
+  assert.equal(input.scene?.sleeve, "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ01.webp");
+  assert.equal(input.scene?.logo, "/images/logo.png");
+  assert.deepEqual(input.scene?.parts.spiral.map((p) => p.id), ["cap"]);
+  assert.deepEqual(input.scene?.parts.plain.map((p) => p.id), ["cap", "seal"], "unapproved models and hidden parts are left out");
+  assert.equal(input.scene?.parts.plain[1]?.mount?.src, "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ02.glb");
 });
 
 test("a size change queues a render; the renderer claims it, uploads images and the draft gets the results", async () => {
