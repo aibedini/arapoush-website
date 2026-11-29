@@ -5108,6 +5108,40 @@
          "operatorOnly": true
         }
        }
+      },
+      "stage": {
+       "kind": "group",
+       "label": "Hero: glass and tablets",
+       "fields": {
+        "glass": {
+         "kind": "boolean",
+         "label": "Show the glass of water"
+        },
+        "glassSize": {
+         "kind": "number",
+         "min": 50,
+         "max": 160,
+         "label": "Glass size (% of the drawn glass)"
+        },
+        "tabletThickness": {
+         "kind": "number",
+         "min": 8,
+         "max": 45,
+         "label": "Tablet thickness (% of the tube diameter)"
+        },
+        "tabletColor": {
+         "kind": "text",
+         "localized": false,
+         "max": 7,
+         "label": "Tablet colour (hex)"
+        },
+        "speckleColor": {
+         "kind": "text",
+         "localized": false,
+         "max": 7,
+         "label": "Tablet speckle colour (hex)"
+        }
+       }
       }
      }
     },

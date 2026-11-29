@@ -31,9 +31,13 @@ function text(f: Extract<Field, { kind: "text" }>, v: unknown, path: string, iss
 const sitePath = (v: unknown, dirs: string): v is string => typeof v === "string" && v.length <= 300 && new RegExp(`^/(${dirs})/[\\w\\-./]+$`).test(v) && !v.includes("..");
 const dimension = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 20_000;
 
+/** An image file by its extension (a 3D model or a PDF in an image field shows nothing on the site). */
+export const IMAGE_FILE = /\.(webp|png|jpe?g|gif|svg|avif)$/i;
+
 function image(v: unknown, path: string, issues: Issue[]) {
   if (!isImage(v)) return err(issues, path, "TYPE", "Expected an image { src, width, height }"), v;
   if (!sitePath(v.src, "images|media")) err(issues, `${path}/src`, "IMAGE_PATH", "Expected an /images/ or /media/ path");
+  else if (!IMAGE_FILE.test(v.src)) err(issues, `${path}/src`, "NOT_AN_IMAGE", "Expected an image file (webp, png, jpg, gif, svg or avif)");
   for (const k of ["width", "height"] as const) if (v[k] !== undefined && !dimension(v[k])) err(issues, `${path}/${k}`, "TYPE", "Expected a size in pixels");
   const allowed = new Set(["src", "width", "height", "alt"]);
   for (const k of Object.keys(v)) if (!allowed.has(k)) err(issues, `${path}/${k}`, "UNKNOWN_FIELD", "Unknown field");
@@ -86,6 +90,7 @@ function walk(field: Field, v: unknown, path: string, issues: Issue[]): unknown 
     case "image":
       if (field.path) {
         if (!sitePath(v, "images|media")) err(issues, path, "IMAGE_PATH", "Expected an /images/ or /media/ path");
+        else if (!IMAGE_FILE.test(String(v))) err(issues, path, "NOT_AN_IMAGE", "Expected an image file (webp, png, jpg, gif, svg or avif)");
         return v;
       }
       if (field.perLocale) {

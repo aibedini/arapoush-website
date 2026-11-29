@@ -1,5 +1,5 @@
 import seed from "@arapoush/schema/generated/seed.json" with { type: "json" };
-import { CONTENT_TYPES, getAt, sanitizeText, setAt } from "@arapoush/schema";
+import { CONTENT_TYPES, getAt, IMAGE_FILE, sanitizeText, setAt } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
 import { audit, SYSTEM_REQUEST } from "../audit/audit.ts";
 import { ulid } from "../ids.ts";
@@ -41,18 +41,46 @@ export async function seedContent(deps: Deps): Promise<string[]> {
  * visible changes). An entry with no pending draft gets them published; one with a pending draft
  * gets them in the draft only, so nobody's unpublished work goes live. Safe to run on every start.
  */
-export const BACKFILL: { type: string; paths: string[] }[] = [{ type: "product.effervescent.page", paths: ["/layout", "/data/art", "/data/assembly"] }];
+export const BACKFILL: { type: string; paths: string[] }[] = [{ type: "product.effervescent.page", paths: ["/layout", "/data/art", "/data/assembly", "/data/stage"] }];
+
+/**
+ * Image fields that hold something that is not an image (2026-11-29: the visual editor let a 3D
+ * model be picked for the effervescent size renders and cap photo; the site showed nothing). They
+ * get the seed's image back, matched by size or cap id. Returns the paths it repaired.
+ */
+export function repairImages(type: string, data: unknown, source: unknown): { data: unknown; repaired: string[] } {
+  if (type !== "product.effervescent.page") return { data, repaired: [] };
+  const repaired: string[] = [];
+  const bad = (v: unknown) => !!v && typeof v === "object" && typeof (v as { src?: unknown }).src === "string" && !IMAGE_FILE.test((v as { src: string }).src);
+  const fix = (list: string, key: string) => {
+    const items = getAt(data, list);
+    const seedItems = getAt(source, list);
+    if (!Array.isArray(items) || !Array.isArray(seedItems)) return;
+    items.forEach((it: Record<string, unknown>, i) => {
+      if (!bad(it?.[key])) return;
+      const was = seedItems.find((x: Record<string, unknown>) => x?.id === it.id)?.[key];
+      if (!was || bad(was)) return;
+      data = setAt(data, `${list}[${i}]/${key}`, structuredClone(was));
+      repaired.push(`${list}[id=${String(it.id)}]/${key}`);
+    });
+  };
+  fix("/data/sizes", "render");
+  fix("/data/caps/variants", "image");
+  fix("/data/caps/variants", "photo");
+  return { data, repaired };
+}
 
 export async function backfillContent(deps: Deps): Promise<string[]> {
   const { db, config } = deps;
   const tenant = config.TENANT;
   const filled: string[] = [];
-  const types = [...new Set([...BACKFILL.map((b) => b.type), ...REFRESH.map((r) => r.type)])];
+  const types = [...new Set([...BACKFILL.map((b) => b.type), ...REFRESH.map((r) => r.type), "product.effervescent.page"])];
   for (const type of types) {
     const source = (seed as Record<string, unknown>)[type];
     if (!source) continue;
     const paths = BACKFILL.filter((b) => b.type === type).flatMap((b) => b.paths);
     const refresh = REFRESH.filter((r) => r.type === type);
+    // One entry that cannot be filled (its draft fails a newer check) must not stop the API starting.
     await db.tx(async (q) => {
       const [exists] = await q(`SELECT 1 FROM entries WHERE tenant_id = $1 AND type_key = $2 AND slug = 'main'`, [tenant, type]);
       if (!exists) return;
@@ -66,15 +94,17 @@ export async function backfillContent(deps: Deps): Promise<string[]> {
         const next = getAt(source, r.path);
         return typeof next === "string" && now !== next && (now === r.was || now === sanitizeText(r.was, { persian: r.path.endsWith("@fa") }));
       });
-      if (!added.length && !stale.length) return;
+      const fixed = repairImages(type, data, source);
+      data = fixed.data;
+      if (!added.length && !stale.length && !fixed.repaired.length) return;
       for (const p of added) data = setAt(data, p, structuredClone(getAt(source, p)));
       for (const r of stale) data = setAt(data, r.path, getAt(source, r.path));
       const live = e.published_revision_id === e.draft_revision_id;
-      const note = [added.length ? `New fields: ${added.join(", ")}` : "", stale.length ? `Updated seed copy: ${stale.map((r) => r.path).join(", ")}` : ""].filter(Boolean).join("; ");
+      const note = [added.length ? `New fields: ${added.join(", ")}` : "", stale.length ? `Updated seed copy: ${stale.map((r) => r.path).join(", ")}` : "", fixed.repaired.length ? `Images restored: ${fixed.repaired.join(", ")}` : ""].filter(Boolean).join("; ");
       await saveDraft(q, tenant, { typeKey: type, data, baseRevisionId: e.draft_revision_id, actor: MIGRATION, request: SYSTEM_REQUEST, note });
       if (live) await publish(q, tenant, { typeKey: type, actor: MIGRATION, request: SYSTEM_REQUEST, trigger: "seed" });
       filled.push(type);
-    });
+    }).catch((err: unknown) => console.warn(`backfill: ${type} left as it is:`, err instanceof Error ? err.message : err));
   }
   return filled;
 }

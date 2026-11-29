@@ -15,7 +15,8 @@ The `opex-renderer` service makes these automatically.
    - a cap variant added or removed (super admin);
    - `renderPxPerMm` or `defaultSize` (super admin);
    - the print and marks under `data.art`: wordmark, sleeve artwork, tablet mark, cap mark, logo (E2);
-   - the exploded parts under `data.assembly.parts` (E3).
+   - the exploded parts under `data.assembly.parts` (E3);
+   - the hero glass and tablets under `data.stage` (E4).
 
    Marker positions, names and photos do not trigger a render. **Render again** in the console's
    effervescent editor queues one by hand (super admin, step-up).

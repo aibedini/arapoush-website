@@ -107,6 +107,7 @@ test("image and file paths stay plain site paths (S6: no traversal, no markup, s
   assert.deepEqual(codes(img, { src: "/media/ast_01HZZZZZZZZZZZZZZZZZZZZZZZ.webp", width: 1200, height: 800 }), []);
   assert.deepEqual(codes(img, { src: "/images/../api/opex/preview?exit=1" }), ["IMAGE_PATH"]);
   assert.deepEqual(codes(img, { src: '/media/x.webp" onerror="alert(1)' }), ["IMAGE_PATH"]);
+  assert.deepEqual(codes(img, { src: "/media/ast_01KB0000000000000000000000.glb" }), ["NOT_AN_IMAGE"], "a 3D model picked into an image field");
   assert.deepEqual(codes(img, { src: "/images/a.png", width: "100%;x" }), ["TYPE"]);
   assert.deepEqual(codes(file, "/files/video/factory.mp4"), []);
   assert.deepEqual(codes(file, "/files/../../etc/passwd"), ["FILE"]);

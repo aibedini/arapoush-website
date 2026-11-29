@@ -430,7 +430,7 @@
       "get": {
         "operationId": "getMedia",
         "summary": "A published media file",
-        "description": "Public once the asset is used in published content and clean. Immutable: an id never changes content.\n\n**Rate limit:** 3000 per minute per IP.\n\n**Source:** `apps/opex-api/src/media/routes.ts`",
+        "description": "Public once the asset is used in published content and clean. Immutable: an id never changes content. An unpublished clean asset is served (private, no-store) with a signed `pv` from the draft preview delivery, so previews show new uploads before publishing.\n\n**Rate limit:** 3000 per minute per IP.\n\n**Source:** `apps/opex-api/src/media/routes.ts`",
         "tags": [
           "Public files"
         ],
@@ -445,6 +445,16 @@
               "pattern": "^ast_[0-9A-Z]{26}\\.\\w+$"
             },
             "description": "ast_….webp | .jpg | .png | .gif | .avif | .svg | .pdf | .ai | .glb (3D models) | .mp4 | .webm | .woff2 | .woff | .ttf | .otf"
+          },
+          {
+            "name": "pv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Signed draft-preview token (`<exp>.<sig>`), added by the preview delivery to unpublished media."
           }
         ],
         "responses": {
@@ -38043,6 +38053,35 @@
                               ],
                               "additionalProperties": false,
                               "description": "Exploded pieces per cap variant, top to bottom."
+                            },
+                            "stage": {
+                              "description": "The hero's glass and tablets (E4).",
+                              "type": "object",
+                              "properties": {
+                                "glass": {
+                                  "type": "boolean"
+                                },
+                                "glassSize": {
+                                  "type": "number"
+                                },
+                                "tabletThickness": {
+                                  "type": "number"
+                                },
+                                "tabletColor": {
+                                  "type": "string"
+                                },
+                                "speckleColor": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "glass",
+                                "glassSize",
+                                "tabletThickness",
+                                "tabletColor",
+                                "speckleColor"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [

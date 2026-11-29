@@ -300,9 +300,10 @@ const tubePage = (g: GroupField) => layoutSections(g, Object.keys(TUBE_SECTIONS)
 function effPage(g: GroupField): GroupField {
   layoutSections(g, Object.keys(EFF_SECTIONS));
   const data = g.fields.data as GroupField;
-  const { art, assembly } = effFields();
+  const { art, assembly, stage } = effFields();
   data.fields.art = art;
   data.fields.assembly = assembly;
+  data.fields.stage = stage;
   return g;
 }
 

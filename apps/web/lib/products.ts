@@ -44,7 +44,30 @@ export type EffProduct = {
 
 export type CapPart = "cap" | "structure" | "chamber" | "mouth";
 
+const IMAGE_FILE = /\.(webp|png|jpe?g|gif|svg|avif)$/i;
+
 /** Effervescent tube content (sizes, caps, figures, photos); same admin/backend contract as getTubeProduct. */
 export function getEffervescentProduct(): EffProduct {
-  return (entry<{ data?: EffProduct }>("product.effervescent.page")?.data ?? effervescent) as unknown as EffProduct;
+  const p = (entry<{ data?: EffProduct }>("product.effervescent.page")?.data ?? effervescent) as unknown as EffProduct;
+  return withImages(p, effervescent as unknown as EffProduct);
+}
+
+/**
+ * A render or photo that is not an image file (a 3D model picked by mistake) would leave an empty
+ * frame: the file's own image stands in, matched by size or cap id.
+ */
+export function withImages(p: EffProduct, file: EffProduct): EffProduct {
+  const ok = (i: { src?: string } | undefined) => !i?.src || IMAGE_FILE.test(i.src);
+  if (p.sizes.every((s) => ok(s.render)) && p.caps.variants.every((v) => ok(v.image) && ok(v.photo))) return p;
+  return {
+    ...p,
+    sizes: p.sizes.map((s) => (ok(s.render) ? s : { ...s, render: file.sizes.find((f) => f.id === s.id)?.render ?? s.render })),
+    caps: {
+      ...p.caps,
+      variants: p.caps.variants.map((v) => {
+        const f = file.caps.variants.find((x) => x.id === v.id);
+        return { ...v, image: ok(v.image) ? v.image : (f?.image ?? v.image), photo: ok(v.photo) ? v.photo : (f?.photo ?? v.photo) };
+      }),
+    },
+  };
 }

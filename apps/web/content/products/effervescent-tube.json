@@ -289,5 +289,12 @@
         "part": ""
       }
     ]
+  },
+  "stage": {
+    "glass": true,
+    "glassSize": 100,
+    "tabletThickness": 20,
+    "tabletColor": "#f6f3ec",
+    "speckleColor": "#e8893a"
   }
 }

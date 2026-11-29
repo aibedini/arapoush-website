@@ -24,6 +24,7 @@ const Scene = z
     tablet: z.string().optional(),
     crown: z.string().optional(),
     parts: z.object({ spiral: z.array(ScenePart), plain: z.array(ScenePart) }).describe("Exploded pieces per cap variant, top to bottom."),
+    stage: z.object({ glass: z.boolean(), glassSize: z.number(), tabletThickness: z.number(), tabletColor: z.string(), speckleColor: z.string() }).optional().describe("The hero's glass and tablets (E4)."),
   })
   .describe("Print, marks and exploded parts from the draft (site paths); the renderer passes it to window.__effScene.setContent. Absent on jobs queued before E2.");
 const Input = z.object({ sizes: z.array(z.object({ id: z.string(), d: z.number(), h: z.number() })), caps: z.array(z.string()), defaultSize: z.string(), renderPxPerMm: z.number(), scene: Scene.optional() });

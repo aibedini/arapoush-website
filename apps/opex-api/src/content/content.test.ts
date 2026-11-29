@@ -205,6 +205,25 @@ test("preview: the console gets a signed link; the site reads drafts only with i
     // Published content is unchanged.
     const live = await t.app.inject({ method: "GET", url: "/v1/delivery/content/page.printing", headers: bearer });
     assert.equal(getAt(live.json().data, "/hero/title@en"), "ARAPOUSH Tube Printing Technologies");
+
+    // A new upload in the draft: the preview signs its URL, so it shows before publishing.
+    const png = await sharp({ create: { width: 20, height: 20, channels: 3, background: "#e8641c" } }).png().toBuffer();
+    const boundary = "----opex";
+    const payload = Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="new.png"\r\nContent-Type: image/png\r\n\r\n`), png, Buffer.from(`\r\n--${boundary}--\r\n`)]);
+    const asset = (await t.app.inject({ method: "POST", url: "/v1/manage/media", headers: { ...as(op), "content-type": `multipart/form-data; boundary=${boundary}` }, payload })).json();
+    const d = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/page.printing", headers: { cookie: op.cookie } })).json();
+    const set = await t.app.inject({ method: "PATCH", url: "/v1/manage/entries/page.printing", headers: as(op), payload: { base_revision_id: d.draft.id, ops: [{ path: "/images/tubeGold", value: { src: asset.url, width: 20, height: 20 } }] } });
+    assert.equal(set.statusCode, 200, set.body);
+    const src = String(getAt((await preview({ "opex-preview": tok })).json().entries["page.printing"].data, "/images/tubeGold/src"));
+    assert.match(src, new RegExp(`^${asset.url.replace(/\./g, "\\.")}\\?pv=\\d{10}\\.[\\w-]{32}$`));
+    const shown = await t.app.inject({ method: "GET", url: src });
+    assert.equal(shown.statusCode, 200, "served with the signed preview URL");
+    assert.equal(shown.headers["cache-control"], "private, no-store");
+    assert.equal((await t.app.inject({ method: "GET", url: asset.url })).statusCode, 404, "still private without it");
+    const bad = src.slice(0, -1) + (src.endsWith("A") ? "B" : "A");
+    assert.equal((await t.app.inject({ method: "GET", url: bad })).statusCode, 404, "a forged signature is refused");
+    const other = (await t.app.inject({ method: "GET", url: "/v1/delivery/content/page.printing", headers: bearer })).json();
+    assert.doesNotMatch(JSON.stringify(other), /pv=/, "published delivery never signs");
   } finally {
     await t.close();
   }
@@ -266,6 +285,22 @@ test("backfill: fields added after the import reach existing entries without pub
     s = await state();
     assert.equal(s.e.published_revision_id, before, "the draft is not published");
     assert.notEqual(getAt(s.draft, "/layout"), undefined);
+
+    // A size render or cap photo replaced by a non-image (a 3D model picked by mistake) is restored.
+    await t.db.tx(async (q) => {
+      const e = await getEntry(q, t.config.TENANT, T);
+      const data = structuredClone((await getRevision(q, e.draft_revision_id!)).data) as Record<string, any>;
+      data.data.sizes[0].render = { src: "/media/ast_01KB0000000000000000000000.glb" };
+      data.data.caps.variants[0].photo = { src: "" };
+      // Stored before images were checked (saveDraft refuses it now): written as a raw revision.
+      const id = `rev_TEST${Date.now()}`;
+      await q(`INSERT INTO revisions (id, entry_id, number, data, data_hash, parent_revision_id, author_principal_id) SELECT $1, entry_id, number + 1, $2, 'x', id, author_principal_id FROM revisions WHERE id = $3`, [id, JSON.stringify(data), e.draft_revision_id]);
+      await q(`UPDATE entries SET draft_revision_id = $1 WHERE id = $2`, [id, e.id]);
+    });
+    await backfillContent({ config: t.config, db: t.db });
+    s = await state();
+    assert.match(String(getAt(s.draft, "/data/sizes[0]/render/src")), /\.(webp|png|jpe?g|avif)$/, "size render restored");
+    assert.match(String(getAt(s.draft, "/data/caps/variants[0]/photo/src")), /\.(webp|png|jpe?g|avif)$/, "cap photo restored");
   } finally {
     await t.close();
   }

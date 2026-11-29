@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
-import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, getAt, isBlockKind, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type GroupField, type LayoutSection } from "@arapoush/schema";
+import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, fieldAt, getAt, isBlockKind, isLockedPath, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type Field, type GroupField, type LayoutSection } from "@arapoush/schema";
 import { AiTranslateButton, type TranslateTarget } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
 import { canWrite, useMe } from "@/lib/hooks";
@@ -63,6 +63,8 @@ export default function Visual() {
   const [selected, setSelected] = useState<{ section: string | null; entry: string } | null>(null);
   const [adding, setAdding] = useState<number | null>(null);
   const [picking, setPicking] = useState<{ entry: string; path: string } | null>(null);
+  /** Why a clicked image cannot be replaced here (a 3D render, or a locked field). */
+  const [notice, setNotice] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const [past, setPast] = useState<Record<string, Doc>[]>([]);
   const [future, setFuture] = useState<Record<string, Doc>[]>([]);
@@ -201,7 +203,13 @@ export default function Visual() {
         } catch {
           /* path outside the draft shape: ignore */
         }
-      } else if (m.type === "pick-image" && m.entry && m.path && edit) setPicking({ entry: m.entry, path: m.path === "/" ? "" : m.path });
+      } else if (m.type === "pick-image" && m.entry && m.path && edit) {
+        const d = docs?.[m.entry];
+        // Rendered and other locked images are made by the system (the 3D renderer): not replaced by hand.
+        if (d && m.path !== "/" && isLockedPath(d.schema, m.path) && me?.role !== "super_admin") setNotice("این تصویر قفل است و فقط مدیر ارشد می‌تواند آن را عوض کند.");
+        else if (d && m.entry === "product.effervescent.page" && /^\/data\/(sizes|caps\/variants)\[[^\]]+\]\/(render|image)$/.test(m.path)) setNotice("این تصویر از مدل سه‌بعدی خود سایت رندر می‌شود و با تغییر سایز، طرح چاپ یا قطعات خودکار ساخته می‌شود؛ دستی عوض نمی‌شود.");
+        else setPicking({ entry: m.entry, path: m.path === "/" ? "" : m.path });
+      }
     };
     window.addEventListener("message", h);
     return () => window.removeEventListener("message", h);
@@ -261,6 +269,7 @@ export default function Visual() {
 
   const pickImage = async (a: Asset) => {
     if (!picking || !docs) return;
+    if (!a.mime.startsWith("image/")) return setNotice("فقط تصویر را می‌شود به‌جای تصویر گذاشت. مدل‌های سه‌بعدی (STEP یا GLB) در استودیوی سه‌بعدی و فهرست قطعات استفاده می‌شوند.");
     const d = docs[picking.entry]!;
     const p = picking.path || "/";
     const old = getAt(d.data, p);
@@ -284,6 +293,14 @@ export default function Visual() {
     const key = def ? def.entry : selected.entry;
     const d = key ? docs[key] : undefined;
     if (!d || !key) return null;
+    // A section that names its paths shows only those parts of its entry (keys are the paths).
+    if (def?.paths?.length) {
+      const paths = def.paths.filter((p) => fieldAt(d.schema, p));
+      const schema: GroupField = { kind: "group", fields: Object.fromEntries(paths.map((p) => [p, fieldAt(d.schema, p) as Field])) };
+      const value = Object.fromEntries(paths.map((p) => [p, getAt(d.data, p)]));
+      const onChange = (v: Record<string, unknown>) => change(key, paths.reduce<Record<string, unknown>>((acc, p) => (v[p] === undefined ? acc : setAt(acc, p, v[p])), d.data), "whole");
+      return { title: def.label, schema, value, onChange };
+    }
     return { title: def?.label ?? (key === "global.site" ? "سربرگ و پانویس" : "محتوای صفحه"), schema: d.schema, value: d.data, onChange: (v: Record<string, unknown>) => change(key, v, "whole") };
   })();
   // AI translation of what the inspector shows: a block is one item of the layout list; a built-in section is its whole entry.
@@ -356,6 +373,14 @@ export default function Visual() {
         )}
       </header>
       {error && docs && <ErrorNote error={error} />}
+      {notice && (
+        <p className="note" role="status">
+          {notice}{" "}
+          <button type="button" className="btn ghost sm" onClick={() => setNotice(null)}>
+            بستن
+          </button>
+        </p>
+      )}
 
       <div className="vis-body">
         <aside className="vis-panel" aria-label="بخش‌های صفحه">
@@ -512,8 +537,8 @@ export default function Visual() {
                   <FieldEditor
                     key={k}
                     field={f}
-                    name={k}
-                    path={`/${k}`}
+                    name={k.split("/").pop() || k}
+                    path={k.startsWith("/") ? k : `/${k}`}
                     value={value}
                     orig={inspector.value[k]}
                     onChange={(x) => setDraftInspector({ ...(draftInspector ?? inspector.value), [k]: x })}
@@ -541,7 +566,7 @@ export default function Visual() {
         </div>
       </Dialog>
       <Dialog open={!!picking} onClose={() => setPicking(null)} title="جایگزینی تصویر" wide>
-        <MediaLibrary onPick={pickImage} accept="image/*" />
+        <MediaLibrary onPick={pickImage} accept="image/*" kinds={["image/"]} />
       </Dialog>
     </div>
   );
