@@ -29,7 +29,7 @@ Built: migration 013, `/v1/manage/catalogue/parts` routes, the `product.parts` e
 
 Today models belong to tube closures only. S2 makes them a library any product line can use.
 
-- **Part:** id, kind (`body`, `closure`, `insert`), line (`tube`, `effervescent`, later jars and others),
+- **Part:** id, kind, line (`tube`, `effervescent`, later jars and others),
   name (fa, en, tr), category, aliases for name matching, source STEP, converted GLB, status.
 - **Body mounting contract:** a body has its neck too (axis, anchor at the neck top, neck Ø, thread).
   A closure fits a body when neck Ø and thread match. OPEX suggests the pairs; the operator confirms.
@@ -38,6 +38,14 @@ Today models belong to tube closures only. S2 makes them a library any product l
   data: no code, unless it needs its own configurator controls.
 - **Console:** Catalogue → 3D models becomes a parts library with filters by line and kind, the
   bulk drop and name matching of T2.1, and the S1 studio showing a chosen body with a chosen closure.
+
+**Part types (2026-11-29, migration 015):** `body`, `closure`, `nozzle` (eye, lip and other
+applicators) and `insert` are built in. Operators define others (a pump, a dropper) in «انواع قطعه»
+on the studio page; `PUT /v1/manage/catalogue/parts/kinds` saves them to `product.parts` → `kinds`
+with a role: `body` (has a neck), `closure` (sits on a neck, like closures and nozzles) or `insert`.
+Approval writes the role into each part, and the site places parts by role (`partRole` in
+`apps/web/lib/parts.ts`). A type still used by a part cannot be removed. Rolling back to v1.3.0 is
+safe: that release reads an unknown kind as a closure.
 
 ## S3: how a product is shown on the site (first block built 2026-11-28)
 

@@ -39,7 +39,7 @@ export const BLOCK_PROPS: GroupField = {
     size: { kind: "enum", values: ["s", "m", "l"], label: "Space" },
     display: { kind: "enum", values: ["both", "model", "photo"], label: "Show (3D, industrial photo or both)" },
     bodyPart: { kind: "text", localized: false, max: 40, label: "Body (part id from the 3D studio)" },
-    closurePart: { kind: "text", localized: false, max: 40, label: "Closure (part id from the 3D studio)" },
+    closurePart: { kind: "text", localized: false, max: 40, label: "Closure or nozzle (part id from the 3D studio)" },
   },
 };
 

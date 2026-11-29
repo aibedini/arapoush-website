@@ -246,6 +246,33 @@ test("parts library: bodies and closures of any line, named, mounted, approved i
     const d2 = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft.data;
     assert.equal(d2.parts.filter((p: { id: string }) => p.id === c.id).length, 1);
 
+    // Nozzles are built in; other types are defined by operators in product.parts → kinds.
+    const noz = await t.app.inject({ method: "POST", url: P, headers: as(op), payload: { line: "tube", kind: "nozzle", name: { fa: "نازل چشم" }, file_name: "eye-nozzle.step", data: step } });
+    assert.equal(noz.statusCode, 201, noz.body);
+    assert.equal(noz.json().kind, "nozzle");
+    const unknown = await t.app.inject({ method: "POST", url: P, headers: as(op), payload: { line: "tube", kind: "pump", file_name: "pump.step", data: step } });
+    assert.equal(unknown.statusCode, 400);
+    assert.equal(unknown.json().issues[0].code, "UNKNOWN_KIND");
+    const pe = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json();
+    const kinds = [{ id: "pump", name: { fa: "پمپ", en: "Pump" }, role: "closure" }];
+    const builtin = await t.app.inject({ method: "PUT", url: `${P}/kinds`, headers: as(op), payload: { kinds: [{ id: "nozzle", name: { fa: "x" }, role: "closure" }], base_revision_id: pe.draft.id } });
+    assert.equal(builtin.json().issues[0].code, "BUILTIN_KIND");
+    const saveKinds = await t.app.inject({ method: "PUT", url: `${P}/kinds`, headers: as(op), payload: { kinds, base_revision_id: pe.draft.id } });
+    assert.equal(saveKinds.statusCode, 200, saveKinds.body);
+    assert.deepEqual(saveKinds.json().kinds, kinds);
+    const pump = await t.app.inject({ method: "POST", url: P, headers: as(op), payload: { line: "tube", kind: "pump", file_name: "pump.step", data: step } });
+    assert.equal(pump.statusCode, 201, pump.body);
+    assert.equal((await t.app.inject({ method: "PUT", url: `${P}/${pump.json().id}/mounting`, headers: as(op), payload: { axis: "+X", anchorMm: [0, 0, 0], neckDiameterMm: 20 } })).statusCode, 200);
+    const pb = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft.id;
+    const okPump = await t.app.inject({ method: "POST", url: `${P}/${pump.json().id}/approve`, headers: as(op), payload: { base_revision_id: pb } });
+    assert.equal(okPump.statusCode, 200, okPump.body);
+    const d3 = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft.data;
+    const pumpPart = d3.parts.find((x: { id: string }) => x.id === pump.json().id);
+    assert.equal(pumpPart.kind, "pump");
+    assert.equal(pumpPart.role, "closure");
+    const drop = await t.app.inject({ method: "PUT", url: `${P}/kinds`, headers: as(op), payload: { kinds: [], base_revision_id: okPump.json().revision.id } });
+    assert.equal(drop.json().issues[0].code, "KIND_IN_USE");
+
     // Tube closures stay on the tube route and its catalogue.
     const tube = (await t.app.inject({ method: "POST", url: "/v1/manage/catalogue/tube/models", headers: as(op), payload: { closure: "conical", name: "conical.step", data: step } })).json();
     assert.equal((await t.app.inject({ method: "PUT", url: `${P}/${tube.id}`, headers: as(op), payload: { line: "jar" } })).json().code, "VALIDATION_FAILED");

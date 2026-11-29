@@ -2083,6 +2083,46 @@
           }
         },
         {
+          "name": "Define the part types besides the built-in ones (saves a `product.parts` draft)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/catalogue/parts/kinds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "catalogue",
+                "parts",
+                "kinds"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kinds\": [\n    {\n      \"id\": \"pump\",\n      \"name\": {\n        \"fa\": \"پمپ\",\n        \"en\": \"Pump\"\n      },\n      \"role\": \"closure\"\n    }\n  ],\n  \"base_revision_id\": \"rev_01JD…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Body, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed.\n\nSource: catalogue/routes.ts"
+          }
+        },
+        {
           "name": "Import Arapoush size charts into the tube catalogue",
           "request": {
             "method": "POST",

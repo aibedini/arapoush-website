@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { CheckCircle, FloppyDisk, UploadSimple } from "@phosphor-icons/react";
 import { api, ApiError } from "@/lib/api";
 import { num } from "@/lib/fa";
@@ -8,7 +8,9 @@ import { LookPicker, ModelStudio, type StudioHandle } from "./ModelStudio";
 import type { Axis, Look, ModelInfo, Mount } from "./studioScene";
 import { ErrorNote, Loading } from "../ui";
 
-type Kind = "body" | "closure" | "insert";
+type Kind = string;
+type Role = "body" | "closure" | "insert";
+export type KindDef = { id: string; name: Loc; role: Role; builtin?: boolean };
 type Loc = { fa?: string; en?: string; tr?: string };
 type Suggested = Mount & { confidence: "high" | "low" };
 export type Part = {
@@ -34,7 +36,24 @@ type Line = { id: string; name: Loc };
 type Run = (label: string, fn: () => Promise<unknown>) => Promise<void>;
 
 const AXES: Axis[] = ["+Y", "-Y", "+X", "-X", "+Z", "-Z"];
-export const KINDS: Record<Kind, string> = { body: "بدنه", closure: "درب", insert: "قطعهٔ داخلی" };
+/** Built-in part types; operators add others (pump, dropper, …) in «انواع قطعه». */
+export const BUILTIN_KINDS: KindDef[] = [
+  { id: "body", name: { fa: "بدنه", en: "Body" }, role: "body", builtin: true },
+  { id: "closure", name: { fa: "درب", en: "Closure" }, role: "closure", builtin: true },
+  { id: "nozzle", name: { fa: "نازل", en: "Nozzle" }, role: "closure", builtin: true },
+  { id: "insert", name: { fa: "قطعهٔ داخلی", en: "Insert" }, role: "insert", builtin: true },
+];
+const ROLES: { id: Role; fa: string }[] = [
+  { id: "closure", fa: "روی گلو می‌نشیند (مثل درب و نازل)" },
+  { id: "body", fa: "بدنه (گلو دارد)" },
+  { id: "insert", fa: "قطعهٔ داخلی" },
+];
+const KindsCtx = createContext<KindDef[]>(BUILTIN_KINDS);
+function useKinds() {
+  const list = useContext(KindsCtx);
+  const find = (k: string) => list.find((d) => d.id === k);
+  return { list, label: (k: string) => find(k)?.name.fa || find(k)?.name.en || k, role: (k: string): Role => find(k)?.role ?? "closure" };
+}
 const STATUS: Record<Part["status"], { label: string; cls: string }> = {
   needs_review: { label: "در انتظار بررسی", cls: "warn" },
   approved: { label: "تأییدشده", cls: "ok" },
@@ -60,10 +79,10 @@ const toBase64 = (f: File) =>
   });
 
 /** A body's neck top, or a closure's inner ceiling, from the box alone: a starting point. */
-function fromBox(p: Part, axis: Axis): [number, number, number] {
+function fromBox(p: Part, axis: Axis, body: boolean): [number, number, number] {
   const c = p.bbox.min.map((v, i) => (v + p.bbox.max[i]!) / 2) as [number, number, number];
   const i = { X: 0, Y: 1, Z: 2 }[axis[1] as "X" | "Y" | "Z"];
-  c[i] = p.kind === "body" ? (axis[0] === "+" ? p.bbox.max[i]! : p.bbox.min[i]!) : axis[0] === "+" ? p.bbox.min[i]! : p.bbox.max[i]!;
+  c[i] = body ? (axis[0] === "+" ? p.bbox.max[i]! : p.bbox.min[i]!) : axis[0] === "+" ? p.bbox.min[i]! : p.bbox.max[i]!;
   return c.map((v) => Math.round(v * 100) / 100) as [number, number, number];
 }
 
@@ -76,6 +95,7 @@ function fromBox(p: Part, axis: Axis): [number, number, number] {
 export function PartsLibrary() {
   const [parts, setParts] = useState<Part[] | null>(null);
   const [lines, setLines] = useState<Line[]>(KNOWN);
+  const [kinds, setKinds] = useState<KindDef[]>([]);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [line, setLine] = useState("effervescent");
   const [current, setCurrent] = useState<string | null>(null);
@@ -84,9 +104,10 @@ export function PartsLibrary() {
   const [done, setDone] = useState("");
 
   const load = useCallback(async () => {
-    const [list, entry] = await Promise.all([api<Part[]>("/v1/manage/catalogue/parts"), api<{ draft: { id: string; data: { lines?: Line[] } } | null }>("/v1/manage/entries/product.parts")]);
+    const [list, entry] = await Promise.all([api<Part[]>("/v1/manage/catalogue/parts"), api<{ draft: { id: string; data: { lines?: Line[]; kinds?: KindDef[] } } | null }>("/v1/manage/entries/product.parts")]);
     setParts(list);
     setDraftId(entry.draft?.id ?? null);
+    setKinds(entry.draft?.data.kinds ?? []);
     const known = new Map(KNOWN.map((l) => [l.id, l]));
     for (const l of entry.draft?.data.lines ?? []) known.set(l.id, l);
     for (const p of list) if (!known.has(p.line)) known.set(p.line, { id: p.line, name: { fa: p.line } });
@@ -115,8 +136,13 @@ export function PartsLibrary() {
   const here = parts.filter((p) => p.line === line);
   const part = here.find((p) => p.id === current) ?? here[0] ?? null;
   const lineName = (id: string) => lines.find((l) => l.id === id)?.name.fa ?? id;
+  const allKinds = [...BUILTIN_KINDS, ...kinds.filter((k) => !BUILTIN_KINDS.some((b) => b.id === k.id))];
+  const isBody = (p: Part) => allKinds.find((k) => k.id === p.kind)?.role === "body";
+  const bodies = here.filter((b) => isBody(b) && b.id !== part?.id);
+  const label = (k: string) => allKinds.find((d) => d.id === k)?.name.fa || k;
 
   return (
+    <KindsCtx.Provider value={allKinds}>
     <div className="stack">
       <div className="row" style={{ alignItems: "end", gap: 12 }}>
         <label className="stack" style={{ gap: 4 }}>
@@ -169,7 +195,7 @@ export function PartsLibrary() {
                   <li key={p.id}>
                     <button type="button" aria-current={p.id === part?.id || undefined} onClick={() => setCurrent(p.id)}>
                       <span>
-                        {KINDS[p.kind]}: {partName(p)}
+                        {label(p.kind)}: {partName(p)}
                       </span>
                       <span className={`badge ${STATUS[p.status].cls}`}>{STATUS[p.status].label}</span>
                     </button>
@@ -178,11 +204,13 @@ export function PartsLibrary() {
               </ul>
             )}
           </section>
-          {part && <PartTools key={part.id} p={part} bodies={here.filter((b) => b.kind === "body" && b.id !== part.id)} busy={busy} draftId={draftId} run={run} onDone={setDone} />}
+          {part && <PartTools key={part.id} p={part} bodies={bodies} busy={busy} draftId={draftId} run={run} onDone={setDone} />}
+          <PartKinds kinds={kinds} parts={parts} draftId={draftId} busy={busy} run={run} onDone={setDone} />
         </div>
-        <div className="wb-col">{part ? <PartStage key={part.id} p={part} bodies={here.filter((b) => b.kind === "body" && b.id !== part.id)} /> : <div className="wb-stage wb-empty">فایل STEP یا GLB را در ستون کنار بارگذاری کنید تا اینجا سه‌بعدی ببینید.</div>}</div>
+        <div className="wb-col">{part ? <PartStage key={part.id} p={part} bodies={bodies} /> : <div className="wb-stage wb-empty">فایل STEP یا GLB را در ستون کنار بارگذاری کنید تا اینجا سه‌بعدی ببینید.</div>}</div>
       </div>
     </div>
+    </KindsCtx.Provider>
   );
 }
 
@@ -215,11 +243,12 @@ function useDraft(p: Part, bodies: Part[]): [Draft, (d: Partial<Draft>) => void]
 
 function PartStage({ p, bodies }: { p: Part; bodies: Part[] }) {
   const [d, set] = useDraft(p, bodies);
+  const { role } = useKinds();
   const studio = useRef<StudioHandle>(null);
   const body = bodies.find((b) => b.id === d.bodyId);
   return (
     <>
-      {p.kind === "body" ? (
+      {role(p.kind) === "body" ? (
         <ModelStudio ref={studio} url={null} title={p.id} badge={p.source_name} mount={null} base={{ url: p.url, mount: d.mount }} look={d.look} onInfo={(info) => set({ info })} />
       ) : (
         <ModelStudio
@@ -323,6 +352,7 @@ function NewLine({ onAdd }: { onAdd: (id: string) => void }) {
 }
 
 function Upload({ line, lineName, busy, run, onUploaded, setError, reload }: { line: string; lineName: string; busy: string; run: Run; onUploaded: (id: string) => void; setError: (e: ApiError | null) => void; reload: () => Promise<Part[]> }) {
+  const kinds = useKinds();
   const [kind, setKind] = useState<Kind>("closure");
   const [unit, setUnit] = useState<"m" | "mm">("m");
   const [drag, setDrag] = useState(false);
@@ -360,10 +390,10 @@ function Upload({ line, lineName, busy, run, onUploaded, setError, reload }: { l
       <div className="row" style={{ alignItems: "center", gap: 8 }}>
         <label className="row" style={{ gap: 6 }}>
           <span className="small">نوع قطعه</span>
-          <select value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
-            {(Object.keys(KINDS) as Kind[]).map((k) => (
-              <option key={k} value={k}>
-                {KINDS[k]}
+          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+            {kinds.list.map((k) => (
+              <option key={k.id} value={k.id}>
+                {kinds.label(k.id)}
               </option>
             ))}
           </select>
@@ -382,7 +412,9 @@ function Upload({ line, lineName, busy, run, onUploaded, setError, reload }: { l
 
 function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies: Part[]; busy: string; draftId: string | null; run: Run; onDone: (s: string) => void }) {
   const [d, set] = useDraft(p, bodies);
+  const kinds = useKinds();
   const [kind, setKind] = useState<Kind>(p.kind);
+  const isBody = kinds.role(kind) === "body";
   const [fa, setFa] = useState(p.name?.fa ?? "");
   const [en, setEn] = useState(p.name?.en ?? "");
   const [category, setCategory] = useState(p.category ?? "");
@@ -392,7 +424,7 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
   const mountSaved = !!p.mounting && !!m && p.mounting.axis === m.axis && p.mounting.anchorMm.every((v, i) => v === m.anchorMm[i]) && p.mounting.neckDiameterMm === m.neckDiameterMm;
   const saveMeta = () => api(`/v1/manage/catalogue/parts/${p.id}`, { method: "PUT", body: { name: { ...(fa ? { fa } : {}), ...(en ? { en } : {}) }, category: category || null, ...(tubeClosure ? {} : { kind }), look: d.look } });
   const saveMount = () => api(`/v1/manage/catalogue/parts/${p.id}/mounting`, { method: "PUT", body: m });
-  const setMount = (patch: Partial<Mount>) => set({ mount: { axis: m?.axis ?? (kind === "body" ? "+Y" : "-Y"), anchorMm: m?.anchorMm ?? fromBox(p, m?.axis ?? "-Y"), neckDiameterMm: m?.neckDiameterMm ?? 0, ...patch } });
+  const setMount = (patch: Partial<Mount>) => set({ mount: { axis: m?.axis ?? (isBody ? "+Y" : "-Y"), anchorMm: m?.anchorMm ?? fromBox(p, m?.axis ?? "-Y", isBody), neckDiameterMm: m?.neckDiameterMm ?? 0, ...patch } });
   const approve = () =>
     run(`approve`, async () => {
       if (!metaSaved) await saveMeta();
@@ -424,10 +456,10 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
         <div className="wb-fields">
           <label>
             <span>نوع قطعه</span>
-            <select value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
-              {(Object.keys(KINDS) as Kind[]).map((k) => (
-                <option key={k} value={k}>
-                  {KINDS[k]}
+            <select value={kind} onChange={(e) => setKind(e.target.value)}>
+              {kinds.list.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {kinds.label(k.id)}
                 </option>
               ))}
             </select>
@@ -488,8 +520,8 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
       </section>
 
       <section className="wb-card" aria-labelledby="wb-mount">
-        <h2 id="wb-mount">۴. {kind === "body" ? "گلوی بدنه" : "اتصال به بدنه"}</h2>
-        {kind !== "body" && (
+        <h2 id="wb-mount">۴. {isBody ? "گلوی بدنه" : "اتصال به بدنه"}</h2>
+        {!isBody && (
           <label className="row" style={{ gap: 6 }}>
             <span className="small">بدنه برای پیش‌نمایش</span>
             <select value={d.bodyId} onChange={(e) => set({ bodyId: e.target.value })}>
@@ -509,8 +541,8 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
         )}
         <div className="wb-fields">
           <label>
-            <span>{kind === "body" ? "جهت دهانه (رو به بیرون)" : "جهت دهانه (به سمت بدنه)"}</span>
-            <select dir="ltr" value={m?.axis ?? (kind === "body" ? "+Y" : "-Y")} onChange={(e) => setMount({ axis: e.target.value as Axis })}>
+            <span>{isBody ? "جهت دهانه (رو به بیرون)" : "جهت دهانه (به سمت بدنه)"}</span>
+            <select dir="ltr" value={m?.axis ?? (isBody ? "+Y" : "-Y")} onChange={(e) => setMount({ axis: e.target.value as Axis })}>
               {AXES.map((a) => (
                 <option key={a}>{a}</option>
               ))}
@@ -529,7 +561,7 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
                 step="any"
                 value={m?.anchorMm[i] ?? ""}
                 onChange={(e) => {
-                  const a = [...(m?.anchorMm ?? fromBox(p, m?.axis ?? "-Y"))] as [number, number, number];
+                  const a = [...(m?.anchorMm ?? fromBox(p, m?.axis ?? "-Y", isBody))] as [number, number, number];
                   a[i] = Number(e.target.value);
                   setMount({ anchorMm: a });
                 }}
@@ -537,9 +569,9 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
             </label>
           ))}
         </div>
-        <p className="small muted">{kind === "body" ? "نقطهٔ اتصال لبهٔ بالای گلوی بدنه است؛ درب‌ها همین‌جا می‌نشینند." : "نقطهٔ اتصال سقف داخلی درب است، جایی که لبهٔ گلو به آن می‌رسد. با «برش نیم‌رخ» روی صحنه بررسی کنید."}</p>
+        <p className="small muted">{isBody ? "نقطهٔ اتصال لبهٔ بالای گلوی بدنه است؛ درب‌ها همین‌جا می‌نشینند." : "نقطهٔ اتصال سقف داخلی درب یا نازل است، جایی که لبهٔ گلو به آن می‌رسد. با «برش نیم‌رخ» روی صحنه بررسی کنید."}</p>
         <div className="row">
-          <button type="button" className="btn sm ghost" onClick={() => setMount({ anchorMm: fromBox(p, m?.axis ?? (kind === "body" ? "+Y" : "-Y")) })}>
+          <button type="button" className="btn sm ghost" onClick={() => setMount({ anchorMm: fromBox(p, m?.axis ?? (isBody ? "+Y" : "-Y"), isBody) })}>
             پیشنهاد از ابعاد
           </button>
           <button type="button" className="btn sm" disabled={!m?.neckDiameterMm || mountSaved || !!busy} onClick={() => run("mount", saveMount)}>
@@ -555,7 +587,7 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
         </p>
         {p.status === "approved" && (
           <p className="small muted">
-            در ویرایشگر بصری، بلوک «محصول سه‌بعدی» را اضافه کنید و شناسهٔ <code dir="ltr">{p.id}</code> را در فیلد {kind === "body" ? "بدنه" : "درب"} بگذارید.
+            در ویرایشگر بصری، بلوک «محصول سه‌بعدی» را اضافه کنید و شناسهٔ <code dir="ltr">{p.id}</code> را در فیلد {isBody ? "بدنه" : "درب یا نازل"} بگذارید.
           </p>
         )}
         <button type="button" className="btn primary" disabled={!m?.neckDiameterMm || !!busy || (p.status === "approved" && metaSaved && mountSaved)} aria-busy={busy === "approve" || undefined} onClick={approve}>
@@ -563,5 +595,107 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
         </button>
       </section>
     </>
+  );
+}
+
+/** Part types: the built-in ones, and the ones operators define (a pump, a dropper, a brush…). */
+function PartKinds({ kinds, parts, draftId, busy, run, onDone }: { kinds: KindDef[]; parts: Part[]; draftId: string | null; busy: string; run: Run; onDone: (s: string) => void }) {
+  const [id, setId] = useState("");
+  const [fa, setFa] = useState("");
+  const [en, setEn] = useState("");
+  const [role, setRole] = useState<Role>("closure");
+  const taken = BUILTIN_KINDS.some((k) => k.id === id) || kinds.some((k) => k.id === id);
+  const ok = LINE_ID.test(id) && !taken && !!fa.trim();
+  const save = (next: KindDef[], msg: string) =>
+    run("kinds", async () => {
+      await api("/v1/manage/catalogue/parts/kinds", { method: "PUT", body: { kinds: next.map(({ id, name, role }) => ({ id, name, role })), base_revision_id: draftId } });
+      onDone(msg);
+    });
+  // Clear the form once the new type is in the saved list (a failed save keeps what was typed).
+  const count = kinds.length;
+  useEffect(() => {
+    setId("");
+    setFa("");
+    setEn("");
+  }, [count]);
+  const roleName = (r: Role) => ROLES.find((x) => x.id === r)?.fa ?? r;
+  return (
+    <section className="wb-card" aria-labelledby="wb-kinds">
+      <h2 id="wb-kinds">انواع قطعه</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        بدنه، درب، نازل و قطعهٔ داخلی همیشه هستند. اگر قطعهٔ دیگری دارید (مثل پمپ یا قطره‌چکان)، اینجا تعریفش کنید تا در بارگذاری انتخاب شود.
+      </p>
+      <ul className="wb-parts">
+        {BUILTIN_KINDS.map((k) => (
+          <li key={k.id} className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+            <span>{k.name.fa}</span>
+            <span className="small muted">{roleName(k.role)}</span>
+          </li>
+        ))}
+        {kinds.map((k) => {
+          const used = parts.some((p) => p.kind === k.id && p.status !== "archived");
+          return (
+            <li key={k.id} className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+              <span>
+                {k.name.fa || k.id} <code dir="ltr">{k.id}</code>
+              </span>
+              <span className="row" style={{ gap: 6 }}>
+                <span className="small muted">{roleName(k.role)}</span>
+                <button
+                  type="button"
+                  className="btn sm ghost"
+                  disabled={used || !!busy}
+                  title={used ? "قطعه‌هایی از این نوع هست؛ اول نوعشان را عوض کنید." : undefined}
+                  onClick={() => save(kinds.filter((x) => x.id !== k.id), `نوع «${k.name.fa || k.id}» حذف شد.`)}
+                >
+                  حذف {k.name.fa || k.id}
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <form
+        className="stack"
+        style={{ gap: 8 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!ok) return;
+          const name = { fa: fa.trim(), ...(en.trim() ? { en: en.trim() } : {}) };
+          void save([...kinds, { id, name, role }], `نوع «${fa.trim()}» اضافه شد و در بارگذاری قابل انتخاب است.`);
+        }}
+      >
+        <div className="wb-fields">
+          <label>
+            <span>نام نوع (فارسی)</span>
+            <input value={fa} maxLength={120} placeholder="پمپ" onChange={(e) => setFa(e.target.value)} />
+          </label>
+          <label>
+            <span>نام نوع (انگلیسی)</span>
+            <input dir="ltr" value={en} maxLength={120} placeholder="Pump" onChange={(e) => setEn(e.target.value)} />
+          </label>
+          <label>
+            <span>شناسهٔ نوع (لاتین)</span>
+            <input dir="ltr" value={id} maxLength={32} placeholder="pump" aria-invalid={(!!id && (!LINE_ID.test(id) || taken)) || undefined} onChange={(e) => setId(e.target.value.toLowerCase())} />
+          </label>
+          <label>
+            <span>نقش نوع</span>
+            <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+              {ROLES.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.fa}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {taken && <p className="small" role="alert">این شناسه قبلاً تعریف شده است.</p>}
+        <div className="row">
+          <button type="submit" className="btn sm" disabled={!ok || !!busy}>
+            افزودن نوع قطعه
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }

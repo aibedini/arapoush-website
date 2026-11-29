@@ -70,13 +70,20 @@ export const PartLook = Finish.extend({
   meshes: z.array(Finish.extend({ i: z.number().int().min(0).max(5000) })).max(500).optional().describe("Per-piece overrides, by the piece's order in the GLB."),
 }).meta({ id: "PartLook" });
 const Loc = z.object({ fa: z.string().max(120).optional(), en: z.string().max(120).optional(), tr: z.string().max(120).optional() });
-export const PART_KINDS = ["body", "closure", "insert"] as const;
+/** Built-in part types; operators add their own in `product.parts` → `kinds` (each with a role). */
+export const PART_KINDS = ["body", "closure", "nozzle", "insert"] as const;
+/** How a type is placed: a body stands with its neck up; a closure (or nozzle) seats on a neck. */
+export const PART_ROLES = ["body", "closure", "insert"] as const;
+const PartKind = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]{0,31}$/)
+  .describe("Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`.");
 const LineId = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/).describe("Product line id, e.g. `tube`, `effervescent`, `jar`.");
 export const CadPart = z
   .object({
     id: z.string(),
     line: z.string(),
-    kind: z.enum(PART_KINDS).describe("body: the container; closure: what closes it; insert: anything inside (a desiccant chamber, a nozzle insert)."),
+    kind: PartKind,
     name: Loc.nullable(),
     category: z.string().nullable(),
     closure_id: z.string().nullable().describe("Tube closures only: the catalogue closure."),
@@ -97,7 +104,7 @@ export const CadPart = z
   .meta({ id: "CadPart" });
 const PartMeta = z.strictObject({
   line: LineId.optional(),
-  kind: z.enum(PART_KINDS).optional(),
+  kind: PartKind.optional(),
   name: Loc.optional(),
   category: z.string().max(60).nullable().optional().describe("Free grouping shown in the console and on the site (e.g. `spiral`, `child-safe`)."),
   look: PartLook.nullable().optional(),
@@ -244,7 +251,7 @@ export const CATALOGUE = {
       "The 3D studio's parts library (S2). Converts STEP/STP or GLB like tube closures, and stores it as a part of a product line with its name and category. Bodies get a neck suggestion from the geometry too. Nothing reaches the website until an operator sets the mounting and approves it into `product.parts`. Tube closures keep their own route (`/v1/manage/catalogue/tube/models`).",
     body: z.strictObject({
       line: LineId,
-      kind: z.enum(PART_KINDS),
+      kind: PartKind,
       name: Loc.optional(),
       category: z.string().max(60).optional(),
       file_name: z.string().min(1).max(200),
@@ -266,7 +273,7 @@ export const CATALOGUE = {
     auth: "session",
     role: "viewer",
     summary: "Parts library, newest first (tube closures included)",
-    query: z.object({ line: z.string().max(32).optional(), kind: z.enum(PART_KINDS).optional() }),
+    query: z.object({ line: z.string().max(32).optional(), kind: PartKind.optional() }),
     responses: { 200: { description: "Parts.", schema: z.array(CadPart) } },
     source: S,
   }),
@@ -325,6 +332,30 @@ export const CATALOGUE = {
       { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
     ],
     audit: ["cad.approved", "content.revision.create"],
+    source: S,
+  }),
+  setPartKinds: route({
+    id: "setPartKinds",
+    method: "PUT",
+    path: "/v1/manage/catalogue/parts/kinds",
+    audience: "manage",
+    tags,
+    auth: "session",
+    role: "operator",
+    summary: "Define the part types besides the built-in ones (saves a `product.parts` draft)",
+    description:
+      "Body, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed.",
+    body: z.strictObject({
+      kinds: z.array(z.strictObject({ id: PartKind, name: Loc, role: z.enum(PART_ROLES) })).max(40),
+      base_revision_id: z.string().max(40).nullable().describe("The `product.parts` draft you are looking at."),
+    }),
+    requestExample: { kinds: [{ id: "pump", name: { fa: "پمپ", en: "Pump" }, role: "closure" }], base_revision_id: "rev_01JD…" },
+    responses: { 200: { description: "Saved.", schema: z.object({ kinds: z.array(z.object({ id: z.string(), name: Loc, role: z.enum(PART_ROLES) })), revision: z.object({ id: z.string(), number: z.number() }) }) } },
+    errors: [
+      { status: 400, code: "VALIDATION_FAILED", when: "A built-in id, a repeated id, or a type still used by a part (`issues`: BUILTIN_KIND, DUPLICATE_KIND, KIND_IN_USE)." },
+      { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
+    ],
+    audit: ["cad.kinds", "content.revision.create"],
     source: S,
   }),
 } as const;
