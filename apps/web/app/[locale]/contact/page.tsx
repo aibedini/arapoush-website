@@ -13,7 +13,8 @@ import { Careers, Feedback, RequestSection } from "@/components/contact/ContactF
 import printStyles from "@/components/printing/Printing.module.css";
 import styles from "@/components/contact/Contact.module.css";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
-import { contactJsonLd, languageAlternates, pageUrl, jsonLdHtml, ogBase } from "@/lib/seo";
+import { contactJsonLd, jsonLdHtml } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageSeo";
 import { contactPath } from "@/lib/site";
 import { getContactPage, pageForm, t } from "@/lib/contact";
 import type { PublicForm } from "@/lib/forms";
@@ -32,18 +33,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const c = getContactPage();
-  const title = t(c.meta.title, locale);
-  const description = t(c.meta.description, locale);
-  const url = pageUrl(locale, PATH);
   const hero = getDictionary(locale).media.contact.hero;
-  const og = { url: hero.src, width: hero.width, height: hero.height, alt: t(c.hero.imageAlt, locale) };
-  return {
-    title,
-    description,
-    alternates: { canonical: url, languages: languageAlternates(PATH) },
-    openGraph: { type: "website", url, title, description, ...ogBase(locale, getDictionary(locale).common.brand), images: [og] },
-    twitter: { card: "summary_large_image", title, description, images: [og.url] },
-  };
+  const image = { url: hero.src, width: hero.width, height: hero.height, alt: t(c.hero.imageAlt, locale) };
+  return pageMetadata({ page: "contact", locale, path: PATH, title: t(c.meta.title, locale), description: t(c.meta.description, locale), image });
 }
 
 /**

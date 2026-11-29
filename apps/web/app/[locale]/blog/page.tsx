@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLocale(locale)) return {};
   const page = getBlogPage();
   const list = await listPosts(locale);
-  return listMetadata({ locale, path: PATH, title: tx(page.meta.title, locale), description: tx(page.meta.description, locale), empty: list.total === 0, image: list.items[0]?.cover?.src });
+  return listMetadata({ locale, path: PATH, title: tx(page.meta.title, locale), description: tx(page.meta.description, locale), empty: list.total === 0, image: list.items[0]?.cover?.src, seo: "blog" });
 }
 
 /** The journal: newest first, the latest featured, category chips, pages of 12. */

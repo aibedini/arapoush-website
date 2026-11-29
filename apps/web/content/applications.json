@@ -2,14 +2,14 @@
   "$comment": "Applications by industry (page.applications). Merges the old industry pages (cosmetic, hygiene, pharmaceutical, food, industrial). Edited in OPEX; images are site or OPEX media.",
   "meta": {
     "title": {
-      "fa": "کاربردهای تیوب در صنایع آرایشی، بهداشتی، دارویی، غذایی و صنعتی | آراپوش",
-      "en": "Tube Packaging by Industry: Cosmetic, Hygiene, Pharma, Food, Industrial | Arapoush",
-      "tr": "Sektörlere Göre Tüp Ambalaj: Kozmetik, Hijyen, İlaç, Gıda, Endüstri | Arapoush"
+      "fa": "تیوب برای صنایع آرایشی، بهداشتی، دارویی و غذایی | آراپوش",
+      "en": "Tube Packaging for Cosmetic, Pharma and Food | Arapoush",
+      "tr": "Sektörlere Göre Tüp Ambalaj: Kozmetik, İlaç, Gıda | Arapoush"
     },
     "description": {
       "fa": "راهکار بسته‌بندی تیوب چندلایه آراپوش برای هر صنعت: نیازهای هر محصول، ساختار لایه‌ها، نازل و درب، روش چاپ، نمونه‌کارها و استعلام قیمت متناسب با صنعت شما.",
-      "en": "Arapoush multi-layer tube packaging for every industry: what each product needs, layer structure, nozzles and caps, printing, sample projects and an industry-specific quote request.",
-      "tr": "Her sektör için Arapoush çok katmanlı tüp ambalaj: her ürünün ihtiyaçları, katman yapısı, nozul ve kapaklar, baskı, örnek projeler ve sektöre özel teklif talebi."
+      "en": "Arapoush multi-layer tubes for every industry: product needs, layer structure, nozzles and caps, printing, sample projects and a quote for your sector.",
+      "tr": "Her sektör için Arapoush çok katmanlı tüp: ürün ihtiyaçları, katman yapısı, nozul ve kapaklar, baskı, örnek projeler ve sektöre özel teklif."
     }
   },
   "hero": {

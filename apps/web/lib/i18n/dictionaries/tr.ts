@@ -272,7 +272,7 @@ const tr: Dictionary = {
   },
   productEff: {
     meta: {
-      title: "Silika Jel Kapaklı Efervesan Tablet Tüpleri | Arapoush Gostar",
+      title: "Silika Jel Kapaklı Efervesan Tablet Tüpleri | Arapoush",
       description:
         "Beş standart ölçüde (Ø22×78, Ø27×86, Ø27×138, Ø27×175, Ø36×96 mm) silika jel kapaklı efervesan tablet tüpleri, spiralli veya spiralsiz. Günde 100.000 tüp.",
     },

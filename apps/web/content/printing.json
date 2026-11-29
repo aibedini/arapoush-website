@@ -2,14 +2,14 @@
   "$comment": "Printing technologies page. Facts come from Arapoush's five printing pages (flexo, dry offset, silk screen, hot stamp, combination). Edit text here; downloads stay disabled until `file` points at a real file under /public.",
   "meta": {
     "title": {
-      "fa": "فناوری‌های چاپ روی تیوب | فلکسو، افست خشک، سیلک، هات استمپ و چاپ ترکیبی | آراپوش گستر",
-      "en": "Tube Printing Technologies: Flexo, Dry Offset, Silk Screen, Hot Stamp | Arapoush",
-      "tr": "Tüp Baskı Teknolojileri: Flekso, Kuru Ofset, Serigrafi, Sıcak Baskı | Arapoush"
+      "fa": "چاپ روی تیوب: فلکسو، افست خشک، سیلک و هات استمپ | آراپوش",
+      "en": "Tube Printing: Flexo, Offset, Silk, Hot Stamp | Arapoush",
+      "tr": "Tüp Baskı: Flekso, Ofset, Serigrafi, Sıcak Baskı | Arapoush"
     },
     "description": {
-      "fa": "پنج روش چاپ آراپوش روی تیوب و ظرف قرص جوشان: فلکسو ۸ رنگ، افست خشک ۶ رنگ، سیلک اسکرین تا ۵ رنگ، هات استمپ طلایی و نقره‌ای و چاپ ترکیبی تا ۱۱ رنگ. راهنمای انتخاب، مقایسه و مشاوره.",
-      "en": "Arapoush's five ways to print tubes and effervescent containers: 8-colour flexo, 6-colour dry offset, silk screen up to 5 colours, gold and silver hot stamping, and combination printing up to 11 colours. Selection guide, comparison and advice.",
-      "tr": "Arapoush'un tüp ve efervesan kaplarına beş baskı yöntemi: 8 renk flekso, 6 renk kuru ofset, 5 renge kadar serigrafi, altın ve gümüş sıcak baskı ve 11 renge kadar kombine baskı. Seçim rehberi, karşılaştırma ve danışmanlık."
+      "fa": "پنج روش چاپ آراپوش روی تیوب و ظرف قرص جوشان: فلکسو ۸ رنگ، افست خشک ۶ رنگ، سیلک تا ۵ رنگ، هات استمپ و چاپ ترکیبی تا ۱۱ رنگ.",
+      "en": "Five ways Arapoush prints tubes: 8-colour flexo, 6-colour dry offset, silk screen up to 5 colours, hot stamping and combination printing up to 11 colours.",
+      "tr": "Arapoush tüp baskısının beş yöntemi: 8 renk flekso, 6 renk kuru ofset, 5 renge kadar serigrafi, sıcak baskı ve 11 renge kadar kombine baskı."
     }
   },
   "hero": {

@@ -18,7 +18,8 @@ import { getTubeProduct } from "@/lib/products";
 import { getPrinting } from "@/lib/printing";
 import styles from "@/components/applications/Applications.module.css";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
-import { applicationsJsonLd, languageAlternates, pageUrl, jsonLdHtml, ogBase } from "@/lib/seo";
+import { applicationsJsonLd, jsonLdHtml } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageSeo";
 import { applicationsPath } from "@/lib/site";
 import { getApplications, t } from "@/lib/applications";
 import { ensureContent } from "@/lib/content";
@@ -37,18 +38,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const a = getApplications();
-  const title = t(a.meta.title, locale);
-  const description = t(a.meta.description, locale);
-  const url = pageUrl(locale, PATH);
   const photo = a.industries.items[0]!.image;
-  const og = { url: photo.src, width: photo.width, height: photo.height, alt: t(a.industries.items[0]!.title, locale) };
-  return {
-    title,
-    description,
-    alternates: { canonical: url, languages: languageAlternates(PATH) },
-    openGraph: { type: "website", url, title, description, ...ogBase(locale, getDictionary(locale).common.brand), images: [og] },
-    twitter: { card: "summary_large_image", title, description, images: [og.url] },
-  };
+  const image = { url: photo.src, width: photo.width, height: photo.height, alt: t(a.industries.items[0]!.title, locale) };
+  return pageMetadata({ page: "applications", locale, path: PATH, title: t(a.meta.title, locale), description: t(a.meta.description, locale), image });
 }
 
 /**

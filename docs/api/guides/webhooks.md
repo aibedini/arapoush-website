@@ -51,3 +51,8 @@ const ok = !!m && Math.abs(Date.now() / 1000 - Number(m[1])) <= 300
 Secrets:
 - The website uses `SITE_WEBHOOK_SECRET` (OPEX) = `OPEX_WEBHOOK_SECRET` (website).
 - A partner's secret is shown once when its webhook URL is set; setting the URL again rotates it.
+
+After a `content.published` event the website also announces the changed pages over IndexNow
+(Bing, Yandex and the other IndexNow engines). The key file is `/indexnow.txt`; the key is
+`INDEXNOW_KEY` or derived from `OPEX_WEBHOOK_SECRET`. `INDEXNOW=off` on the website turns it off; it
+never runs on sslip.io / nip.io hosts or while indexing is off in Settings → SEO.

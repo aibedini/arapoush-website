@@ -10,7 +10,8 @@ import FactoryGallery from "@/components/about/FactoryGallery";
 import Honours from "@/components/about/Honours";
 import styles from "@/components/printing/Printing.module.css";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
-import { aboutJsonLd, languageAlternates, pageUrl, jsonLdHtml, ogBase } from "@/lib/seo";
+import { aboutJsonLd, jsonLdHtml } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageSeo";
 import { aboutPath } from "@/lib/site";
 import { getAbout, t } from "@/lib/about";
 import { ensureContent } from "@/lib/content";
@@ -29,18 +30,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const a = getAbout();
-  const title = t(a.meta.title, locale);
-  const description = t(a.meta.description, locale);
-  const url = pageUrl(locale, PATH);
   const photo = a.gallery.items[0]?.image ?? getDictionary(locale).media.about.poster;
-  const og = { url: photo.src, width: photo.width, height: photo.height, alt: t(a.gallery.items[0]?.caption ?? a.hero.videoAlt, locale) };
-  return {
-    title,
-    description,
-    alternates: { canonical: url, languages: languageAlternates(PATH) },
-    openGraph: { type: "website", url, title, description, ...ogBase(locale, getDictionary(locale).common.brand), images: [og] },
-    twitter: { card: "summary_large_image", title, description, images: [og.url] },
-  };
+  const image = { url: photo.src, width: photo.width, height: photo.height, alt: t(a.gallery.items[0]?.caption ?? a.hero.videoAlt, locale) };
+  return pageMetadata({ page: "about", locale, path: PATH, title: t(a.meta.title, locale), description: t(a.meta.description, locale), image });
 }
 
 /** About Arapoush: the factory film, the story from 2004 to today, the factory, honours and certificates. */

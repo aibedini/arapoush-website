@@ -13,14 +13,19 @@
       "title": {
        "kind": "text",
        "localized": true,
-       "multiline": false
+       "multiline": false,
+       "label": "Search title",
+       "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند."
       },
       "description": {
        "kind": "text",
        "localized": true,
-       "multiline": true
+       "multiline": true,
+       "label": "Search description",
+       "help": "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد."
       }
-     }
+     },
+     "label": "Search and sharing (SEO)"
     },
     "common": {
      "kind": "group",
@@ -362,7 +367,9 @@
        "locked": true
       },
       "og": {
-       "kind": "image"
+       "kind": "image",
+       "label": "Share image (Open Graph)",
+       "help": "تصویر پیش‌نمایش صفحهٔ اصلی و صفحه‌هایی که تصویر اشتراک خودشان را ندارند؛ ۱۲۰۰ × ۶۳۰ پیکسل."
       },
       "footerBg": {
        "kind": "image"
@@ -2614,14 +2621,30 @@
         "title": {
          "kind": "text",
          "localized": true,
-         "multiline": false
+         "multiline": false,
+         "label": "Search title",
+         "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند."
         },
         "description": {
          "kind": "text",
          "localized": true,
-         "multiline": true
+         "multiline": true,
+         "label": "Search description",
+         "help": "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد."
+        },
+        "image": {
+         "kind": "image",
+         "label": "Share image (Open Graph)",
+         "help": "تصویر پیش‌نمایش در شبکه‌های اجتماعی، پیام‌رسان‌ها و گوگل دیسکاور؛ بهتر است ۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر اصلی صفحه. متن جایگزین آن برای نابینایان و موتورهای جست‌وجو خوانده می‌شود."
+        },
+        "noindex": {
+         "kind": "boolean",
+         "operatorOnly": true,
+         "label": "Hide from search engines (noindex)",
+         "help": "روشن: این صفحه در گوگل و دستیارهای هوش مصنوعی نمایش داده نمی‌شود و از نقشهٔ سایت و llms.txt بیرون می‌رود. فقط برای صفحه‌های آزمایشی."
         }
-       }
+       },
+       "label": "Search and sharing (SEO)"
       },
       "breadcrumb": {
        "kind": "text",
@@ -4273,14 +4296,30 @@
         "title": {
          "kind": "text",
          "localized": true,
-         "multiline": false
+         "multiline": false,
+         "label": "Search title",
+         "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند."
         },
         "description": {
          "kind": "text",
          "localized": true,
-         "multiline": true
+         "multiline": true,
+         "label": "Search description",
+         "help": "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد."
+        },
+        "image": {
+         "kind": "image",
+         "label": "Share image (Open Graph)",
+         "help": "تصویر پیش‌نمایش در شبکه‌های اجتماعی، پیام‌رسان‌ها و گوگل دیسکاور؛ بهتر است ۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر اصلی صفحه. متن جایگزین آن برای نابینایان و موتورهای جست‌وجو خوانده می‌شود."
+        },
+        "noindex": {
+         "kind": "boolean",
+         "operatorOnly": true,
+         "label": "Hide from search engines (noindex)",
+         "help": "روشن: این صفحه در گوگل و دستیارهای هوش مصنوعی نمایش داده نمی‌شود و از نقشهٔ سایت و llms.txt بیرون می‌رود. فقط برای صفحه‌های آزمایشی."
         }
-       }
+       },
+       "label": "Search and sharing (SEO)"
       },
       "breadcrumb": {
        "kind": "text",
@@ -5272,14 +5311,30 @@
       "title": {
        "kind": "text",
        "localized": true,
-       "multiline": false
+       "multiline": false,
+       "label": "Search title",
+       "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند."
       },
       "description": {
        "kind": "text",
        "localized": true,
-       "multiline": true
+       "multiline": true,
+       "label": "Search description",
+       "help": "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد."
+      },
+      "image": {
+       "kind": "image",
+       "label": "Share image (Open Graph)",
+       "help": "تصویر پیش‌نمایش در شبکه‌های اجتماعی، پیام‌رسان‌ها و گوگل دیسکاور؛ بهتر است ۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر اصلی صفحه. متن جایگزین آن برای نابینایان و موتورهای جست‌وجو خوانده می‌شود."
+      },
+      "noindex": {
+       "kind": "boolean",
+       "operatorOnly": true,
+       "label": "Hide from search engines (noindex)",
+       "help": "روشن: این صفحه در گوگل و دستیارهای هوش مصنوعی نمایش داده نمی‌شود و از نقشهٔ سایت و llms.txt بیرون می‌رود. فقط برای صفحه‌های آزمایشی."
       }
-     }
+     },
+     "label": "Search and sharing (SEO)"
     },
     "hero": {
      "kind": "group",
@@ -6070,14 +6125,30 @@
       "title": {
        "kind": "text",
        "localized": true,
-       "multiline": false
+       "multiline": false,
+       "label": "Search title",
+       "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند."
       },
       "description": {
        "kind": "text",
        "localized": true,
-       "multiline": true
+       "multiline": true,
+       "label": "Search description",
+       "help": "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد."
+      },
+      "image": {
+       "kind": "image",
+       "label": "Share image (Open Graph)",
+       "help": "تصویر پیش‌نمایش در شبکه‌های اجتماعی، پیام‌رسان‌ها و گوگل دیسکاور؛ بهتر است ۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر اصلی صفحه. متن جایگزین آن برای نابینایان و موتورهای جست‌وجو خوانده می‌شود."
+      },
+      "noindex": {
+       "kind": "boolean",
+       "operatorOnly": true,
+       "label": "Hide from search engines (noindex)",
+       "help": "روشن: این صفحه در گوگل و دستیارهای هوش مصنوعی نمایش داده نمی‌شود و از نقشهٔ سایت و llms.txt بیرون می‌رود. فقط برای صفحه‌های آزمایشی."
       }
-     }
+     },
+     "label": "Search and sharing (SEO)"
     },
     "hero": {
      "kind": "group",
@@ -6524,14 +6595,30 @@
       "title": {
        "kind": "text",
        "localized": true,
-       "multiline": false
+       "multiline": false,
+       "label": "Search title",
+       "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند."
       },
       "description": {
        "kind": "text",
        "localized": true,
-       "multiline": true
+       "multiline": true,
+       "label": "Search description",
+       "help": "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد."
+      },
+      "image": {
+       "kind": "image",
+       "label": "Share image (Open Graph)",
+       "help": "تصویر پیش‌نمایش در شبکه‌های اجتماعی، پیام‌رسان‌ها و گوگل دیسکاور؛ بهتر است ۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر اصلی صفحه. متن جایگزین آن برای نابینایان و موتورهای جست‌وجو خوانده می‌شود."
+      },
+      "noindex": {
+       "kind": "boolean",
+       "operatorOnly": true,
+       "label": "Hide from search engines (noindex)",
+       "help": "روشن: این صفحه در گوگل و دستیارهای هوش مصنوعی نمایش داده نمی‌شود و از نقشهٔ سایت و llms.txt بیرون می‌رود. فقط برای صفحه‌های آزمایشی."
       }
-     }
+     },
+     "label": "Search and sharing (SEO)"
     },
     "hero": {
      "kind": "group",
@@ -7258,14 +7345,30 @@
       "title": {
        "kind": "text",
        "localized": true,
-       "multiline": false
+       "multiline": false,
+       "label": "Search title",
+       "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند."
       },
       "description": {
        "kind": "text",
        "localized": true,
-       "multiline": true
+       "multiline": true,
+       "label": "Search description",
+       "help": "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد."
+      },
+      "image": {
+       "kind": "image",
+       "label": "Share image (Open Graph)",
+       "help": "تصویر پیش‌نمایش در شبکه‌های اجتماعی، پیام‌رسان‌ها و گوگل دیسکاور؛ بهتر است ۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر اصلی صفحه. متن جایگزین آن برای نابینایان و موتورهای جست‌وجو خوانده می‌شود."
+      },
+      "noindex": {
+       "kind": "boolean",
+       "operatorOnly": true,
+       "label": "Hide from search engines (noindex)",
+       "help": "روشن: این صفحه در گوگل و دستیارهای هوش مصنوعی نمایش داده نمی‌شود و از نقشهٔ سایت و llms.txt بیرون می‌رود. فقط برای صفحه‌های آزمایشی."
       }
-     }
+     },
+     "label": "Search and sharing (SEO)"
     },
     "hero": {
      "kind": "group",
@@ -7685,14 +7788,30 @@
       "title": {
        "kind": "text",
        "localized": true,
-       "multiline": false
+       "multiline": false,
+       "label": "Search title",
+       "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند."
       },
       "description": {
        "kind": "text",
        "localized": true,
-       "multiline": true
+       "multiline": true,
+       "label": "Search description",
+       "help": "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد."
+      },
+      "image": {
+       "kind": "image",
+       "label": "Share image (Open Graph)",
+       "help": "تصویر پیش‌نمایش در شبکه‌های اجتماعی، پیام‌رسان‌ها و گوگل دیسکاور؛ بهتر است ۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر اصلی صفحه. متن جایگزین آن برای نابینایان و موتورهای جست‌وجو خوانده می‌شود."
+      },
+      "noindex": {
+       "kind": "boolean",
+       "operatorOnly": true,
+       "label": "Hide from search engines (noindex)",
+       "help": "روشن: این صفحه در گوگل و دستیارهای هوش مصنوعی نمایش داده نمی‌شود و از نقشهٔ سایت و llms.txt بیرون می‌رود. فقط برای صفحه‌های آزمایشی."
       }
-     }
+     },
+     "label": "Search and sharing (SEO)"
     },
     "hero": {
      "kind": "group",
