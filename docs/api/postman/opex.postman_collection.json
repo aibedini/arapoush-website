@@ -2910,7 +2910,7 @@
                 "render"
               ]
             },
-            "description": "Queues a job for the current draft; older pending jobs are superseded. Jobs are also queued automatically when sizes or caps change.\n\nSource: render/routes.ts"
+            "description": "Queues a job for the current draft; older pending jobs are superseded. Jobs are also queued automatically when sizes, caps, the print artwork or the exploded parts change.\n\nSource: render/routes.ts"
           }
         },
         {

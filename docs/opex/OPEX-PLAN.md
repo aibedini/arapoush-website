@@ -721,6 +721,25 @@ How the import works:
   section is always kept.
 - The visual editor manages this list as it does the home page's (`PAGE_LAYOUTS`).
 
+**Effervescent page (E1–E3).** `product.effervescent.page`:
+- `layout.sections` (E1): the built-in sections in `EFF_SECTIONS` (`stage`, `sizes`, `caps`, `uses`,
+  `making`, `closing`) or page-builder blocks, ordered and hidden in the visual editor. `stage` (the
+  3D story) is `fixed`: always kept and never hidden, since the renderer opens it.
+- `data.art` (E2): `word` (the wordmark on tablets, cap and drawn sleeve), `sleeve` (the whole print
+  laid flat; it covers the sleeve, cropped and never stretched), `tablet` and `crown` (marks, PNG or
+  SVG on a transparent background: their opaque pixels are pressed into the tablets or printed on
+  the cap), `logo` (on the drawn sleeve; default the site logo). Empty fields keep the drawn design.
+- `data.assembly.parts` (E3, operators): the exploded pieces top to bottom, each `{id, kind, enabled,
+  name, color, gap, variants, part}`. `kind` is a built-in piece (`cap`, `cage`, `cartridge`, `ring`,
+  scaled from the tube's diameter) or `model`, a 3D studio part by id (`part`) whose anchor sits on
+  the neck top when closed. `gap` is the space under it when open, in percent of the diameter;
+  `variants` limits it to some caps. An empty list keeps the drawn five pieces.
+- The scene reads all of this through `effSceneContent` (`packages/schema/src/effervescent.ts`), on
+  the page and in the renderer, and a change queues a render (see `runbooks/renderer.md`).
+- Existing installs get `layout`, `data.art` and `data.assembly` from the seed on the next start
+  (`backfillContent` in `apps/opex-api/src/content/seed.ts`): published when nothing is pending,
+  otherwise added to the draft only. The values match what the site already drew.
+
 **Colour and print (T3).**
 - `colourFamilies[].palette`: the swatches for a custom cap colour.
 - `bodyColours`: id, name and hex.

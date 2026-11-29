@@ -18,13 +18,16 @@ const once = process.argv.includes("--once");
 if (TOKEN.length < 24) throw new Error("RENDER_TOKEN is required");
 
 type Size = { id: string; d: number; h: number };
-type Job = { id: string; input: { sizes: Size[]; caps: string[]; defaultSize: string; renderPxPerMm: number }; site: string };
+/** Print, marks and exploded parts from the draft (E2, E3); absent on older jobs. */
+type SceneContent = Record<string, unknown>;
+type Job = { id: string; input: { sizes: Size[]; caps: string[]; defaultSize: string; renderPxPerMm: number; scene?: SceneContent }; site: string };
 type Shot = { url: string; width: number; height: number; base?: number; mouth?: number; left?: number; right?: number };
 type Uploaded = { asset: string; width: number; height: number };
 
 // The page's scene API (EffScene), as the original script uses it.
 type Scene = {
   setSize(d: number, h: number): void;
+  setContent(c: SceneContent | undefined): Promise<void>;
   setVariant(id: string): void;
   productShot(pxPerMm: number, exploded?: boolean): Shot;
   snapshot(): string;
@@ -54,13 +57,15 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<{ status: n
 
 const png = (dataUrl: string) => Buffer.from(dataUrl.split(",")[1]!, "base64");
 
-async function ready(page: Page, url: string, viewport: { width: number; height: number }) {
+async function ready(page: Page, url: string, viewport: { width: number; height: number }, scene?: SceneContent) {
   await page.setViewport({ ...viewport, deviceScaleFactor: 1 });
   await page.goto(url, { waitUntil: "load", timeout: 120_000 });
   await page.mouse.move(10, 10);
   await page.keyboard.press("Shift");
   await page.waitForFunction(() => window.__effScene, { timeout: 120_000 });
   await wait(2500); // logo texture
+  // The draft's artwork and parts, not the published page's (images and models load first).
+  if (scene) await page.evaluate((c) => window.__effScene!.setContent(c), scene);
 }
 
 async function render(browser: Browser, job: Job) {
@@ -72,7 +77,7 @@ async function render(browser: Browser, job: Job) {
     (await api<Uploaded>(`/v1/render/jobs/${job.id}/assets`, { method: "POST", body: new Uint8Array(png(dataUrl)), headers: { "content-type": "application/octet-stream", "x-filename": name } })).body;
 
   try {
-    await ready(page, `${site}/en/products/effervescent-tube?webgl&render`, { width: 1600, height: 1000 });
+    await ready(page, `${site}/en/products/effervescent-tube?webgl&render`, { width: 1600, height: 1000 }, input.scene);
     const sizes = [];
     for (const s of input.sizes) {
       const shot = await page.evaluate((d, h, k) => {
@@ -123,7 +128,7 @@ async function render(browser: Browser, job: Job) {
     const posters: Record<string, Uploaded> = {};
     for (const [dir, lang] of [["ltr", "en"], ["rtl", "fa"]] as const) {
       for (const [kind, vp] of [["wide", { width: 1600, height: 1000 }], ["tall", { width: 780, height: 1688 }]] as const) {
-        await ready(page, `${site}/${lang}/products/effervescent-tube?webgl&render`, vp);
+        await ready(page, `${site}/${lang}/products/effervescent-tube?webgl&render`, vp, input.scene);
         const url = await page.evaluate((d, h) => {
           const sc = window.__effScene!;
           sc.setSize(d, h);

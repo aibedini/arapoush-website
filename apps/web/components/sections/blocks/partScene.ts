@@ -22,6 +22,29 @@ function finish(f: Fin, hex: string) {
 const AXES = { "+Y": [0, 1, 0], "-Y": [0, -1, 0], "+X": [1, 0, 0], "-X": [-1, 0, 0], "+Z": [0, 0, 1], "-Z": [0, 0, -1] } as const;
 
 /**
+ * Loads a studio model (millimetres) with its approved look, its anchor at the origin and its axis
+ * turned to `up`. Shared with the effervescent scene's exploded view (E3).
+ */
+export async function placeMounted(m: Mounted, up: THREE.Vector3) {
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(m.src);
+  if (m.look) {
+    let i = 0;
+    const look = m.look;
+    gltf.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const own = look.meshes?.find((x) => x.i === i++);
+      mesh.material = own ? finish(own.finish, own.hex) : finish(look.finish, look.hex);
+    });
+  }
+  const holder = new THREE.Group();
+  gltf.scene.position.set(-m.anchorMm[0], -m.anchorMm[1], -m.anchorMm[2]);
+  holder.add(gltf.scene);
+  holder.quaternion.setFromUnitVectors(new THREE.Vector3(...AXES[m.axis]), up);
+  return holder;
+}
+
+/**
  * A product from the 3D studio: the body stands with its neck top at the origin (opening up) and
  * the closure sits on it by its own anchor, exactly as approved in OPEX. Real size, never scaled to
  * fit; the camera frames it. Renders only while the visitor moves it.
@@ -57,23 +80,8 @@ export class PartScene {
   }
 
   /** `up`: where the mount's axis should point in the scene (+Y for a body, −Y for a closure). */
-  private async place(m: Mounted, up: THREE.Vector3) {
-    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(m.src);
-    if (m.look) {
-      let i = 0;
-      const look = m.look;
-      gltf.scene.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        const own = look.meshes?.find((x) => x.i === i++);
-        mesh.material = own ? finish(own.finish, own.hex) : finish(look.finish, look.hex);
-      });
-    }
-    const holder = new THREE.Group();
-    gltf.scene.position.set(-m.anchorMm[0], -m.anchorMm[1], -m.anchorMm[2]);
-    holder.add(gltf.scene);
-    holder.quaternion.setFromUnitVectors(new THREE.Vector3(...AXES[m.axis]), up);
-    return holder;
+  private place(m: Mounted, up: THREE.Vector3) {
+    return placeMounted(m, up);
   }
 
   async load(body: Mounted | null, closure: Mounted | null) {

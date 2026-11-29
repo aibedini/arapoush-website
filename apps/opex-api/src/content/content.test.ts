@@ -227,3 +227,46 @@ test("locked fields: super admins are asked to confirm (STEP_UP_REQUIRED), then 
     await t.close();
   }
 });
+
+test("backfill: fields added after the import reach existing entries without publishing anyone's draft", async () => {
+  const { backfillContent } = await import("./seed.ts");
+  const { getEntry, getRevision, publish, saveDraft } = await import("./service.ts");
+  const { SYSTEM_REQUEST } = await import("../audit/audit.ts");
+  const t = await testApp({}, { seed: true });
+  try {
+    const actor = { kind: "system" as const, id: "system:test", display: "test" };
+    const T = "product.effervescent.page";
+    const strip = async () =>
+      t.db.tx(async (q) => {
+        const e = await getEntry(q, t.config.TENANT, T);
+        const { layout: _l, ...rest } = (await getRevision(q, e.draft_revision_id!)).data as Record<string, unknown>;
+        const { art: _a, assembly: _s, ...data } = rest.data as Record<string, unknown>;
+        await saveDraft(q, t.config.TENANT, { typeKey: T, data: { ...rest, data }, baseRevisionId: e.draft_revision_id, actor, request: SYSTEM_REQUEST });
+      });
+    const state = async () => t.db.tx(async (q) => {
+      const e = await getEntry(q, t.config.TENANT, T);
+      return { e, draft: (await getRevision(q, e.draft_revision_id!)).data, live: (await getRevision(q, e.published_revision_id!)).data };
+    });
+
+    // An entry as imported before E1–E3, nothing pending: the fields are added and published.
+    await strip();
+    await t.db.tx((q) => publish(q, t.config.TENANT, { typeKey: T, actor, request: SYSTEM_REQUEST, trigger: "seed" }));
+    assert.equal(getAt((await state()).live, "/layout"), undefined);
+    assert.deepEqual(await backfillContent({ config: t.config, db: t.db }), [T]);
+    let s = await state();
+    assert.equal(s.e.draft_revision_id, s.e.published_revision_id);
+    assert.equal((getAt(s.live, "/layout/sections") as unknown[]).length, 6);
+    assert.equal((getAt(s.live, "/data/assembly/parts") as unknown[]).length, 5);
+    assert.deepEqual(await backfillContent({ config: t.config, db: t.db }), [], "runs once");
+
+    // A pending draft: the fields go into the draft only.
+    await strip();
+    const before = (await state()).e.published_revision_id;
+    await backfillContent({ config: t.config, db: t.db });
+    s = await state();
+    assert.equal(s.e.published_revision_id, before, "the draft is not published");
+    assert.notEqual(getAt(s.draft, "/layout"), undefined);
+  } finally {
+    await t.close();
+  }
+});

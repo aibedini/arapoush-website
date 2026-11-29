@@ -91,9 +91,9 @@ export function newBlock(kind: BlockKind, id: string): LayoutSection {
 /**
  * Pages whose sections operators order, hide, restyle and mix with blocks (P12, T4). `path` is
  * where the section list lives in `entry`; each built-in section names the entry its copy lives
- * in (what the visual editor opens) and its style variants (first is the default).
+ * in (what the visual editor opens), its style variants (first is the default) and, with `fixed`, that it can never be hidden.
  */
-export type PageSectionDef = { label: string; entry: string; styles: readonly string[] };
+export type PageSectionDef = { label: string; entry: string; styles: readonly string[]; fixed?: boolean };
 export type PageLayoutDef = { entry: string; path: string; sections: Record<string, PageSectionDef> };
 
 export const TUBE_SECTIONS = {
@@ -106,11 +106,23 @@ export const TUBE_SECTIONS = {
 } as const satisfies Record<string, PageSectionDef>;
 export type TubeSectionType = keyof typeof TUBE_SECTIONS;
 
+/** The effervescent tube page (E1): the 3D story stage always stays, the renderer opens it. */
+export const EFF_SECTIONS = {
+  stage: { label: "داستان سه‌بعدی (بالای صفحه)", entry: "product.effervescent.page", styles: [], fixed: true },
+  sizes: { label: "سایزها و استعلام", entry: "product.effervescent.page", styles: [] },
+  caps: { label: "مقایسهٔ درپوش‌ها", entry: "product.effervescent.page", styles: [] },
+  uses: { label: "کاربردها", entry: "product.effervescent.page", styles: [] },
+  making: { label: "ساخت و گواهینامه‌ها", entry: "product.effervescent.page", styles: [] },
+  closing: { label: "دعوت پایانی", entry: "global.site", styles: [] },
+} as const satisfies Record<string, PageSectionDef>;
+export type EffSectionType = keyof typeof EFF_SECTIONS;
+
 const HOME_LABEL: Record<SectionType, string> = { hero: "اسلایدر بالای صفحه", products: "محصولات", applications: "کاربردها", insights: "مقاله‌ها", partners: "مشتریان", certifications: "گواهینامه‌ها" };
 
-export const PAGE_LAYOUTS: Record<"home" | "tube", PageLayoutDef> = {
+export const PAGE_LAYOUTS: Record<"home" | "tube" | "eff", PageLayoutDef> = {
   home: { entry: "page.home.layout", path: "/sections", sections: Object.fromEntries(SECTION_TYPES.map((t) => [t, { label: HOME_LABEL[t], entry: SECTION_ENTRY[t], styles: [] }])) },
   tube: { entry: "product.tube.page", path: "/layout/sections", sections: TUBE_SECTIONS },
+  eff: { entry: "product.effervescent.page", path: "/layout/sections", sections: EFF_SECTIONS },
 };
 /** Every style value any page uses (the schema enum for `style`). */
-export const SECTION_STYLES = [...new Set(Object.values(TUBE_SECTIONS).flatMap((s) => s.styles))];
+export const SECTION_STYLES = [...new Set([...Object.values(TUBE_SECTIONS), ...Object.values(EFF_SECTIONS)].flatMap((s): readonly string[] => s.styles))];

@@ -18,7 +18,7 @@ type PageDef = { key: string; label: string; type: string; entries: string[]; la
 const PAGES: PageDef[] = [
   { key: "home", label: "صفحهٔ اصلی", type: "page.home.layout", entries: ["page.home.layout", ...Object.values(SECTION_ENTRY), "global.site"], layout: "home" },
   { key: "tube", label: "تیوب چندلایه", type: "product.tube.page", entries: ["product.tube.page", "product.tube.catalogue", "global.site"], layout: "tube" },
-  { key: "eff", label: "تیوب قرص جوشان", type: "product.effervescent.page", entries: ["product.effervescent.page", "global.site"] },
+  { key: "eff", label: "تیوب قرص جوشان", type: "product.effervescent.page", entries: ["product.effervescent.page", "global.site"], layout: "eff" },
   { key: "printing", label: "چاپ", type: "page.printing", entries: ["page.printing", "global.site"] },
   { key: "about", label: "درباره آراپوش", type: "page.about", entries: ["page.about", "global.site"] },
   { key: "applications", label: "کاربردها", type: "page.applications", entries: ["page.applications", "product.tube.catalogue", "page.printing", "global.site"] },
@@ -396,7 +396,7 @@ export default function Visual() {
                       </button>
                       {edit && (
                         <span className="vs-tools">
-                          <button type="button" className="btn ghost icon-btn sm" aria-label={s.enabled ? "پنهان کردن" : "نمایش"} onClick={() => setSections(sections.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}>
+                          <button type="button" className="btn ghost icon-btn sm" aria-label={s.enabled ? "پنهان کردن" : "نمایش"} disabled={!block && !!sectionDef(s.type)?.fixed} onClick={() => setSections(sections.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}>
                             {s.enabled ? <Eye size={15} aria-hidden /> : <EyeSlash size={15} aria-hidden />}
                           </button>
                           <button type="button" className="btn ghost icon-btn sm" aria-label="بالا" disabled={i === 0} onClick={() => move(i, i - 1)}>

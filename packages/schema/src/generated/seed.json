@@ -4360,7 +4360,118 @@
       "height": 1688
      }
     }
+   },
+   "art": {
+    "word": "ARAPOUSH"
+   },
+   "assembly": {
+    "parts": [
+     {
+      "id": "cap",
+      "kind": "cap",
+      "enabled": true,
+      "name": {
+       "fa": "درپوش",
+       "en": "Cap",
+       "tr": "Kapak"
+      },
+      "color": "",
+      "gap": 31,
+      "variants": [],
+      "part": ""
+     },
+     {
+      "id": "cage",
+      "kind": "cage",
+      "enabled": true,
+      "name": {
+       "fa": "اسپیرال / قفسه",
+       "en": "Spiral / cage",
+       "tr": "Spiral / kafes"
+      },
+      "color": "",
+      "gap": 30,
+      "variants": [],
+      "part": ""
+     },
+     {
+      "id": "cartridge",
+      "kind": "cartridge",
+      "enabled": true,
+      "name": {
+       "fa": "کارتریج سیلیکاژل",
+       "en": "Silica-gel cartridge",
+       "tr": "Silika jel kartuşu"
+      },
+      "color": "",
+      "gap": 16.5,
+      "variants": [],
+      "part": ""
+     },
+     {
+      "id": "ring-grey",
+      "kind": "ring",
+      "enabled": true,
+      "name": {
+       "fa": "حلقهٔ خاکستری",
+       "en": "Grey ring",
+       "tr": "Gri halka"
+      },
+      "color": "#a9adb1",
+      "gap": 10.5,
+      "variants": [],
+      "part": ""
+     },
+     {
+      "id": "ring-orange",
+      "kind": "ring",
+      "enabled": true,
+      "name": {
+       "fa": "حلقهٔ نارنجی",
+       "en": "Orange ring",
+       "tr": "Turuncu halka"
+      },
+      "color": "#e8641c",
+      "gap": 6,
+      "variants": [],
+      "part": ""
+     }
+    ]
    }
+  },
+  "layout": {
+   "sections": [
+    {
+     "id": "stage",
+     "type": "stage",
+     "enabled": true
+    },
+    {
+     "id": "sizes",
+     "type": "sizes",
+     "enabled": true
+    },
+    {
+     "id": "caps",
+     "type": "caps",
+     "enabled": true
+    },
+    {
+     "id": "uses",
+     "type": "uses",
+     "enabled": true
+    },
+    {
+     "id": "making",
+     "type": "making",
+     "enabled": true
+    },
+    {
+     "id": "closing",
+     "type": "closing",
+     "enabled": true
+    }
+   ]
   }
  },
  "page.printing": {

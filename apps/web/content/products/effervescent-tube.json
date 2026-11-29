@@ -212,5 +212,82 @@
         "height": 1688
       }
     }
+  },
+  "art": {
+    "word": "ARAPOUSH"
+  },
+  "assembly": {
+    "parts": [
+      {
+        "id": "cap",
+        "kind": "cap",
+        "enabled": true,
+        "name": {
+          "fa": "درپوش",
+          "en": "Cap",
+          "tr": "Kapak"
+        },
+        "color": "",
+        "gap": 31,
+        "variants": [],
+        "part": ""
+      },
+      {
+        "id": "cage",
+        "kind": "cage",
+        "enabled": true,
+        "name": {
+          "fa": "اسپیرال / قفسه",
+          "en": "Spiral / cage",
+          "tr": "Spiral / kafes"
+        },
+        "color": "",
+        "gap": 30,
+        "variants": [],
+        "part": ""
+      },
+      {
+        "id": "cartridge",
+        "kind": "cartridge",
+        "enabled": true,
+        "name": {
+          "fa": "کارتریج سیلیکاژل",
+          "en": "Silica-gel cartridge",
+          "tr": "Silika jel kartuşu"
+        },
+        "color": "",
+        "gap": 16.5,
+        "variants": [],
+        "part": ""
+      },
+      {
+        "id": "ring-grey",
+        "kind": "ring",
+        "enabled": true,
+        "name": {
+          "fa": "حلقهٔ خاکستری",
+          "en": "Grey ring",
+          "tr": "Gri halka"
+        },
+        "color": "#a9adb1",
+        "gap": 10.5,
+        "variants": [],
+        "part": ""
+      },
+      {
+        "id": "ring-orange",
+        "kind": "ring",
+        "enabled": true,
+        "name": {
+          "fa": "حلقهٔ نارنجی",
+          "en": "Orange ring",
+          "tr": "Turuncu halka"
+        },
+        "color": "#e8641c",
+        "gap": 6,
+        "variants": [],
+        "part": ""
+      }
+    ]
   }
 }

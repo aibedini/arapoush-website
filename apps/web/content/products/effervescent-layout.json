@@ -1,0 +1,35 @@
+{
+  "$comment": "Effervescent tube page: section order and visibility (OPEX: product.effervescent.page → layout). Built-in sections: stage (the 3D story; always kept, the renderer opens it), sizes, caps, uses, making, closing (the closing call to action; hidden = footer only). Page-builder blocks (richText, imageText, cta, faq, form, spacer, product3d) can go anywhere with their own props.",
+  "sections": [
+    {
+      "id": "stage",
+      "type": "stage",
+      "enabled": true
+    },
+    {
+      "id": "sizes",
+      "type": "sizes",
+      "enabled": true
+    },
+    {
+      "id": "caps",
+      "type": "caps",
+      "enabled": true
+    },
+    {
+      "id": "uses",
+      "type": "uses",
+      "enabled": true
+    },
+    {
+      "id": "making",
+      "type": "making",
+      "enabled": true
+    },
+    {
+      "id": "closing",
+      "type": "closing",
+      "enabled": true
+    }
+  ]
+}

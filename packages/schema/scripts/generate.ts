@@ -14,7 +14,8 @@ import { mergeLocales } from "../src/localize.ts";
 import { applyOverrides } from "../src/overrides.ts";
 import type { ContentType, Field, GroupField, ListField, MapField } from "../src/fields.ts";
 import { COLOUR_IDS } from "../src/tubeChart.ts";
-import { BLOCK_KINDS, BLOCK_PROPS, SECTION_STYLES, SECTION_TYPES, TUBE_SECTIONS } from "../src/blocks.ts";
+import { BLOCK_KINDS, BLOCK_PROPS, EFF_SECTIONS, SECTION_STYLES, SECTION_TYPES, TUBE_SECTIONS } from "../src/blocks.ts";
+import { effFields } from "../src/effervescent.ts";
 import { SLIDER_FIELD } from "../src/slider.ts";
 import { FONTS_FIELD } from "../src/fonts.ts";
 
@@ -162,7 +163,7 @@ const defs: Def[] = [
   {
     key: "product.effervescent.page",
     label: "Product: effervescent tube",
-    data: { ...dict("productEff"), data: json("content/products/effervescent-tube.json") },
+    data: { ...dict("productEff"), data: json("content/products/effervescent-tube.json"), layout: json("content/products/effervescent-layout.json") },
   },
   {
     key: "page.printing",
@@ -273,8 +274,8 @@ function tubeCatalogue(g: GroupField): GroupField {
   return g;
 }
 
-/** The tube page's section list (T4): built-ins with a style, or page-builder blocks with props. */
-function tubePage(g: GroupField): GroupField {
+/** A page's section list (T4, E1): built-ins with a style, or page-builder blocks with props. */
+function layoutSections(g: GroupField, builtIns: readonly string[]): GroupField {
   const layout = g.fields.layout as GroupField;
   const sections = layout.fields.sections as ListField;
   const item = sections.of as GroupField;
@@ -285,12 +286,23 @@ function tubePage(g: GroupField): GroupField {
       ...item,
       fields: {
         ...item.fields,
-        type: { kind: "enum", values: [...Object.keys(TUBE_SECTIONS), ...BLOCK_KINDS], label: "Section type" },
+        type: { kind: "enum", values: [...builtIns, ...BLOCK_KINDS], label: "Section type" },
         style: { kind: "enum", values: SECTION_STYLES, label: "Style" },
         props: BLOCK_PROPS,
       },
     },
   };
+  return g;
+}
+const tubePage = (g: GroupField) => layoutSections(g, Object.keys(TUBE_SECTIONS));
+
+/** Effervescent page (E1–E3): section list, print artwork and the exploded parts. */
+function effPage(g: GroupField): GroupField {
+  layoutSections(g, Object.keys(EFF_SECTIONS));
+  const data = g.fields.data as GroupField;
+  const { art, assembly } = effFields();
+  data.fields.art = art;
+  data.fields.assembly = assembly;
   return g;
 }
 
@@ -358,6 +370,7 @@ function extend(key: string, g: GroupField): GroupField {
   if (key === "product.parts") return partsLibrary(g);
   if (key === "page.applications") return applicationsPage(g);
   if (key === "product.tube.page") return tubePage(g);
+  if (key === "product.effervescent.page") return effPage(g);
   // Slider builder and site fonts: not in the seed (entries without them read the designed defaults).
   if (key === "page.home.hero") return { ...g, fields: { ...g.fields, slider: SLIDER_FIELD } };
   if (key === "global.site") return { ...g, fields: { ...g.fields, fonts: FONTS_FIELD } };

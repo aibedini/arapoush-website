@@ -10,13 +10,31 @@ import * as THREE from "three";
 
 export type CapVariant = "spiral" | "plain";
 
+/** The print and marks from content (E2): loaded images, or null for the drawn design. */
+export type Art = { word: string; logo: HTMLImageElement | null; sleeve: HTMLImageElement | null; tablet: HTMLImageElement | null; crown: HTMLImageElement | null };
+export const DRAWN_ART: Art = { word: "ARAPOUSH", logo: null, sleeve: null, tablet: null, crown: null };
+
+/** One piece to build (E3), top to bottom. `model`: a 3D studio model already placed in cm. */
+export type PieceSpec = { id: string; kind: "cap" | "cage" | "cartridge" | "ring" | "model"; gap: number; color?: string; model?: THREE.Object3D };
+
 export type Assembly = {
   root: THREE.Group;
   /** Parts from top to bottom; each has its closed and exploded y (local to the tube). */
-  parts: { obj: THREE.Object3D; closed: number; open: number }[];
+  parts: { id: string; obj: THREE.Object3D; closed: number; open: number }[];
+  /** Highest point of the stack, closed and exploded. */
+  top: { closed: number; open: number };
 };
 
-const plastic = (color = 0xf2f3f1) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.4 });
+/** The pieces as drawn before E3 (also what the scene builds without content). */
+export const DEFAULT_PIECES: PieceSpec[] = [
+  { id: "cap", kind: "cap", gap: 31 },
+  { id: "cage", kind: "cage", gap: 30 },
+  { id: "cartridge", kind: "cartridge", gap: 16.5 },
+  { id: "ring-grey", kind: "ring", gap: 10.5, color: "#a9adb1" },
+  { id: "ring-orange", kind: "ring", gap: 6, color: "#e8641c" },
+];
+
+const plastic = (color: THREE.ColorRepresentation = 0xf2f3f1) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.4 });
 
 export function lathe(points: [number, number][], segments = 96) {
   const g = new THREE.LatheGeometry(
@@ -41,7 +59,7 @@ function ring(ri: number, ro: number, hgt: number, segments = 96) {
   );
 }
 
-export function tubeBody(d: number, h: number, logo: THREE.Texture | null) {
+export function tubeBody(d: number, h: number, art: Art = DRAWN_ART) {
   const r = d / 2;
   const wall = 0.06;
   const neck = d * 0.2;
@@ -80,7 +98,7 @@ export function tubeBody(d: number, h: number, logo: THREE.Texture | null) {
   const y1 = h - neck - 0.22;
   const sleeve = new THREE.Mesh(
     new THREE.CylinderGeometry(r + 0.004, r + 0.004, y1 - y0, 96, 1, true),
-    new THREE.MeshPhysicalMaterial({ map: printTexture(d, y1 - y0, logo), roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.12 }),
+    new THREE.MeshPhysicalMaterial({ map: printTexture(d, y1 - y0, art), roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.12 }),
   );
   sleeve.position.y = (y0 + y1) / 2;
   sleeve.name = "sleeve";
@@ -90,134 +108,169 @@ export function tubeBody(d: number, h: number, logo: THREE.Texture | null) {
   return { group: g, neck, innerR: r * 0.95 - wall };
 }
 
-/** Cap with all its inner parts, positioned for a tube of diameter d and height h. */
-export function capAssembly(d: number, h: number, variant: CapVariant): Assembly {
+/**
+ * Cap with its inner parts, positioned for a tube of diameter d and height h. `pieces` (top to
+ * bottom) come from content (E3); built-in pieces keep their drawn shapes, scaled from d. Closed,
+ * each sits where it belongs on the tube; open, they stack upwards from the mouth with `gap`
+ * (percent of d) under each.
+ */
+export function capAssembly(d: number, h: number, variant: CapVariant, pieces: PieceSpec[] = DEFAULT_PIECES, art: Art = DRAWN_ART): Assembly {
   const r = d / 2;
   const root = new THREE.Group();
-  const white = plastic();
-  const shade = new THREE.MeshStandardMaterial({ color: 0xd9dee3, roughness: 0.55, side: THREE.DoubleSide });
   const capH = d * 0.42;
   const neck = d * 0.2;
-
-  // ── Cap: smooth crown over a wider ribbed band, hollow underneath ──
-  const cap = new THREE.Group();
-  const Rb = r * 1.1;
-  const Rt = r * 1.06;
-  const band = capH * 0.42;
-  cap.add(
-    new THREE.Mesh(
-      lathe([
-        [r * 0.97, 0],
-        [Rb, 0],
-        [Rb, band],
-        [Rt, band + 0.02],
-        [Rt, capH - 0.06],
-        [Rt - 0.06, capH],
-        [0, capH],
-      ]),
-      white,
-    ),
-  );
-  const inside = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.97, r * 0.97, capH - 0.08, 64, 1, true), shade);
-  inside.position.y = (capH - 0.08) / 2;
-  cap.add(inside);
-  const under = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 64), shade);
-  under.rotation.x = Math.PI / 2;
-  under.position.y = capH - 0.08;
-  cap.add(under);
-  const ribCount = Math.round(d * 34);
-  const ribs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, band * 0.92, 0.035), white, ribCount);
-  const m = new THREE.Matrix4();
-  for (let i = 0; i < ribCount; i++) {
-    const a = (i / ribCount) * Math.PI * 2;
-    m.makeRotationY(-a).setPosition(Math.cos(a) * (Rb + 0.01), band / 2, Math.sin(a) * (Rb + 0.01));
-    ribs.setMatrixAt(i, m);
-  }
-  cap.add(ribs);
-  // ARAPOUSH on the crown (the spiral renders) or the embossed mark (the plain renders).
-  const top = new THREE.Mesh(new THREE.CircleGeometry(Rt - 0.07, 64), new THREE.MeshPhysicalMaterial({ color: 0xf2f3f1, roughness: 0.34, clearcoat: 0.35, map: crownTexture(variant), transparent: true }));
-  top.rotation.x = -Math.PI / 2;
-  top.position.y = capH + 0.002;
-  cap.add(top);
-
-  // ── Cage that hangs from the cap into the tube ──
-  const cage = new THREE.Group();
-  const Rc = r * 0.8;
   const cageH = d * 0.62;
   const rim = d * 0.05;
-  cage.add(new THREE.Mesh(ring(Rc - 0.07, Rc + 0.02, rim), white));
-  const bottom = new THREE.Mesh(ring(Rc - 0.07, Rc, rim * 0.8), white);
-  bottom.position.y = -cageH;
-  cage.add(bottom);
-  const bars = variant === "spiral" ? 4 : 6;
-  for (let i = 0; i < bars; i++) {
-    const a = (i / bars) * Math.PI * 2 + 0.3;
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(variant === "spiral" ? 0.07 : 0.11, cageH, 0.05), white);
-    bar.position.set(Math.cos(a) * (Rc - 0.03), -cageH / 2, Math.sin(a) * (Rc - 0.03));
-    bar.rotation.y = -a + Math.PI / 2;
-    cage.add(bar);
-  }
-  if (variant === "spiral") {
-    const helix = new THREE.Mesh(ribbon(Rc - 0.02, -cageH * 0.92, -cageH * 0.1, 1.35, d * 0.085), white);
-    cage.add(helix);
-  } else {
-    // Notches on the top ring.
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const tab = new THREE.Mesh(new THREE.BoxGeometry(0.08, rim * 1.6, 0.05), white);
-      tab.position.set(Math.cos(a) * (Rc - 0.01), rim * 1.2, Math.sin(a) * (Rc - 0.01));
-      tab.rotation.y = -a + Math.PI / 2;
-      cage.add(tab);
-    }
-  }
-
-  // ── Silica-gel cartridge: perforated lid over a clear cup of beads ──
-  const cart = new THREE.Group();
-  const Rk = r * 0.7;
   const kH = d * 0.28;
-  cart.add(new THREE.Mesh(ring(Rk - 0.05, Rk, kH * 0.12), white));
-  const base = new THREE.Mesh(new THREE.CircleGeometry(Rk, 48), white);
-  base.rotation.x = Math.PI / 2;
-  cart.add(base);
-  const wallTop = new THREE.Mesh(ring(Rk - 0.05, Rk, kH * 0.14), white);
-  wallTop.position.y = kH * 0.86;
-  cart.add(wallTop);
-  const glass = new THREE.Mesh(
-    new THREE.CylinderGeometry(Rk - 0.01, Rk - 0.01, kH * 0.74, 48, 1, true),
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.12, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
-  );
-  glass.position.y = kH * 0.49;
-  cart.add(glass);
-  const lid = new THREE.Mesh(new THREE.CircleGeometry(Rk, 48), new THREE.MeshStandardMaterial({ color: 0xf0f1ef, roughness: 0.5, map: perforation() }));
-  lid.rotation.x = -Math.PI / 2;
-  lid.position.y = kH;
-  cart.add(lid);
-  // Four clips round the lid.
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.12, kH * 0.5, 0.04), white);
-    clip.position.set(Math.cos(a) * (Rk + 0.015), kH * 0.78, Math.sin(a) * (Rk + 0.015));
-    clip.rotation.y = -a + Math.PI / 2;
-    cart.add(clip);
+  const ringH = d * 0.035;
+  const ringCount = pieces.filter((p) => p.kind === "ring").length;
+  let ringIndex = 0;
+
+  const build = (p: PieceSpec): { obj: THREE.Object3D; closed: number; lo: number; hi: number } => {
+    const white = plastic(p.color ?? 0xf2f3f1);
+    if (p.kind === "cap") {
+      const shade = new THREE.MeshStandardMaterial({ color: 0xd9dee3, roughness: 0.55, side: THREE.DoubleSide });
+      // ── Cap: smooth crown over a wider ribbed band, hollow underneath ──
+      const cap = new THREE.Group();
+      const Rb = r * 1.1;
+      const Rt = r * 1.06;
+      const band = capH * 0.42;
+      cap.add(
+        new THREE.Mesh(
+          lathe([
+            [r * 0.97, 0],
+            [Rb, 0],
+            [Rb, band],
+            [Rt, band + 0.02],
+            [Rt, capH - 0.06],
+            [Rt - 0.06, capH],
+            [0, capH],
+          ]),
+          white,
+        ),
+      );
+      const inside = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.97, r * 0.97, capH - 0.08, 64, 1, true), shade);
+      inside.position.y = (capH - 0.08) / 2;
+      cap.add(inside);
+      const under = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 64), shade);
+      under.rotation.x = Math.PI / 2;
+      under.position.y = capH - 0.08;
+      cap.add(under);
+      const ribCount = Math.round(d * 34);
+      const ribs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, band * 0.92, 0.035), white, ribCount);
+      const m = new THREE.Matrix4();
+      for (let i = 0; i < ribCount; i++) {
+        const a = (i / ribCount) * Math.PI * 2;
+        m.makeRotationY(-a).setPosition(Math.cos(a) * (Rb + 0.01), band / 2, Math.sin(a) * (Rb + 0.01));
+        ribs.setMatrixAt(i, m);
+      }
+      cap.add(ribs);
+      // ARAPOUSH on the crown (the spiral renders) or the embossed mark (the plain renders).
+      const top = new THREE.Mesh(new THREE.CircleGeometry(Rt - 0.07, 64), new THREE.MeshPhysicalMaterial({ color: 0xf2f3f1, roughness: 0.34, clearcoat: 0.35, map: crownTexture(variant, art), transparent: true }));
+      top.rotation.x = -Math.PI / 2;
+      top.position.y = capH + 0.002;
+      cap.add(top);
+
+      return { obj: cap, closed: h - neck, lo: 0, hi: capH };
+    }
+    if (p.kind === "cage") {
+      // ── Cage that hangs from the cap into the tube ──
+      const cage = new THREE.Group();
+      const Rc = r * 0.8;
+      cage.add(new THREE.Mesh(ring(Rc - 0.07, Rc + 0.02, rim), white));
+      const bottom = new THREE.Mesh(ring(Rc - 0.07, Rc, rim * 0.8), white);
+      bottom.position.y = -cageH;
+      cage.add(bottom);
+      const bars = variant === "spiral" ? 4 : 6;
+      for (let i = 0; i < bars; i++) {
+        const a = (i / bars) * Math.PI * 2 + 0.3;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(variant === "spiral" ? 0.07 : 0.11, cageH, 0.05), white);
+        bar.position.set(Math.cos(a) * (Rc - 0.03), -cageH / 2, Math.sin(a) * (Rc - 0.03));
+        bar.rotation.y = -a + Math.PI / 2;
+        cage.add(bar);
+      }
+      if (variant === "spiral") {
+        const helix = new THREE.Mesh(ribbon(Rc - 0.02, -cageH * 0.92, -cageH * 0.1, 1.35, d * 0.085), white);
+        cage.add(helix);
+      } else {
+        // Notches on the top ring.
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const tab = new THREE.Mesh(new THREE.BoxGeometry(0.08, rim * 1.6, 0.05), white);
+          tab.position.set(Math.cos(a) * (Rc - 0.01), rim * 1.2, Math.sin(a) * (Rc - 0.01));
+          tab.rotation.y = -a + Math.PI / 2;
+          cage.add(tab);
+        }
+      }
+
+      return { obj: cage, closed: h - 0.08, lo: -cageH, hi: rim };
+    }
+    if (p.kind === "cartridge") {
+      // ── Silica-gel cartridge: perforated lid over a clear cup of beads ──
+      const cart = new THREE.Group();
+      const Rk = r * 0.7;
+      cart.add(new THREE.Mesh(ring(Rk - 0.05, Rk, kH * 0.12), white));
+      const base = new THREE.Mesh(new THREE.CircleGeometry(Rk, 48), white);
+      base.rotation.x = Math.PI / 2;
+      cart.add(base);
+      const wallTop = new THREE.Mesh(ring(Rk - 0.05, Rk, kH * 0.14), white);
+      wallTop.position.y = kH * 0.86;
+      cart.add(wallTop);
+      const glass = new THREE.Mesh(
+        new THREE.CylinderGeometry(Rk - 0.01, Rk - 0.01, kH * 0.74, 48, 1, true),
+        new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.12, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      glass.position.y = kH * 0.49;
+      cart.add(glass);
+      const lid = new THREE.Mesh(new THREE.CircleGeometry(Rk, 48), new THREE.MeshStandardMaterial({ color: 0xf0f1ef, roughness: 0.5, map: perforation() }));
+      lid.rotation.x = -Math.PI / 2;
+      lid.position.y = kH;
+      cart.add(lid);
+      // Four clips round the lid.
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const clip = new THREE.Mesh(new THREE.BoxGeometry(0.12, kH * 0.5, 0.04), white);
+        clip.position.set(Math.cos(a) * (Rk + 0.015), kH * 0.78, Math.sin(a) * (Rk + 0.015));
+        clip.rotation.y = -a + Math.PI / 2;
+        cart.add(clip);
+      }
+      cart.add(beads(Rk - 0.06, kH, variant === "plain"));
+
+      return { obj: cart, closed: h - cageH * 0.95, lo: 0, hi: kH };
+    }
+    if (p.kind === "ring") {
+      // The drawn pair: the first ring a little narrower than the second; more rings alternate.
+      const k = ringIndex++;
+      const wide = k % 2 === 1;
+      const geo = wide ? ring(r * 0.84, r * 0.95, ringH) : ring(r * 0.8, r * 0.92, ringH);
+      const obj = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: p.color ?? (wide ? 0xe8641c : 0xa9adb1), roughness: wide ? 0.5 : 0.6 }));
+      // Rings sit stacked on the mouth, the lowest just inside it.
+      const fromBottom = ringCount - 1 - k;
+      return { obj, closed: h - 0.03 + fromBottom * 0.032, lo: 0, hi: ringH };
+    }
+    // A studio model: its anchor (a closure's inner ceiling) sits on the neck top when closed.
+    const obj = p.model ?? new THREE.Group();
+    const box = new THREE.Box3().setFromObject(obj);
+    return { obj, closed: h, lo: box.isEmpty() ? 0 : box.min.y, hi: box.isEmpty() ? 0 : box.max.y };
+  };
+
+  const built = pieces.map((p) => ({ p, ...build(p) }));
+  // Open: stacked upwards from the mouth, bottom piece first.
+  const open: number[] = [];
+  let cursor = h;
+  for (let i = built.length - 1; i >= 0; i--) {
+    const b = built[i]!;
+    cursor += (b.p.gap / 100) * d;
+    open[i] = cursor - b.lo;
+    cursor = open[i]! + b.hi;
   }
-  cart.add(beads(Rk - 0.06, kH, variant === "plain"));
-
-  const grey = new THREE.Mesh(ring(r * 0.8, r * 0.92, d * 0.035), new THREE.MeshStandardMaterial({ color: 0xa9adb1, roughness: 0.6 }));
-  const orange = new THREE.Mesh(ring(r * 0.84, r * 0.95, d * 0.035), new THREE.MeshStandardMaterial({ color: 0xe8641c, roughness: 0.5 }));
-
-  root.add(cap, cage, cart, grey, orange);
-  // Closed: the cap covers the neck; cage and cartridge hang inside; the rings sit on the mouth.
-  // Open: the same order, spread upwards like the exploded renders.
-  const gap = d * 0.2;
-  const parts = [
-    { obj: cap, closed: h - neck, open: h + d * 0.42 + kH + cageH + gap * 3.2 },
-    { obj: cage, closed: h - 0.08, open: h + d * 0.3 + kH + cageH + gap * 2 },
-    { obj: cart, closed: h - cageH * 0.95, open: h + d * 0.2 + gap },
-    { obj: grey, closed: h + 0.002, open: h + d * 0.12 + gap * 0.4 },
-    { obj: orange, closed: h - 0.03, open: h + d * 0.06 },
-  ];
-  for (const p of parts) p.obj.position.y = p.closed;
-  return { root, parts };
+  const parts = built.map((b, i) => ({ id: b.p.id, obj: b.obj, closed: b.closed, open: open[i]! }));
+  for (const p of parts) {
+    p.obj.position.y = p.closed;
+    root.add(p.obj);
+  }
+  const top = { closed: Math.max(h, ...built.map((b) => b.closed + b.hi)), open: Math.max(h, ...built.map((b, i) => open[i]! + b.hi)) };
+  return { root, parts, top };
 }
 
 /** Effervescent tablet: bevelled disc with a faint speckle, sized to slide in the tube. */
@@ -242,7 +295,7 @@ export function tabletGeometry(radius: number, thick: number) {
   return g;
 }
 
-export function tabletMaterial() {
+export function tabletMaterial(art: Art = DRAWN_ART) {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const x = c.getContext("2d")!;
@@ -255,11 +308,32 @@ export function tabletMaterial() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, bumpMap: debossTexture(), bumpScale: 22 });
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, bumpMap: debossTexture(art), bumpScale: 22 });
 }
 
-/** Height map for the tablet face: ARAPOUSH pressed in (no ink) with a soft bevel and a fine rim groove. */
-function debossTexture() {
+/**
+ * An uploaded mark as a flat silhouette in one colour (its opaque pixels), fitted into a square of
+ * `box` px centred at (cx, cy). Marks are PNG or SVG on a transparent background.
+ */
+function drawMark(x: CanvasRenderingContext2D, img: HTMLImageElement, cx: number, cy: number, box: number, colour: string) {
+  const w0 = img.naturalWidth || img.width || 1;
+  const h0 = img.naturalHeight || img.height || 1;
+  const k = box / Math.max(w0, h0);
+  const w = Math.max(1, Math.round(w0 * k));
+  const hh = Math.max(1, Math.round(h0 * k));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = hh;
+  const m = c.getContext("2d")!;
+  m.drawImage(img, 0, 0, w, hh);
+  m.globalCompositeOperation = "source-in";
+  m.fillStyle = colour;
+  m.fillRect(0, 0, w, hh);
+  x.drawImage(c, cx - w / 2, cy - hh / 2);
+}
+
+/** Height map for the tablet face: the wordmark (or the uploaded mark) pressed in, with a soft bevel and a fine rim groove. */
+function debossTexture(art: Art) {
   const s = 512;
   const c = document.createElement("canvas");
   c.width = c.height = s;
@@ -272,15 +346,19 @@ function debossTexture() {
   x.beginPath();
   x.arc(s / 2, s / 2, s * 0.4, 0, Math.PI * 2);
   x.stroke();
-  x.fillStyle = "#1c1c1c";
-  x.textAlign = "center";
-  x.textBaseline = "middle";
-  let size = 120;
-  x.font = `700 ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
-  // Fit the word to ~66% of the face.
-  size = Math.floor((size * s * 0.66) / x.measureText("ARAPOUSH").width);
-  x.font = `700 ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
-  x.fillText("ARAPOUSH", s / 2, s / 2 + size * 0.04);
+  if (art.tablet) {
+    drawMark(x, art.tablet, s / 2, s / 2, s * 0.62, "#1c1c1c");
+  } else {
+    x.fillStyle = "#1c1c1c";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    let size = 120;
+    x.font = `700 ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+    // Fit the word to ~66% of the face.
+    size = Math.min(160, Math.floor((size * s * 0.66) / x.measureText(art.word).width));
+    x.font = `700 ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+    x.fillText(art.word, s / 2, s / 2 + size * 0.04);
+  }
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 4;
   return t;
@@ -376,7 +454,7 @@ function perforation() {
   return t;
 }
 
-function crownTexture(variant: CapVariant) {
+function crownTexture(variant: CapVariant, art: Art) {
   const c = document.createElement("canvas");
   c.width = c.height = 512;
   const x = c.getContext("2d")!;
@@ -384,11 +462,13 @@ function crownTexture(variant: CapVariant) {
   x.strokeStyle = "#a9afb5";
   x.textAlign = "center";
   x.textBaseline = "middle";
-  if (variant === "spiral") {
+  if (art.crown) {
+    drawMark(x, art.crown, 256, 256, 300, "#9aa0a6");
+  } else if (variant === "spiral") {
     x.font = "400 50px Helvetica, Arial, sans-serif";
     // letter-spaced wordmark
-    const word = "ARAPOUSH";
-    const step = 50;
+    const word = art.word;
+    const step = Math.min(50, 400 / Math.max(1, word.length - 1));
     word.split("").forEach((ch, i) => x.fillText(ch, 256 + (i - (word.length - 1) / 2) * step, 256));
   } else {
     // Embossed mark: an open ring with a pointer, drawn as an outline.
@@ -414,7 +494,7 @@ function crownTexture(variant: CapVariant) {
  * Sleeve art, laid out flat: x runs round the tube (centre = front), y up its length. Same aspect as
  * the sleeve (circumference × height) so nothing stretches.
  */
-function printTexture(d: number, len: number, logo: THREE.Texture | null) {
+function printTexture(d: number, len: number, art: Art) {
   const W = 1024;
   const H = Math.round((W * len) / (Math.PI * d));
   const c = document.createElement("canvas");
@@ -423,6 +503,15 @@ function printTexture(d: number, len: number, logo: THREE.Texture | null) {
   const x = c.getContext("2d")!;
   x.fillStyle = "#f7f8f8";
   x.fillRect(0, 0, W, H);
+  // An uploaded sleeve is the whole print: it covers the sleeve, centred, cropped (never stretched)
+  // where its proportions differ from this size's.
+  if (art.sleeve) {
+    const iw = art.sleeve.naturalWidth || art.sleeve.width || W;
+    const ih = art.sleeve.naturalHeight || art.sleeve.height || H;
+    const k = Math.max(W / iw, H / ih);
+    x.drawImage(art.sleeve, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
+    return sleeveTexture(c);
+  }
 
   // Blue swooshes rising diagonally across the lower half of the front. Each spans one turn of the
   // tube, rising `rise` from the left seam to the right, so it reads as a diagonal on the visible face.
@@ -456,19 +545,23 @@ function printTexture(d: number, len: number, logo: THREE.Texture | null) {
   x.textBaseline = "middle";
   let size = 200;
   x.font = `800 ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
-  size = Math.min(W * 0.2, (size * H * 0.56) / x.measureText("ARAPOUSH").width);
+  size = Math.min(W * 0.2, (size * H * 0.56) / x.measureText(art.word).width);
   x.font = `800 ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
   x.fillStyle = "#0e2b46";
-  x.fillText("ARAPOUSH", 0, 0);
+  x.fillText(art.word, 0, 0);
   x.restore();
 
   // Brand mark small, near the shoulder.
-  if (logo) {
-    const img = logo.image as HTMLImageElement;
+  if (art.logo) {
+    const img = art.logo;
     const w = W * 0.3;
-    const hgt = (img.height / img.width) * w;
+    const hgt = ((img.naturalHeight || img.height) / (img.naturalWidth || img.width)) * w;
     x.drawImage(img, (W - w) / 2, H * 0.035, w, hgt);
   }
+  return sleeveTexture(c);
+}
+
+function sleeveTexture(c: HTMLCanvasElement) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;

@@ -4930,6 +4930,293 @@
          "locked": true
         }
        }
+      },
+      "art": {
+       "kind": "group",
+       "label": "Print and marks (empty: the drawn design)",
+       "fields": {
+        "word": {
+         "kind": "text",
+         "localized": false,
+         "max": 24,
+         "label": "Wordmark on tablets, cap and sleeve"
+        },
+        "sleeve": {
+         "kind": "image",
+         "label": "Sleeve artwork: the whole print laid flat (width = around the tube, height = along it)"
+        },
+        "tablet": {
+         "kind": "image",
+         "label": "Mark pressed into the tablets (PNG/SVG on a transparent background)"
+        },
+        "crown": {
+         "kind": "image",
+         "label": "Mark on top of the cap (PNG/SVG on a transparent background)"
+        },
+        "logo": {
+         "kind": "image",
+         "label": "Small logo on the drawn sleeve"
+        }
+       }
+      },
+      "assembly": {
+       "kind": "group",
+       "label": "Exploded view",
+       "fields": {
+        "parts": {
+         "kind": "list",
+         "key": "id",
+         "max": 16,
+         "label": "Exploded parts (top to bottom)",
+         "of": {
+          "kind": "group",
+          "fields": {
+           "id": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Part id",
+            "locked": true
+           },
+           "kind": {
+            "kind": "enum",
+            "values": [
+             "cap",
+             "cage",
+             "cartridge",
+             "ring",
+             "model"
+            ],
+            "label": "Piece (cap, cage, cartridge, ring, or a 3D studio model)"
+           },
+           "enabled": {
+            "kind": "boolean",
+            "label": "Shown"
+           },
+           "name": {
+            "kind": "text",
+            "localized": true,
+            "max": 80,
+            "label": "Name"
+           },
+           "color": {
+            "kind": "text",
+            "localized": false,
+            "max": 7,
+            "label": "Colour (hex, empty: white plastic)"
+           },
+           "gap": {
+            "kind": "number",
+            "min": 0,
+            "max": 200,
+            "label": "Space under it when open (% of diameter)"
+           },
+           "variants": {
+            "kind": "list",
+            "label": "Only with these caps (empty: all)",
+            "of": {
+             "kind": "enum",
+             "values": [
+              "spiral",
+              "plain"
+             ]
+            }
+           },
+           "part": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "3D studio part id (for a model)"
+           }
+          },
+          "operatorOnly": true
+         },
+         "operatorOnly": true
+        }
+       }
+      }
+     }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "stage",
+           "sizes",
+           "caps",
+           "uses",
+           "making",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure (part id from the 3D studio)"
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
       }
      }
     }

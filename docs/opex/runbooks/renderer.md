@@ -10,15 +10,20 @@ The `opex-renderer` service makes these automatically.
 
 ## How it works
 
-1. **A job is queued** when a super admin changes a render input in the effervescent draft:
-   - a size's diameter or height, or a size added or removed;
-   - a cap variant added or removed;
-   - `renderPxPerMm` or `defaultSize`.
+1. **A job is queued** when a render input changes in the effervescent draft:
+   - a size's diameter or height, or a size added or removed (super admin);
+   - a cap variant added or removed (super admin);
+   - `renderPxPerMm` or `defaultSize` (super admin);
+   - the print and marks under `data.art`: wordmark, sleeve artwork, tablet mark, cap mark, logo (E2);
+   - the exploded parts under `data.assembly.parts` (E3).
 
    Marker positions, names and photos do not trigger a render. **Render again** in the console's
    effervescent editor queues one by hand (super admin, step-up).
 2. **The renderer claims the job** (`RENDER_TOKEN`) and opens the website with `?webgl&render`,
-   which exposes the scene handle. It renders in headless Chromium with SwiftShader, exactly as
+   which exposes the scene handle. The site shows published content, so the job carries the
+   draft's art and parts as `input.scene` (images and studio models as site paths, models resolved
+   from the published `product.parts`). The renderer hands it to `window.__effScene.setContent`,
+   which loads them before any shot. It renders in headless Chromium with SwiftShader, exactly as
    `apps/web/scripts/render-effervescent.cjs` did by hand.
 3. **Each PNG goes through the media pipeline** (sniffed, re-encoded to WebP, scanned) as an asset
    owned by the renderer.

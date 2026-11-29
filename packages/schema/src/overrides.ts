@@ -37,6 +37,9 @@ export const OVERRIDES: Override[] = [
   { type: "product.effervescent.page", path: "/data/images/poster", set: { locked: true } },
   { type: "product.effervescent.page", path: "/data/images/uses", set: { locked: true } },
   { type: "product.effervescent.page", path: "/data/images/posters", set: { locked: true } },
+  // Section order and the exploded parts are operator work, like the tube page's layout (E1, E3).
+  { type: "product.effervescent.page", path: "/layout/sections", set: { operatorOnly: true } },
+  { type: "product.effervescent.page", path: "/data/assembly/parts", set: { operatorOnly: true } },
 
   // Printing: method ids and the guide's scoring are logic, not copy.
   // Contact page: each section's `style` picks a component variant; ids and form slugs are code-owned.

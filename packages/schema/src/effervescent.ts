@@ -1,0 +1,133 @@
+import type { GroupField, ListField } from "./fields.ts";
+
+/**
+ * Effervescent tube artwork and exploded parts (E2, E3), edited in OPEX under
+ * `product.effervescent.page` → `/data/art` and `/data/assembly/parts`. The website's 3D scene and
+ * the renderer read the same data, so a change shows on the live page and in the renders.
+ */
+
+/** Built-in parametric pieces (scaled from the tube's diameter), or a model from the 3D studio. */
+export const EFF_PART_KINDS = ["cap", "cage", "cartridge", "ring", "model"] as const;
+export type EffPartKind = (typeof EFF_PART_KINDS)[number];
+export const EFF_VARIANTS = ["spiral", "plain"] as const;
+export type EffVariant = (typeof EFF_VARIANTS)[number];
+
+type L10n = Partial<Record<"fa" | "en" | "tr", string>>;
+export type EffImg = { src: string; width?: number; height?: number };
+
+/**
+ * One piece of the exploded view, listed top to bottom. `gap`: the space under it when the view is
+ * open, in percent of the tube's diameter. `variants`: the cap variants it belongs to (empty: all).
+ * `part`: a `product.parts` id, for kind "model".
+ */
+export type EffPart = { id: string; kind: EffPartKind; enabled?: boolean; name?: L10n; color?: string; gap?: number; variants?: EffVariant[]; part?: string };
+
+/** Empty fields keep the drawn defaults (wordmark, blue sleeve, the logo on the sleeve). */
+export type EffArt = { word?: string; sleeve?: EffImg; tablet?: EffImg; crown?: EffImg; logo?: EffImg };
+
+/** The pieces as the site drew them before E3 (same positions, same colours). */
+export const EFF_DEFAULT_PARTS: EffPart[] = [
+  { id: "cap", kind: "cap", enabled: true, name: { fa: "درپوش", en: "Cap", tr: "Kapak" }, gap: 31 },
+  { id: "cage", kind: "cage", enabled: true, name: { fa: "اسپیرال / قفسه", en: "Spiral / cage", tr: "Spiral / kafes" }, gap: 30 },
+  { id: "cartridge", kind: "cartridge", enabled: true, name: { fa: "کارتریج سیلیکاژل", en: "Silica-gel cartridge", tr: "Silika jel kartuşu" }, gap: 16.5 },
+  { id: "ring-grey", kind: "ring", enabled: true, name: { fa: "حلقهٔ خاکستری", en: "Grey ring", tr: "Gri halka" }, color: "#a9adb1", gap: 10.5 },
+  { id: "ring-orange", kind: "ring", enabled: true, name: { fa: "حلقهٔ نارنجی", en: "Orange ring", tr: "Turuncu halka" }, color: "#e8641c", gap: 6 },
+];
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** The enabled parts for a variant, with ids, colours and gaps checked (unknown kinds dropped). */
+export function effParts(raw: unknown, variant: EffVariant): EffPart[] {
+  const list = Array.isArray(raw) && raw.length ? (raw as Record<string, unknown>[]) : EFF_DEFAULT_PARTS;
+  const seen = new Set<string>();
+  return list.flatMap((p): EffPart[] => {
+    const kind = String(p?.kind ?? "") as EffPartKind;
+    if (!EFF_PART_KINDS.includes(kind) || p.enabled === false) return [];
+    const id = String(p.id ?? kind).replace(/[^\w-]/g, "") || kind;
+    if (seen.has(id)) return [];
+    seen.add(id);
+    const variants = Array.isArray(p.variants) ? (p.variants as string[]).filter((v): v is EffVariant => (EFF_VARIANTS as readonly string[]).includes(v)) : [];
+    if (variants.length && !variants.includes(variant)) return [];
+    if (kind === "model" && !p.part) return [];
+    const gap = typeof p.gap === "number" && Number.isFinite(p.gap) ? Math.min(200, Math.max(0, p.gap)) : 15;
+    const color = typeof p.color === "string" && HEX.test(p.color) ? p.color : undefined;
+    return [{ id, kind, gap, ...(color ? { color } : {}), ...(variants.length ? { variants } : {}), ...(p.part ? { part: String(p.part) } : {}), ...(p.name ? { name: p.name as L10n } : {}) }];
+  });
+}
+
+/** A 3D studio model as the scene mounts it (millimetres; `product.parts`). */
+export type EffMount = { kind: "body" | "closure" | "insert"; src: string; axis: "+Y" | "-Y" | "+X" | "-X" | "+Z" | "-Z"; anchorMm: [number, number, number]; look?: { finish: EffFinish; hex: string; meshes?: { i: number; finish: EffFinish; hex: string }[] } };
+type EffFinish = "matte" | "gloss" | "metal" | "brushed" | "clear" | "glass";
+/** One exploded piece as the 3D scene builds it; a "model" carries its studio mount. */
+export type EffScenePart = { id: string; kind: EffPartKind; gap: number; color?: string; mount?: EffMount };
+/**
+ * What the effervescent scene draws from content: the print and marks (empty: the drawn design)
+ * and the pieces per cap variant, top to bottom. The page passes it to the scene; the OPEX
+ * renderer hands a draft's to `window.__effScene.setContent`.
+ */
+export type EffSceneContent = { word: string; logo?: string; sleeve?: string; tablet?: string; crown?: string; parts: Record<EffVariant, EffScenePart[]> };
+
+/** Resolves `/data` art and parts into scene content; `part` looks up a studio model by id. */
+export function effSceneContent(data: { art?: EffArt; assembly?: { parts?: unknown } } | undefined, part: (id: string) => EffMount | undefined, siteLogo?: string): EffSceneContent {
+  const art = data?.art ?? {};
+  const parts = Object.fromEntries(
+    EFF_VARIANTS.map((v) => [
+      v,
+      effParts(data?.assembly?.parts, v).flatMap((p): EffScenePart[] => {
+        const base = { id: p.id, kind: p.kind, gap: p.gap ?? 15, ...(p.color ? { color: p.color } : {}) };
+        if (p.kind !== "model") return [base];
+        // A model that is not (or no longer) approved in the studio is left out.
+        const mount = part(p.part!);
+        return mount ? [{ ...base, mount }] : [];
+      }),
+    ]),
+  ) as Record<EffVariant, EffScenePart[]>;
+  const src = (i: EffImg | undefined) => (typeof i?.src === "string" && i.src ? i.src : undefined);
+  const logo = src(art.logo) ?? siteLogo;
+  const out: EffSceneContent = { word: (typeof art.word === "string" && art.word.trim()) || "ARAPOUSH", parts };
+  if (logo) out.logo = logo;
+  for (const k of ["sleeve", "tablet", "crown"] as const) {
+    const v = src(art[k]);
+    if (v) out[k] = v;
+  }
+  return out;
+}
+
+const text = (label: string, max = 120) => ({ kind: "text" as const, localized: false, max, label });
+
+/** Console fields for `/data/art` and `/data/assembly` (the seed leaves art empty). */
+export function effFields(): { art: GroupField; assembly: GroupField } {
+  const parts: ListField = {
+    kind: "list",
+    key: "id",
+    max: 16,
+    label: "Exploded parts (top to bottom)",
+    of: {
+      kind: "group",
+      fields: {
+        id: text("Part id", 40),
+        kind: { kind: "enum", values: [...EFF_PART_KINDS], label: "Piece (cap, cage, cartridge, ring, or a 3D studio model)" },
+        enabled: { kind: "boolean", label: "Shown" },
+        name: { kind: "text", localized: true, max: 80, label: "Name" },
+        color: text("Colour (hex, empty: white plastic)", 7),
+        gap: { kind: "number", min: 0, max: 200, label: "Space under it when open (% of diameter)" },
+        variants: { kind: "list", label: "Only with these caps (empty: all)", of: { kind: "enum", values: [...EFF_VARIANTS] } },
+        part: text("3D studio part id (for a model)", 40),
+      },
+    },
+  };
+  return {
+    art: {
+      kind: "group",
+      label: "Print and marks (empty: the drawn design)",
+      fields: {
+        word: text("Wordmark on tablets, cap and sleeve", 24),
+        sleeve: { kind: "image", label: "Sleeve artwork: the whole print laid flat (width = around the tube, height = along it)" },
+        tablet: { kind: "image", label: "Mark pressed into the tablets (PNG/SVG on a transparent background)" },
+        crown: { kind: "image", label: "Mark on top of the cap (PNG/SVG on a transparent background)" },
+        logo: { kind: "image", label: "Small logo on the drawn sleeve" },
+      },
+    },
+    assembly: { kind: "group", label: "Exploded view", fields: { parts } },
+  };
+}

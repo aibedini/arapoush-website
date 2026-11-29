@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { lathe, tabletGeometry, tabletMaterial } from "./EffParts";
+import { lathe, tabletGeometry, tabletMaterial, type Art } from "./EffParts";
 
 /**
  * A glass of water beside the hero tube (1 unit = 1 cm). A tablet drops in from above the frame,
@@ -34,6 +34,7 @@ export class Glass {
   private ripple: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private tablet: THREE.Mesh;
+  private loose: THREE.Mesh[];
   private points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private pv = new Float32Array(MAX * 3);
   private life = new Float32Array(MAX);
@@ -129,6 +130,7 @@ export class Glass {
       return t;
     });
 
+    this.loose = loose;
     this.root.add(shade, this.glow, back, water, this.tablet, ...loose, this.points, this.foam, this.ripple, this.hit);
     if (reduced) {
       // Still image of the finished drink.
@@ -303,6 +305,18 @@ export class Glass {
         mat.dispose();
       }
     });
+  }
+
+  /** The tablets' pressed mark follows the page's art (E2). */
+  setArt(art: Art) {
+    const old = new Set([this.tablet.material, ...this.loose.map((m) => m.material)].flat());
+    this.tablet.material = tabletMaterial(art);
+    const shared = tabletMaterial(art);
+    for (const m of this.loose) m.material = shared;
+    for (const m of old) {
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+      m.dispose();
+    }
   }
 
   private thick() {
