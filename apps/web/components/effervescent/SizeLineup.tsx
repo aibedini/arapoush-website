@@ -18,7 +18,7 @@ const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{
  * one shared px-per-mm), with the selected size's dimensions and a quote form that unfolds in place.
  */
 export default function SizeLineup({ t, product, locale, contact = fileContact, direct }: Props) {
-  const [id, setId] = useState(product.defaultSize);
+  const [id, setId] = useState(product.sizes.some((s) => s.id === product.defaultSize) ? product.defaultSize : product.sizes[0]!.id);
   const [sheet, setSheet] = useState<{ x: number; y: number } | null>(null);
   const group = useRef<HTMLDivElement>(null);
   const cta = useRef<HTMLButtonElement>(null);

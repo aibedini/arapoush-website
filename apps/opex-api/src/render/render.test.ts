@@ -57,6 +57,7 @@ test("render input: the print, marks and exploded parts go to the renderer, stud
   delete (data.data.art as { tablet?: unknown }).tablet;
   const input = renderInput(data, partLookup(lib), "/images/logo.png");
   assert.equal(input.scene?.word, "ARAPOUSH", "blank wordmark falls back");
+  assert.equal(renderInput({ data: { ...data.data, defaultSize: "renamed" } }, partLookup(lib)).defaultSize, "27x175", "a renamed default falls back to the first size");
   assert.equal(input.scene?.sleeve, "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ01.webp");
   assert.equal(input.scene?.logo, "/images/logo.png");
   assert.deepEqual(input.scene?.parts.spiral.map((p) => p.id), ["cap", "tip"]);

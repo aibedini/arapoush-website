@@ -71,7 +71,8 @@ export function renderInput(data: unknown, part: (id: string) => EffMount | unde
   const input = {
     sizes: (d.sizes ?? []).map((s) => ({ id: s.id, d: s.d, h: s.h })),
     caps: (d.caps?.variants ?? []).map((v) => v.id),
-    defaultSize: d.defaultSize ?? "",
+    // A renamed or removed default falls back to the first size instead of blocking the edit.
+    defaultSize: (d.sizes ?? []).some((s) => s.id === d.defaultSize) ? d.defaultSize! : (d.sizes?.[0]?.id ?? ""),
     renderPxPerMm: d.renderPxPerMm ?? 0,
     scene: effSceneContent(d as Parameters<typeof effSceneContent>[0], part, siteLogo),
   };

@@ -51,14 +51,20 @@ export const BACKFILL: { type: string; paths: string[] }[] = [{ type: "product.e
 export function repairImages(type: string, data: unknown, source: unknown): { data: unknown; repaired: string[] } {
   if (type !== "product.effervescent.page") return { data, repaired: [] };
   const repaired: string[] = [];
-  const bad = (v: unknown) => !!v && typeof v === "object" && typeof (v as { src?: unknown }).src === "string" && !IMAGE_FILE.test((v as { src: string }).src);
+  // Not an image file, or (size renders) without the pixel size the lineup scales by.
+  const bad = (v: unknown, sized = false) => {
+    const o = (v && typeof v === "object" ? v : {}) as { src?: unknown; width?: unknown; height?: unknown };
+    return typeof o.src !== "string" || !IMAGE_FILE.test(o.src) || (sized && !(Number(o.width) > 0 && Number(o.height) > 0));
+  };
   const fix = (list: string, key: string) => {
     const items = getAt(data, list);
     const seedItems = getAt(source, list);
     if (!Array.isArray(items) || !Array.isArray(seedItems)) return;
+    const sized = key === "render";
     items.forEach((it: Record<string, unknown>, i) => {
-      if (!bad(it?.[key])) return;
-      const was = seedItems.find((x: Record<string, unknown>) => x?.id === it.id)?.[key];
+      if (!it || !bad(it[key], sized)) return;
+      // Matched by id, or by position when the id was renamed.
+      const was = (seedItems.find((x: Record<string, unknown>) => x?.id === it.id) ?? seedItems[i])?.[key];
       if (!was || bad(was)) return;
       data = setAt(data, `${list}[${i}]/${key}`, structuredClone(was));
       repaired.push(`${list}[id=${String(it.id)}]/${key}`);

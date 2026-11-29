@@ -750,6 +750,9 @@ How the import works:
   3D model picked by mistake before E4) from the seed, matched by id; the site falls back the same way
   (`withImages` in `apps/web/lib/products.ts`). An entry whose draft fails a newer check is left as it
   is and logged, so the API still starts.
+- A renamed or removed default size no longer blocks an edit: the renderer, the hero and the lineup
+  use the first size instead. The repair and the site fallback also cover a size render without its
+  pixel size, and match a renamed size by position.
 - Draft previews show new uploads before publishing: the preview delivery adds a signed `?pv=` (1–2 h,
   key derived from `SESSION_SECRET`) to `/media/…` paths of clean, unpublished assets, and
   `/media/:file` serves them private and `no-store` with it.

@@ -57,11 +57,14 @@ export function getEffervescentProduct(): EffProduct {
  * frame: the file's own image stands in, matched by size or cap id.
  */
 export function withImages(p: EffProduct, file: EffProduct): EffProduct {
-  const ok = (i: { src?: string } | undefined) => !i?.src || IMAGE_FILE.test(i.src);
-  if (p.sizes.every((s) => ok(s.render)) && p.caps.variants.every((v) => ok(v.image) && ok(v.photo))) return p;
+  // An image needs an image file; a size render also its pixel size (the lineup scales by it).
+  const ok = (i: { src?: string } | undefined) => !!i?.src && IMAGE_FILE.test(i.src);
+  const okRender = (r: EffSizeDef["render"] | undefined) => ok(r) && r!.width > 0 && r!.height > 0;
+  if (p.sizes.every((s) => okRender(s.render)) && p.caps.variants.every((v) => ok(v.image) && ok(v.photo))) return p;
   return {
     ...p,
-    sizes: p.sizes.map((s) => (ok(s.render) ? s : { ...s, render: file.sizes.find((f) => f.id === s.id)?.render ?? s.render })),
+    // Matched by id, or by position when the id was renamed.
+    sizes: p.sizes.map((s, i) => (okRender(s.render) ? s : { ...s, render: (file.sizes.find((f) => f.id === s.id) ?? file.sizes[i])?.render ?? s.render })),
     caps: {
       ...p.caps,
       variants: p.caps.variants.map((v) => {
