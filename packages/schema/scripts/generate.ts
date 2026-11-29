@@ -332,6 +332,13 @@ function partsLibrary(g: GroupField): GroupField {
   const mm: Field = { kind: "list", of: { kind: "number" } };
   const name: Field = { kind: "text", localized: true, label: "Name" };
   g.fields.lines = { kind: "list", key: "id", label: "Product lines", of: { kind: "group", fields: { id: { kind: "text", localized: false, label: "Line id" }, name } } };
+  // Part types beyond the built-in body, closure, nozzle and insert; the role says how a part is placed.
+  g.fields.kinds = {
+    kind: "list",
+    key: "id",
+    label: "Part types (besides body, closure, nozzle, insert)",
+    of: { kind: "group", fields: { id: { kind: "text", localized: false, label: "Type id (latin)" }, name, role: { kind: "enum", values: ["body", "closure", "insert"], label: "Placed as" } } },
+  };
   g.fields.parts = {
     kind: "list",
     key: "id",
@@ -342,7 +349,8 @@ function partsLibrary(g: GroupField): GroupField {
       fields: {
         id: { kind: "text", localized: false, label: "Part id" },
         line: { kind: "text", localized: false, label: "Line" },
-        kind: { kind: "enum", values: ["body", "closure", "insert"], label: "Kind" },
+        kind: { kind: "text", localized: false, label: "Type" },
+        role: { kind: "enum", values: ["body", "closure", "insert"], label: "Placed as" },
         category: { kind: "text", localized: false, label: "Category" },
         name,
         src: { kind: "text", localized: false, label: "GLB" },

@@ -687,7 +687,7 @@
           "kind": "text",
           "localized": false,
           "max": 40,
-          "label": "Closure (part id from the 3D studio)"
+          "label": "Closure or nozzle (part id from the 3D studio)"
          }
         }
        }
@@ -3448,7 +3448,7 @@
             "kind": "text",
             "localized": false,
             "max": 40,
-            "label": "Closure (part id from the 3D studio)"
+            "label": "Closure or nozzle (part id from the 3D studio)"
            }
           }
          }
@@ -4088,6 +4088,36 @@
       }
      }
     },
+    "kinds": {
+     "kind": "list",
+     "key": "id",
+     "label": "Part types (besides body, closure, nozzle, insert)",
+     "of": {
+      "kind": "group",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "label": "Type id (latin)",
+        "locked": true
+       },
+       "name": {
+        "kind": "text",
+        "localized": true,
+        "label": "Name"
+       },
+       "role": {
+        "kind": "enum",
+        "values": [
+         "body",
+         "closure",
+         "insert"
+        ],
+        "label": "Placed as"
+       }
+      }
+     }
+    },
     "parts": {
      "kind": "list",
      "key": "id",
@@ -4108,13 +4138,18 @@
         "label": "Line"
        },
        "kind": {
+        "kind": "text",
+        "localized": false,
+        "label": "Type"
+       },
+       "role": {
         "kind": "enum",
         "values": [
          "body",
          "closure",
          "insert"
         ],
-        "label": "Kind"
+        "label": "Placed as"
        },
        "category": {
         "kind": "text",
@@ -5207,7 +5242,7 @@
             "kind": "text",
             "localized": false,
             "max": 40,
-            "label": "Closure (part id from the 3D studio)"
+            "label": "Closure or nozzle (part id from the 3D studio)"
            }
           }
          }

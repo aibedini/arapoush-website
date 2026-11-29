@@ -12,6 +12,8 @@ const base = { source_kind: "step", url: glb, triangles: 18000, parts: 1, simpli
 const parts = [
   { ...base, id: "cad_b1", line: "effervescent", kind: "body", name: { fa: "بدنهٔ تیوب ۲۷", en: "Tube body 27" }, category: null, source_name: "eff-body-27.step", status: "approved", bbox: { min: [-14, 0, -14], max: [14, 150, 14], size: [28, 150, 28] }, mounting: { axis: "-X", anchorMm: [-19, 0, 27.5], neckDiameterMm: 10.9 }, suggested: null },
   { ...base, id: "cad_c1", line: "effervescent", kind: "closure", name: { fa: "درب فنری" }, category: "spiral", source_name: "eff-spiral-cap.step", status: "needs_review", bbox: { min: [-15, -15, 0], max: [15, 15, 22], size: [30, 30, 22] }, mounting: null, suggested: { axis: "+X", anchorMm: [-12, 0, 27.5], neckDiameterMm: 26.2, confidence: "high" } },
+  { ...base, id: "cad_n1", line: "effervescent", kind: "nozzle", name: { fa: "نازل چشم" }, category: null, source_name: "eye-nozzle.step", status: "needs_review", bbox: { min: [-6, -6, 0], max: [6, 6, 18], size: [12, 12, 18] }, mounting: null, suggested: null },
+  { ...base, id: "cad_p1", line: "effervescent", kind: "pump", name: { fa: "پمپ ۲۴" }, category: null, source_name: "pump-24.step", status: "needs_review", bbox: { min: [-12, -12, 0], max: [12, 12, 40], size: [24, 24, 40] }, mounting: null, suggested: null },
   { ...base, id: "cad_j1", line: "jar", kind: "body", name: null, category: null, source_name: "jar-50.step", status: "needs_review", bbox: { min: [-30, 0, -30], max: [30, 40, 30], size: [60, 40, 60] }, mounting: null, suggested: null },
 ];
 let calls: string[] = [];
@@ -29,7 +31,8 @@ const meta = {
       if (init?.method && init.method !== "GET") calls.push(`${init.method} ${url}`);
       if (url.includes(".glb")) return real(input, init);
       if (url.includes("/v1/manage/auth/csrf")) return json({ csrf: "test" });
-      if (url.includes("/v1/manage/entries/product.parts")) return json({ draft: { id: "rev_1", data: { lines: [{ id: "effervescent", name: { fa: "تیوب قرص جوشان" } }] } } });
+      if (url.includes("/v1/manage/entries/product.parts")) return json({ draft: { id: "rev_1", data: { lines: [{ id: "effervescent", name: { fa: "تیوب قرص جوشان" } }], kinds: [{ id: "pump", name: { fa: "پمپ", en: "Pump" }, role: "closure" }] } } });
+      if (url.endsWith("/parts/kinds")) return json({ kinds: JSON.parse(String(init?.body)).kinds, revision: { id: "rev_2", number: 2 } });
       if (url.endsWith("/approve")) return json({ part: {}, revision: { id: "rev_2", number: 2 } });
       if (url.includes("/v1/manage/catalogue/parts/")) return json({});
       if (url.includes("/v1/manage/catalogue/parts")) return init?.method === "POST" ? json(parts[1], 201) : json(parts);
@@ -67,5 +70,20 @@ export const ApproveClosure: Story = {
     await waitFor(() => expect(calls.some((x) => x.endsWith("cad_c1/approve"))).toBe(true));
     await expect(calls.some((x) => x.endsWith("cad_c1/mounting"))).toBe(true);
     await expect(calls.some((x) => x === "PUT /v1/manage/catalogue/parts/cad_c1")).toBe(true);
+  },
+};
+
+/** Nozzles are built in; a pump is a type the operator defined. New types are added in «انواع قطعه». */
+export const PartTypes: Story = {
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(await c.findByRole("button", { name: /نازل: نازل چشم/ })).toBeInTheDocument();
+    await userEvent.click(c.getByRole("button", { name: /پمپ: پمپ ۲۴/ }));
+    await expect(await c.findByRole("heading", { name: /اتصال به بدنه/ })).toBeInTheDocument();
+    await expect(c.getByRole("button", { name: "حذف پمپ" })).toBeDisabled();
+    await userEvent.type(c.getByLabelText("نام نوع (فارسی)"), "قطره‌چکان");
+    await userEvent.type(c.getByLabelText("شناسهٔ نوع (لاتین)"), "dropper");
+    await userEvent.click(c.getByRole("button", { name: "افزودن نوع قطعه" }));
+    await waitFor(() => expect(calls).toContain("PUT /v1/manage/catalogue/parts/kinds"));
   },
 };

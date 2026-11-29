@@ -15138,12 +15138,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "body",
-                "closure",
-                "insert"
-              ]
-            }
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
           }
         ],
         "responses": {
@@ -15253,11 +15250,8 @@
                   },
                   "kind": {
                     "type": "string",
-                    "enum": [
-                      "body",
-                      "closure",
-                      "insert"
-                    ]
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                    "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
                   },
                   "name": {
                     "type": "object",
@@ -15439,11 +15433,8 @@
                   },
                   "kind": {
                     "type": "string",
-                    "enum": [
-                      "body",
-                      "closure",
-                      "insert"
-                    ]
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                    "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
                   },
                   "name": {
                     "type": "object",
@@ -15878,6 +15869,267 @@
                   "title": "NOT_FOUND",
                   "status": 404,
                   "code": "NOT_FOUND",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 600 requests per minute from one IP.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      }
+    },
+    "/v1/manage/catalogue/parts/kinds": {
+      "put": {
+        "operationId": "setPartKinds",
+        "summary": "Define the part types besides the built-in ones (saves a `product.parts` draft)",
+        "description": "Body, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed.\n\n**Permission:** `catalogue.write`; built-in roles with it by default: super_admin, operator.\n\n**Audit:** records `cad.kinds`, `content.revision.create`.\n\n**Source:** `apps/opex-api/src/catalogue/routes.ts`",
+        "tags": [
+          "Catalogue"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kinds": {
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                          "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
+                        },
+                        "name": {
+                          "type": "object",
+                          "properties": {
+                            "fa": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "en": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "tr": {
+                              "type": "string",
+                              "maxLength": 120
+                            }
+                          }
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "body",
+                            "closure",
+                            "insert"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "role"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "base_revision_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The `product.parts` draft you are looking at."
+                  }
+                },
+                "required": [
+                  "kinds",
+                  "base_revision_id"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "kinds": [
+                  {
+                    "id": "pump",
+                    "name": {
+                      "fa": "پمپ",
+                      "en": "Pump"
+                    },
+                    "role": "closure"
+                  }
+                ],
+                "base_revision_id": "rev_01JD…"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "fa": {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "en": {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "tr": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "body",
+                              "closure",
+                              "insert"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "role"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "revision": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "kinds",
+                    "revision"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field. Or: A built-in id, a repeated id, or a type still used by a part (`issues`: BUILTIN_KIND, DUPLICATE_KIND, KIND_IN_USE).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "VALIDATION_FAILED",
+                  "status": 400,
+                  "code": "VALIDATION_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `catalogue.write` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`CONFLICT_BASE_REVISION`: The parts draft changed; reload.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "CONFLICT_BASE_REVISION",
+                  "status": 412,
+                  "code": "CONFLICT_BASE_REVISION",
                   "instance": "req_01J…"
                 }
               }
@@ -39229,12 +39481,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "body",
-              "closure",
-              "insert"
-            ],
-            "description": "body: the container; closure: what closes it; insert: anything inside (a desiccant chamber, a nozzle insert)."
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
           },
           "name": {
             "anyOf": [

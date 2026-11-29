@@ -10,7 +10,8 @@ export type Axis = "+Y" | "-Y" | "+X" | "-X" | "+Z" | "-Z";
 export type Part = {
   id: string;
   line: string;
-  kind: "body" | "closure" | "insert";
+  kind: string;
+  role?: "body" | "closure" | "insert";
   category?: string;
   name?: Record<string, string>;
   src: string;
@@ -29,3 +30,6 @@ export function getParts(): PartsLibrary {
 }
 
 export const findPart = (id: string | undefined) => (id ? getParts().parts.find((p) => p.id === id) : undefined);
+
+/** How a part sits: `body` has a neck, `closure` (closures, nozzles, pumps…) sits on one, `insert` goes inside. */
+export const partRole = (p: Pick<Part, "kind" | "role">): "body" | "closure" | "insert" => p.role ?? (p.kind === "body" || p.kind === "insert" ? p.kind : "closure");

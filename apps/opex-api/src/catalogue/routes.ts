@@ -26,7 +26,7 @@ type ModelRow = {
   id: string;
   closure_id: string | null;
   line: string;
-  kind: "body" | "closure" | "insert";
+  kind: string;
   name: Loc | null;
   category: string | null;
   look: unknown;
@@ -69,7 +69,8 @@ const partView = (r: ModelRow) => {
   return { ...rest, line: r.line, kind: r.kind, name: r.name ?? null, category: r.category ?? null, look: r.look ?? null, closure_id: closure_id ?? null };
 };
 /** Parts library entry as the website reads it (`product.parts` → `parts`). */
-type PartsDoc = { lines?: { id: string; name: Loc }[]; parts?: Record<string, unknown>[]; [k: string]: unknown };
+type PartsDoc = { lines?: { id: string; name: Loc }[]; kinds?: { id: string; name: Loc; role: string }[]; parts?: Record<string, unknown>[]; [k: string]: unknown };
+const BUILTIN_ROLE: Record<string, string> = { body: "body", closure: "closure", nozzle: "closure", insert: "insert" };
 const LINE_NAMES: Record<string, Loc> = {
   tube: { fa: "تیوب چندلایه", en: "Multi-layer tube", tr: "Çok katmanlı tüp" },
   effervescent: { fa: "تیوب قرص جوشان", en: "Effervescent tube", tr: "Efervesan tüp" },
@@ -216,13 +217,21 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
     const data = (e.draft_revision_id ? (await getRevision(q, e.draft_revision_id)).data : {}) as PartsDoc;
     return { e, data };
   };
+  /** A type's role: built in, or defined by operators in product.parts → kinds. Unknown types are refused. */
+  const roleOf = async (q: Q, kind: string) => {
+    if (BUILTIN_ROLE[kind]) return BUILTIN_ROLE[kind];
+    const role = (await partsDraft(q)).data.kinds?.find((k) => k.id === kind)?.role;
+    if (!role) throw badRequest("VALIDATION_FAILED", "Unknown part type", { issues: [{ path: "/kind", code: "UNKNOWN_KIND", message: `Define "${kind}" in the 3D studio's part types first` }] });
+    return role;
+  };
 
   app.post("/v1/manage/catalogue/parts", { preHandler: write, bodyLimit: 40 * 1024 * 1024, config: { rateLimit: { max: 20, timeWindow: "10 minutes" } } }, async (req, reply) => {
     const body = CATALOGUE.uploadPart.body.parse(req.body);
+    const role = await roleOf(db.q, body.kind);
     const bytes = new Uint8Array(Buffer.from(body.data, "base64"));
     const { kind, r, assetId, record, sourceHash } = await convertAndStore(req, bytes, { name: body.file_name, unit: body.unit, resource: { line: body.line, kind: body.kind } });
     // A body's neck is its mouth: the pit finder sees the inside of the base, so move it to the opening.
-    const suggested = body.kind === "body" && r.suggested ? { ...r.suggested, ...bodyNeck(r.suggested, r.bbox) } : r.suggested;
+    const suggested = role === "body" && r.suggested ? { ...r.suggested, ...bodyNeck(r.suggested, r.bbox) } : r.suggested;
     const id = ulid("cad_");
     const actor = actorOf(req);
     const row = await db.tx(async (q) => {
@@ -248,6 +257,7 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
     const body = CATALOGUE.updatePart.body.parse(req.body);
     return db.tx(async (q) => {
       const m = await modelOrThrow(q, id);
+      if (body.kind) await roleOf(q, body.kind);
       if (m.closure_id && ((body.line && body.line !== "tube") || (body.kind && body.kind !== "closure")))
         throw badRequest("VALIDATION_FAILED", "A tube closure stays a tube closure", { issues: [{ path: body.line ? "/line" : "/kind", code: "TUBE_CLOSURE", message: "Upload it again as a part of the other line" }] });
       const [u] = await q<ModelRow>(
@@ -271,6 +281,31 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
     });
   });
 
+  app.put("/v1/manage/catalogue/parts/kinds", { preHandler: write }, async (req) => {
+    const body = CATALOGUE.setPartKinds.body.parse(req.body);
+    return db.tx(async (q) => {
+      const { e, data } = await partsDraft(q, true);
+      if ((body.base_revision_id ?? null) !== e.draft_revision_id) throw new Problem(412, "CONFLICT_BASE_REVISION", "The parts library changed; reload", { current: e.draft_revision_id });
+      const issues: { path: string; code: string; message: string }[] = [];
+      const seen = new Set<string>();
+      body.kinds.forEach((k, i) => {
+        if (BUILTIN_ROLE[k.id]) issues.push({ path: `/kinds/${i}/id`, code: "BUILTIN_KIND", message: `"${k.id}" is built in` });
+        else if (seen.has(k.id)) issues.push({ path: `/kinds/${i}/id`, code: "DUPLICATE_KIND", message: `"${k.id}" appears twice` });
+        seen.add(k.id);
+      });
+      const removed = (data.kinds ?? []).map((k) => k.id).filter((id) => !seen.has(id));
+      if (removed.length) {
+        const used = await q<{ kind: string }>(`SELECT DISTINCT kind FROM cad_models WHERE tenant_id = $1 AND status <> 'archived' AND kind = ANY($2)`, [tenant, removed]);
+        for (const u of used) issues.push({ path: "/kinds", code: "KIND_IN_USE", message: `Parts of type "${u.kind}" exist; change or archive them first` });
+      }
+      if (issues.length) throw badRequest("VALIDATION_FAILED", "The part types are not valid", { issues });
+      const kinds = body.kinds.map((k) => ({ id: k.id, name: k.name, role: k.role }));
+      const saved = await saveDraft(q, tenant, { typeKey: PARTS, data: { ...structuredClone(data), kinds }, baseRevisionId: e.draft_revision_id, actor: actorOf(req), request: req.info, note: `Part types: ${kinds.map((k) => k.id).join(", ") || "none"}` });
+      await audit(q, tenant, { action: "cad.kinds", actor: actorOf(req), request: req.info, resource: { type: "content_entry", id: PARTS, kinds: kinds.map((k) => k.id), revision: saved.revision.id } });
+      return { kinds, revision: { id: saved.revision.id, number: saved.revision.number } };
+    });
+  });
+
   app.post("/v1/manage/catalogue/parts/:id/approve", { preHandler: write }, async (req) => {
     const { id } = CATALOGUE.approvePart.params.parse(req.params);
     const body = CATALOGUE.approvePart.body.parse(req.body);
@@ -285,6 +320,7 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
         id: m.id,
         line: m.line,
         kind: m.kind,
+        role: await roleOf(q, m.kind),
         ...(m.category ? { category: m.category } : {}),
         name: m.name ?? { fa: m.source_name, en: m.source_name, tr: m.source_name },
         src: `/media/${m.asset_id}.glb`,
