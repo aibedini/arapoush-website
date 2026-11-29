@@ -736,6 +736,9 @@ How the import works:
   `variants` limits it to some caps. An empty list keeps the drawn five pieces.
 - The scene reads all of this through `effSceneContent` (`packages/schema/src/effervescent.ts`), on
   the page and in the renderer, and a change queues a render (see `runbooks/renderer.md`).
+- Existing installs get `layout`, `data.art` and `data.assembly` from the seed on the next start
+  (`backfillContent` in `apps/opex-api/src/content/seed.ts`): published when nothing is pending,
+  otherwise added to the draft only. The values match what the site already drew.
 
 **Colour and print (T3).**
 - `colourFamilies[].palette`: the swatches for a custom cap colour.
