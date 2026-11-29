@@ -215,7 +215,7 @@ export class EffScene {
     if (this.disposed || c !== this.content) return;
     for (const m of this.models.values()) disposeTree(m);
     this.models = new Map(models.filter((m): m is readonly [string, THREE.Group] => !!m));
-    this.art = { word: c?.word || DRAWN_ART.word, logo, sleeve, tablet, crown };
+    this.art = { word: c?.word || DRAWN_ART.word, logo, sleeve, tablet, crown, ...(c?.stage ? { tabletColor: c.stage.tabletColor, speckleColor: c.stage.speckleColor } : {}) };
     this.glass.setArt(this.art);
     if (this.warmed) this.build();
     else this.stale = true;
@@ -597,9 +597,9 @@ export class EffScene {
     // camera moves in on the tube (and back in on the way up).
     const wide = this.camera.aspect > 0.95;
     this.glassIn = 1 - smooth(clamp01((this.progress - 0.05) / 0.17));
-    this.glass.root.visible = this.glassIn > 0.001;
+    this.glass.root.visible = this.glassIn > 0.001 && this.content?.stage?.glass !== false;
     this.glass.root.position.set(q.x + s * h * (wide ? 0.3 : 0.36) + s * (1 - this.glassIn) * h * 1.6, this.floor, h * (wide ? 0.24 : 0.26));
-    this.glass.root.scale.setScalar(0.82);
+    this.glass.root.scale.setScalar(0.82 * ((this.content?.stage?.glassSize ?? 100) / 100));
 
     const a = this.assembly;
     if (a) {
@@ -880,7 +880,7 @@ export class EffScene {
 
     // A stack of tablets fills the tube below the cage.
     this.tabletR = body.innerR - 0.05;
-    this.tabletT = Math.max(0.35, d * 0.2);
+    this.tabletT = Math.max(0.2, d * ((this.content?.stage?.tabletThickness ?? 20) / 100));
     const room = h - this.neck - d * 0.7;
     const count = Math.max(5, Math.min(22, Math.floor(room / (this.tabletT * 1.04))));
     this.slots = Array.from({ length: count }, (_, i) => 0.14 + this.tabletT * (i + 0.5) * 1.04);

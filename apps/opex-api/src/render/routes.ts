@@ -39,6 +39,7 @@ const ScenePart = z.object({
   color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
   mount: z.object({ kind: z.enum(["body", "closure", "insert"]), src: SitePath, axis: z.enum(["+Y", "-Y", "+X", "-X", "+Z", "-Z"]), anchorMm: z.tuple([z.number(), z.number(), z.number()]), look: z.unknown().optional() }).optional(),
 });
+const Stage = z.object({ glass: z.boolean(), glassSize: z.number().min(50).max(160), tabletThickness: z.number().min(8).max(45), tabletColor: z.string().regex(/^#[0-9a-f]{6}$/i), speckleColor: z.string().regex(/^#[0-9a-f]{6}$/i) });
 const SceneInput = z.object({
   word: z.string().min(1).max(24),
   logo: SitePath.optional(),
@@ -46,14 +47,18 @@ const SceneInput = z.object({
   tablet: SitePath.optional(),
   crown: SitePath.optional(),
   parts: z.object({ spiral: z.array(ScenePart).max(16), plain: z.array(ScenePart).max(16) }),
+  stage: Stage.optional(),
 });
 
 /** Approved studio models by id, from a `product.parts` revision's data. */
 export function partLookup(library: unknown): (id: string) => EffMount | undefined {
   const parts = ((getAt(library, "/parts") as Record<string, unknown>[] | undefined) ?? []).filter((p) => p && typeof p === "object");
   return (id) => {
-    const p = parts.find((x) => x.id === id) as (EffMount & { id: string }) | undefined;
-    return p ? { kind: p.kind, src: p.src, axis: p.axis, anchorMm: p.anchorMm, ...(p.look ? { look: p.look } : {}) } : undefined;
+    const p = parts.find((x) => x.id === id) as (Omit<EffMount, "kind"> & { id: string; kind: string; role?: EffMount["kind"] }) | undefined;
+    if (!p) return undefined;
+    // Placed by role (operator-defined kinds such as nozzle or pump carry one); as on the site (lib/parts partRole).
+    const role: EffMount["kind"] = p.role ?? (p.kind === "body" || p.kind === "insert" ? p.kind : "closure");
+    return { kind: role, src: p.src, axis: p.axis, anchorMm: p.anchorMm, ...(p.look ? { look: p.look } : {}) };
   };
 }
 
@@ -96,7 +101,8 @@ export const touchesRender = (changes: Change[]) =>
       /^\/data\/caps\/variants(\[id=[^\]]+\](\/id)?)?$/.test(c.path) ||
       c.path === "/data" ||
       /^\/data\/art(\/|$)/.test(c.path) ||
-      /^\/data\/assembly(\/|$)/.test(c.path),
+      /^\/data\/assembly(\/|$)/.test(c.path) ||
+      /^\/data\/stage(\/|$)/.test(c.path),
   );
 
 /** The 3D studio's approved models (the published library, as the site shows it). */

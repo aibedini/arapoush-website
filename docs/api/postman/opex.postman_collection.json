@@ -6745,9 +6745,16 @@
                   "key": "file",
                   "value": ""
                 }
+              ],
+              "query": [
+                {
+                  "key": "pv",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
-            "description": "Public once the asset is used in published content and clean. Immutable: an id never changes content.\n\nSource: media/routes.ts"
+            "description": "Public once the asset is used in published content and clean. Immutable: an id never changes content. An unpublished clean asset is served (private, no-store) with a signed `pv` from the draft preview delivery, so previews show new uploads before publishing.\n\nSource: media/routes.ts"
           }
         }
       ]

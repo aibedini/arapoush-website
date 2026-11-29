@@ -28,6 +28,7 @@ test("render trigger: geometry changes only", () => {
   assert.equal(t("/data/assembly/parts[id=cage]/gap"), true, "the exploded parts (E3)");
   assert.equal(t("/data/assembly/parts[id=ring-x]"), true);
   assert.equal(t("/data/artwork"), false);
+  assert.equal(t("/data/stage/glassSize"), true, "the hero glass and tablets (E4)");
 });
 
 test("render input: the print, marks and exploded parts go to the renderer, studio models resolved", () => {
@@ -44,11 +45,13 @@ test("render input: the print, marks and exploded parts go to the renderer, stud
           { id: "seal", kind: "model", part: "seal-27", gap: 12, variants: ["plain"] },
           { id: "ghost", kind: "model", part: "not-approved" },
           { id: "ring", kind: "ring", color: "#123456", enabled: false },
+          { id: "tip", kind: "model", part: "nozzle-8" },
         ],
       },
+      stage: { glass: false, glassSize: 999, tabletColor: "red" },
     },
   };
-  const lib = { parts: [{ id: "seal-27", kind: "insert", src: "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ02.glb", axis: "+Y", anchorMm: [0, 0, 0] }] };
+  const lib = { parts: [{ id: "seal-27", kind: "insert", src: "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ02.glb", axis: "+Y", anchorMm: [0, 0, 0] }, { id: "nozzle-8", kind: "nozzle", role: "closure", src: "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ03.glb", axis: "+Y", anchorMm: [0, 0, 0] }] };
   // An off-site image is refused outright.
   assert.throws(() => renderInput(data, partLookup(lib)));
   delete (data.data.art as { tablet?: unknown }).tablet;
@@ -56,8 +59,10 @@ test("render input: the print, marks and exploded parts go to the renderer, stud
   assert.equal(input.scene?.word, "ARAPOUSH", "blank wordmark falls back");
   assert.equal(input.scene?.sleeve, "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ01.webp");
   assert.equal(input.scene?.logo, "/images/logo.png");
-  assert.deepEqual(input.scene?.parts.spiral.map((p) => p.id), ["cap"]);
-  assert.deepEqual(input.scene?.parts.plain.map((p) => p.id), ["cap", "seal"], "unapproved models and hidden parts are left out");
+  assert.deepEqual(input.scene?.parts.spiral.map((p) => p.id), ["cap", "tip"]);
+  assert.deepEqual(input.scene?.parts.plain.map((p) => p.id), ["cap", "seal", "tip"], "unapproved models and hidden parts are left out");
+  assert.equal(input.scene?.parts.spiral[1]?.mount?.kind, "closure", "an operator-defined kind is placed by its role");
+  assert.deepEqual(input.scene?.stage, { glass: false, glassSize: 160, tabletThickness: 20, tabletColor: "#f6f3ec", speckleColor: "#e8893a" }, "stage values clamped, bad colours default");
   assert.equal(input.scene?.parts.plain[1]?.mount?.src, "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ02.glb");
 });
 

@@ -7,6 +7,7 @@ import { requireOperator } from "../auth/guards.ts";
 import { actorOf } from "../auth/principal.ts";
 import { badRequest, notFound } from "../http/problem.ts";
 import { ingest, MEDIA_EXT } from "./service.ts";
+import { validPreviewMedia } from "./preview.ts";
 
 export async function readUpload(req: FastifyRequest) {
   const file = await req.file();
@@ -56,10 +57,12 @@ export async function mediaModule(app: FastifyInstance, deps: Deps) {
     const m = new RegExp(`^(ast_[0-9A-Z]{26})\\.(${MEDIA_EXT})$`).exec(file);
     if (!m) throw notFound("Media");
     const [a] = await db.q<{ mime: string; public: boolean; status: string }>(`SELECT mime, public, status FROM assets WHERE id = $1 AND tenant_id = $2`, [m[1], tenant]);
-    if (!a || !a.public || a.status !== "clean") throw notFound("Media");
+    // Not published yet: only with a signed draft-preview URL (`?pv=`), and never cached publicly.
+    const preview = !!a && !a.public && validPreviewMedia(config, file, MEDIA.public.query!.parse(req.query ?? {}).pv);
+    if (!a || (!a.public && !preview) || a.status !== "clean") throw notFound("Media");
     const p = path.join(config.MEDIA_DIR, file);
     if (!existsSync(p)) throw notFound("Media");
-    return send(reply, p, a.mime, true);
+    return send(reply, p, a.mime, !preview);
   });
 
   // Operator preview of unpublished media.

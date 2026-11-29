@@ -93,7 +93,8 @@ export function newBlock(kind: BlockKind, id: string): LayoutSection {
  * where the section list lives in `entry`; each built-in section names the entry its copy lives
  * in (what the visual editor opens), its style variants (first is the default) and, with `fixed`, that it can never be hidden.
  */
-export type PageSectionDef = { label: string; entry: string; styles: readonly string[]; fixed?: boolean };
+/** `paths`: the parts of `entry` this section shows (the visual editor's inspector lists only these; absent: the whole entry). */
+export type PageSectionDef = { label: string; entry: string; styles: readonly string[]; fixed?: boolean; paths?: readonly string[] };
 export type PageLayoutDef = { entry: string; path: string; sections: Record<string, PageSectionDef> };
 
 export const TUBE_SECTIONS = {
@@ -108,11 +109,17 @@ export type TubeSectionType = keyof typeof TUBE_SECTIONS;
 
 /** The effervescent tube page (E1): the 3D story stage always stays, the renderer opens it. */
 export const EFF_SECTIONS = {
-  stage: { label: "داستان سه‌بعدی (بالای صفحه)", entry: "product.effervescent.page", styles: [], fixed: true },
-  sizes: { label: "سایزها و استعلام", entry: "product.effervescent.page", styles: [] },
-  caps: { label: "مقایسهٔ درپوش‌ها", entry: "product.effervescent.page", styles: [] },
-  uses: { label: "کاربردها", entry: "product.effervescent.page", styles: [] },
-  making: { label: "ساخت و گواهینامه‌ها", entry: "product.effervescent.page", styles: [] },
+  stage: {
+    label: "داستان سه‌بعدی (بالای صفحه)",
+    entry: "product.effervescent.page",
+    styles: [],
+    fixed: true,
+    paths: ["/productEff/eyebrow", "/productEff/title", "/productEff/lead", "/productEff/quote", "/productEff/sizesLink", "/productEff/story", "/productEff/drag", "/productEff/viewerLabel", "/productEff/scatter", "/productEff/tapHint", "/productEff/drop", "/data/defaultSize", "/data/stage", "/data/art", "/data/assembly", "/data/images/poster", "/data/images/posters"],
+  },
+  sizes: { label: "سایزها و استعلام", entry: "product.effervescent.page", styles: [], paths: ["/productEff/sizes", "/data/sizes", "/data/renderPxPerMm"] },
+  caps: { label: "مقایسهٔ درپوش‌ها", entry: "product.effervescent.page", styles: [], paths: ["/productEff/caps", "/data/caps"] },
+  uses: { label: "کاربردها", entry: "product.effervescent.page", styles: [], paths: ["/productEff/uses", "/data/images/usesPhoto", "/data/images/usesBg", "/data/images/uses"] },
+  making: { label: "ساخت و گواهینامه‌ها", entry: "product.effervescent.page", styles: [], paths: ["/productEff/make", "/data/dailyCapacity", "/data/since"] },
   closing: { label: "دعوت پایانی", entry: "global.site", styles: [] },
 } as const satisfies Record<string, PageSectionDef>;
 export type EffSectionType = keyof typeof EFF_SECTIONS;

@@ -721,7 +721,7 @@ How the import works:
   section is always kept.
 - The visual editor manages this list as it does the home page's (`PAGE_LAYOUTS`).
 
-**Effervescent page (E1–E3).** `product.effervescent.page`:
+**Effervescent page (E1–E4).** `product.effervescent.page`:
 - `layout.sections` (E1): the built-in sections in `EFF_SECTIONS` (`stage`, `sizes`, `caps`, `uses`,
   `making`, `closing`) or page-builder blocks, ordered and hidden in the visual editor. `stage` (the
   3D story) is `fixed`: always kept and never hidden, since the renderer opens it.
@@ -739,6 +739,20 @@ How the import works:
 - Existing installs get `layout`, `data.art` and `data.assembly` from the seed on the next start
   (`backfillContent` in `apps/opex-api/src/content/seed.ts`): published when nothing is pending,
   otherwise added to the draft only. The values match what the site already drew.
+- `data.stage` (E4): the hero's glass (`glass` shown or not, `glassSize` 50–160 % of the drawn
+  glass) and tablets (`tabletThickness` 8–45 % of the diameter, `tabletColor`, `speckleColor` hex),
+  clamped by `effStage`. A change queues a render.
+- The visual editor shows each section's own fields only (`PageSectionDef.paths` in `blocks.ts`):
+  sizes, caps, uses and making open just their parts of the entry. Image pickers list images only,
+  and image fields refuse non-image files (`NOT_AN_IMAGE`). Rendered images (size renders, cap
+  images) and locked images are not replaced by a click; the editor says why.
+- The start-up backfill also restores size renders and cap images/photos that hold a non-image (a
+  3D model picked by mistake before E4) from the seed, matched by id; the site falls back the same way
+  (`withImages` in `apps/web/lib/products.ts`). An entry whose draft fails a newer check is left as it
+  is and logged, so the API still starts.
+- Draft previews show new uploads before publishing: the preview delivery adds a signed `?pv=` (1–2 h,
+  key derived from `SESSION_SECRET`) to `/media/…` paths of clean, unpublished assets, and
+  `/media/:file` serves them private and `no-store` with it.
 
 **Colour and print (T3).**
 - `colourFamilies[].palette`: the swatches for a custom cap colour.

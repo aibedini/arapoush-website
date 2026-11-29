@@ -6,7 +6,9 @@ Console: **Visual editor**. Pick a page, a language and a width.
   - click any text on the page and type;
   - Enter, or clicking elsewhere, keeps it; Esc cancels;
   - each change saves as a **draft** after a pause.
-- **Images:** click an image to replace it from the media library.
+- **Images:** click an image to replace it from the media library (images only). Images made by the
+  3D renderer, and locked images for anyone but a super admin, are not replaced by a click; a notice
+  says why. A new upload shows in the preview before publishing (signed draft URL).
 - **Sections:**
   - the blue label on a section, or its row in the list, opens its fields on the side;
   - on the home page, sections can be added, dragged (or moved with the arrows), hidden, duplicated

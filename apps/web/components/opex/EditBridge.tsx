@@ -68,7 +68,8 @@ function imgSrc(img: HTMLImageElement) {
   const raw = img.getAttribute("src") ?? "";
   try {
     const u = new URL(raw, location.href);
-    return u.pathname === "/_next/image" ? (u.searchParams.get("url") ?? "") : u.pathname;
+    // Drafts sign unpublished media (`?pv=`); the console matches on the bare path.
+    return u.pathname === "/_next/image" ? (u.searchParams.get("url") ?? "").split("?")[0]! : u.pathname;
   } catch {
     return raw;
   }

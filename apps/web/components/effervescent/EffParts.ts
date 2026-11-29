@@ -11,7 +11,7 @@ import * as THREE from "three";
 export type CapVariant = "spiral" | "plain";
 
 /** The print and marks from content (E2): loaded images, or null for the drawn design. */
-export type Art = { word: string; logo: HTMLImageElement | null; sleeve: HTMLImageElement | null; tablet: HTMLImageElement | null; crown: HTMLImageElement | null };
+export type Art = { word: string; logo: HTMLImageElement | null; sleeve: HTMLImageElement | null; tablet: HTMLImageElement | null; crown: HTMLImageElement | null; tabletColor?: string; speckleColor?: string };
 export const DRAWN_ART: Art = { word: "ARAPOUSH", logo: null, sleeve: null, tablet: null, crown: null };
 
 /** One piece to build (E3), top to bottom. `model`: a 3D studio model already placed in cm. */
@@ -299,10 +299,12 @@ export function tabletMaterial(art: Art = DRAWN_ART) {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const x = c.getContext("2d")!;
-  x.fillStyle = "#f6f3ec";
+  x.fillStyle = art.tabletColor ?? "#f6f3ec";
   x.fillRect(0, 0, 256, 256);
+  const speckle = new THREE.Color(art.speckleColor ?? "#e8893a");
+  const fleck = `rgba(${Math.round(speckle.r * 255)},${Math.round(speckle.g * 255)},${Math.round(speckle.b * 255)},0.45)`;
   for (let i = 0; i < 900; i++) {
-    x.fillStyle = Math.random() < 0.18 ? "rgba(232,137,58,0.45)" : "rgba(160,150,135,0.18)";
+    x.fillStyle = Math.random() < 0.18 ? fleck : "rgba(160,150,135,0.18)";
     x.fillRect(Math.random() * 256, Math.random() * 256, 1.6, 1.6);
   }
   const t = new THREE.CanvasTexture(c);

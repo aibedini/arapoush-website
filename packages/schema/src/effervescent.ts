@@ -25,6 +25,28 @@ export type EffPart = { id: string; kind: EffPartKind; enabled?: boolean; name?:
 /** Empty fields keep the drawn defaults (wordmark, blue sleeve, the logo on the sleeve). */
 export type EffArt = { word?: string; sleeve?: EffImg; tablet?: EffImg; crown?: EffImg; logo?: EffImg };
 
+/**
+ * The hero stage (E4): the glass beside the tube and the tablets. `glassSize` is percent of the
+ * drawn glass, `tabletThickness` percent of the tube's diameter; colours are hex.
+ */
+export type EffStage = { glass?: boolean; glassSize?: number; tabletThickness?: number; tabletColor?: string; speckleColor?: string };
+export const EFF_DEFAULT_STAGE: Required<EffStage> = { glass: true, glassSize: 100, tabletThickness: 20, tabletColor: "#f6f3ec", speckleColor: "#e8893a" };
+
+/** Stage values checked and clamped, defaults where missing or invalid. */
+export function effStage(raw: unknown): Required<EffStage> {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : d);
+  const D = EFF_DEFAULT_STAGE;
+  return {
+    glass: r.glass !== false,
+    glassSize: num(r.glassSize, 50, 160, D.glassSize),
+    tabletThickness: num(r.tabletThickness, 8, 45, D.tabletThickness),
+    tabletColor: hex(r.tabletColor, D.tabletColor),
+    speckleColor: hex(r.speckleColor, D.speckleColor),
+  };
+}
+
 /** The pieces as the site drew them before E3 (same positions, same colours). */
 export const EFF_DEFAULT_PARTS: EffPart[] = [
   { id: "cap", kind: "cap", enabled: true, name: { fa: "درپوش", en: "Cap", tr: "Kapak" }, gap: 31 },
@@ -65,10 +87,10 @@ export type EffScenePart = { id: string; kind: EffPartKind; gap: number; color?:
  * and the pieces per cap variant, top to bottom. The page passes it to the scene; the OPEX
  * renderer hands a draft's to `window.__effScene.setContent`.
  */
-export type EffSceneContent = { word: string; logo?: string; sleeve?: string; tablet?: string; crown?: string; parts: Record<EffVariant, EffScenePart[]> };
+export type EffSceneContent = { word: string; logo?: string; sleeve?: string; tablet?: string; crown?: string; parts: Record<EffVariant, EffScenePart[]>; stage?: Required<EffStage> };
 
 /** Resolves `/data` art and parts into scene content; `part` looks up a studio model by id. */
-export function effSceneContent(data: { art?: EffArt; assembly?: { parts?: unknown } } | undefined, part: (id: string) => EffMount | undefined, siteLogo?: string): EffSceneContent {
+export function effSceneContent(data: { art?: EffArt; assembly?: { parts?: unknown }; stage?: unknown } | undefined, part: (id: string) => EffMount | undefined, siteLogo?: string): EffSceneContent {
   const art = data?.art ?? {};
   const parts = Object.fromEntries(
     EFF_VARIANTS.map((v) => [
@@ -84,7 +106,7 @@ export function effSceneContent(data: { art?: EffArt; assembly?: { parts?: unkno
   ) as Record<EffVariant, EffScenePart[]>;
   const src = (i: EffImg | undefined) => (typeof i?.src === "string" && i.src ? i.src : undefined);
   const logo = src(art.logo) ?? siteLogo;
-  const out: EffSceneContent = { word: (typeof art.word === "string" && art.word.trim()) || "ARAPOUSH", parts };
+  const out: EffSceneContent = { word: (typeof art.word === "string" && art.word.trim()) || "ARAPOUSH", parts, stage: effStage(data?.stage) };
   if (logo) out.logo = logo;
   for (const k of ["sleeve", "tablet", "crown"] as const) {
     const v = src(art[k]);
@@ -96,7 +118,7 @@ export function effSceneContent(data: { art?: EffArt; assembly?: { parts?: unkno
 const text = (label: string, max = 120) => ({ kind: "text" as const, localized: false, max, label });
 
 /** Console fields for `/data/art` and `/data/assembly` (the seed leaves art empty). */
-export function effFields(): { art: GroupField; assembly: GroupField } {
+export function effFields(): { art: GroupField; assembly: GroupField; stage: GroupField } {
   const parts: ListField = {
     kind: "list",
     key: "id",
@@ -129,5 +151,16 @@ export function effFields(): { art: GroupField; assembly: GroupField } {
       },
     },
     assembly: { kind: "group", label: "Exploded view", fields: { parts } },
+    stage: {
+      kind: "group",
+      label: "Hero: glass and tablets",
+      fields: {
+        glass: { kind: "boolean", label: "Show the glass of water" },
+        glassSize: { kind: "number", min: 50, max: 160, label: "Glass size (% of the drawn glass)" },
+        tabletThickness: { kind: "number", min: 8, max: 45, label: "Tablet thickness (% of the tube diameter)" },
+        tabletColor: text("Tablet colour (hex)", 7),
+        speckleColor: text("Tablet speckle colour (hex)", 7),
+      },
+    },
   };
 }

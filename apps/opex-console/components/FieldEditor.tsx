@@ -192,7 +192,7 @@ function ImageInput({ value, onChange, disabled, name, asPath }: { value: unknow
         </div>
       )}
       <Dialog open={open} onClose={() => setOpen(false)} title={`انتخاب تصویر: ${name}`} wide>
-        <MediaLibrary onPick={pick} accept="image/*,.svg" />
+        <MediaLibrary onPick={pick} accept="image/*,.svg" kinds={["image/"]} />
       </Dialog>
     </div>
   );

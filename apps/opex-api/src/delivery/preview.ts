@@ -15,6 +15,7 @@ import { typeOrThrow } from "../content/service.ts";
 import { getAt, setAt } from "@arapoush/schema";
 import { applyItems } from "../cr/merge.ts";
 import { loadSettings, publicSettings } from "../settings/service.ts";
+import { mediaFiles, signMedia } from "../media/preview.ts";
 
 /** Website page that shows each content type (first locale; the editor can switch language there). */
 export function pageFor(type: string, locale = "fa") {
@@ -131,6 +132,11 @@ export async function previewModule(app: FastifyInstance, deps: Deps) {
     for (const f of forms) (entries as Record<string, unknown>)[`form.${f.slug}`] = { revision: `form.${f.slug}@draft`, number: f.version, data: publicDefinition(f.slug, f.version, f.draft) };
     const { settings, updated } = await loadSettings(db.q, tenant);
     (entries as Record<string, unknown>)["settings.site"] = { revision: `settings@${Object.values(updated).map((u) => u.at).sort().pop() ?? "default"}`, number: 0, data: publicSettings(settings) };
-    return { preview: true, cr: payload.cr ?? null, partner, entries };
+    // Unpublished uploads in drafts get signed URLs, so the preview shows them before publishing.
+    const used = [...mediaFiles(JSON.stringify(entries))];
+    const unpublished = partner || !used.length ? [] : await db.q<{ id: string }>(`SELECT id FROM assets WHERE tenant_id = $1 AND id = ANY($2::text[]) AND status = 'clean' AND NOT public`, [tenant, used.map((f) => f.split(".")[0]!)]);
+    const ids = new Set(unpublished.map((a) => a.id));
+    const signed = signMedia(config, entries, new Set(used.filter((f) => ids.has(f.split(".")[0]!))));
+    return { preview: true, cr: payload.cr ?? null, partner, entries: signed };
   });
 }
