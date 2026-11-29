@@ -7921,7 +7921,24 @@
                 }
               }
             },
-            "description": "Verifies `OPEX-Signature` (HMAC-SHA256 with OPEX_WEBHOOK_SECRET over `t.body`, 5-minute window) and refuses a repeated event id, then revalidates the `opex` cache tag and every page under the root layout (pages built without OPEX carry no tag).\n\nSource: apps/web/app/api/opex/revalidate/route.ts"
+            "description": "Verifies `OPEX-Signature` (HMAC-SHA256 with OPEX_WEBHOOK_SECRET over `t.body`, 5-minute window) and refuses a repeated event id, then revalidates the `opex` cache tag and every page under the root layout (pages built without OPEX carry no tag). After the response it announces the changed pages over IndexNow (one page entry: its three language URLs; site-wide changes and journal posts: the whole sitemap; not comments or settings), only on a real https origin with indexing on and `INDEXNOW` not `off`.\n\nSource: apps/web/app/api/opex/revalidate/route.ts"
+          }
+        },
+        {
+          "name": "IndexNow key file (Bing, Yandex and the other IndexNow engines check it)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{siteUrl}}/indexnow.txt",
+              "host": [
+                "{{siteUrl}}"
+              ],
+              "path": [
+                "indexnow.txt"
+              ]
+            },
+            "description": "The key is INDEXNOW_KEY, or the first 32 hex characters of SHA-256(`indexnow:` + OPEX_WEBHOOK_SECRET), so it reveals nothing about the secret.\n\nSource: apps/web/app/indexnow.txt/route.ts"
           }
         },
         {

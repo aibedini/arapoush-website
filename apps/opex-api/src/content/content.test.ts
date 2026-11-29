@@ -270,3 +270,37 @@ test("backfill: fields added after the import reach existing entries without pub
     await t.close();
   }
 });
+
+test("backfill: rewritten seed copy replaces the old seed text, never an operator's own text", async () => {
+  const { backfillContent, REFRESH } = await import("./seed.ts");
+  const { getEntry, getRevision, publish, saveDraft } = await import("./service.ts");
+  const { SYSTEM_REQUEST } = await import("../audit/audit.ts");
+  const { setAt } = await import("@arapoush/schema");
+  const t = await testApp({}, { seed: true });
+  try {
+    const actor = { kind: "system" as const, id: "system:test", display: "test" };
+    const r = REFRESH.find((x) => x.type === "page.printing" && x.path === "/meta/title@fa")!;
+    const other = "/meta/title@en";
+    const live = async () => t.db.tx(async (q) => (await getRevision(q, (await getEntry(q, t.config.TENANT, r.type)).published_revision_id!)).data);
+    const set = async (patch: [string, string][]) =>
+      t.db.tx(async (q) => {
+        const e = await getEntry(q, t.config.TENANT, r.type);
+        let data = (await getRevision(q, e.draft_revision_id!)).data;
+        for (const [p, v] of patch) data = setAt(data, p, v);
+        await saveDraft(q, t.config.TENANT, { typeKey: r.type, data, baseRevisionId: e.draft_revision_id, actor, request: SYSTEM_REQUEST });
+        await publish(q, t.config.TENANT, { typeKey: r.type, actor, request: SYSTEM_REQUEST, trigger: "seed" });
+      });
+    const fresh = getAt(await live(), r.path);
+    assert.notEqual(fresh, r.was);
+
+    // The old seed title (Persian) and an operator's own English title.
+    await set([[r.path, r.was], [other, "Our own title"]]);
+    assert.deepEqual(await backfillContent({ config: t.config, db: t.db }), [r.type]);
+    const after = await live();
+    assert.equal(getAt(after, r.path), fresh, "old seed text is replaced and published");
+    assert.equal(getAt(after, other), "Our own title", "operator text stays");
+    assert.deepEqual(await backfillContent({ config: t.config, db: t.db }), [], "runs once");
+  } finally {
+    await t.close();
+  }
+});

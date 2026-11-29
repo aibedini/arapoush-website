@@ -12,6 +12,7 @@ import { getEffervescentProduct, getTubeProduct, type EffProduct } from "@/lib/p
 import { diametersFor, loc, type TubeProduct } from "@/lib/configurator/model";
 import { defaultLocale, getDictionary, localeMeta, locales, type Dictionary, type Locale } from "@/lib/i18n";
 import { blogPath, getBlogPage, type BlogIndex } from "@/lib/blog";
+import { isNoindex, type SeoPage } from "@/lib/pageSeo";
 
 export const pageUrl = (locale: Locale, path = "") => `${siteUrl}/${locale}${path}`;
 
@@ -26,7 +27,7 @@ export const languageAlternates = (path = "") => ({
 export const ogBase = (locale: Locale, brand: string) => ({ siteName: brand, locale: localeMeta[locale].og, alternateLocale: locales.filter((l) => l !== locale).map((l) => localeMeta[l].og) });
 
 /** Name, url and logo on every page's Organization node (nodes are not merged across pages). */
-export const orgBase = (t: Dictionary) => ({ "@type": "Organization", "@id": `${siteUrl}/#organization`, name: "Arapoush Gostar", url: siteUrl, logo: `${siteUrl}${t.media.site.logo.src}` });
+export const orgBase = (t: Dictionary) => ({ "@type": "Organization", "@id": `${siteUrl}/#organization`, name: "Arapoush Gostar", alternateName: ["آراپوش گستر", "ARAPOUSH"], url: siteUrl, logo: `${siteUrl}${t.media.site.logo.src}`, sameAs: [t.site.social.instagram, t.site.social.linkedin].filter(Boolean) });
 
 export function homeJsonLd(t: Dictionary, locale: Locale) {
   const { contact, social } = t.site;
@@ -54,7 +55,7 @@ export function homeJsonLd(t: Dictionary, locale: Locale) {
           email: contact.email,
           availableLanguage: ["fa", "en", "tr"],
         },
-        sameAs: [social.instagram, social.linkedin],
+        sameAs: [social.instagram, social.linkedin].filter(Boolean),
       },
       {
         "@type": "WebSite",
@@ -103,6 +104,9 @@ function blogLines(blog: BlogIndex | undefined, l: Locale, full: boolean) {
   return posts.map((p) => [`- [${p.title}](${pageUrl(l, blogPath(p.slug))}): ${p.excerpt}`, ...(full ? p.keyTakeaways.map((k) => `  - ${k}`) : [])].join("\n"));
 }
 
+/** One line per language for a page, or none when an operator hid the page from search engines. */
+const shown = (page: SeoPage, line: (l: Locale) => string) => (isNoindex(page) ? [] : locales.map(line));
+
 export function llmsText(full: boolean, blog?: BlogIndex) {
   const en = getDictionary("en");
   const { contact, social } = en.site;
@@ -115,13 +119,13 @@ export function llmsText(full: boolean, blog?: BlogIndex) {
     "",
     "## Pages",
     ...locales.map((l) => `- [${getDictionary(l).meta.title}](${pageUrl(l)}): ${localeMeta[l].label} home page`),
-    ...locales.map((l) => `- [${getDictionary(l).productTube.meta.title}](${pageUrl(l, productPaths.tube)}): ${getDictionary(l).productTube.meta.description}`),
-    ...locales.map((l) => `- [${getDictionary(l).productEff.meta.title}](${pageUrl(l, productPaths.effervescent)}): ${getDictionary(l).productEff.meta.description}`),
-    ...locales.map((l) => `- [${pt(getPrinting().meta.title, l)}](${pageUrl(l, printingPath)}): ${pt(getPrinting().meta.description, l)}`),
-    ...locales.map((l) => `- [${pt(getApplications().meta.title, l)}](${pageUrl(l, applicationsPath)}): ${pt(getApplications().meta.description, l)}`),
-    ...locales.map((l) => `- [${pt(getAbout().meta.title, l)}](${pageUrl(l, aboutPath)}): ${pt(getAbout().meta.description, l)}`),
-    ...locales.map((l) => `- [${pt(getContactPage().meta.title, l)}](${pageUrl(l, contactPath)}): ${pt(getContactPage().meta.description, l)}`),
-    ...(blog?.posts.length ? locales.map((l) => `- [${pt(getBlogPage().meta.title, l)}](${pageUrl(l, blogPath())}): ${pt(getBlogPage().meta.description, l)}`) : []),
+    ...shown("tube", (l) => `- [${getDictionary(l).productTube.meta.title}](${pageUrl(l, productPaths.tube)}): ${getDictionary(l).productTube.meta.description}`),
+    ...shown("effervescent", (l) => `- [${getDictionary(l).productEff.meta.title}](${pageUrl(l, productPaths.effervescent)}): ${getDictionary(l).productEff.meta.description}`),
+    ...shown("printing", (l) => `- [${pt(getPrinting().meta.title, l)}](${pageUrl(l, printingPath)}): ${pt(getPrinting().meta.description, l)}`),
+    ...shown("applications", (l) => `- [${pt(getApplications().meta.title, l)}](${pageUrl(l, applicationsPath)}): ${pt(getApplications().meta.description, l)}`),
+    ...shown("about", (l) => `- [${pt(getAbout().meta.title, l)}](${pageUrl(l, aboutPath)}): ${pt(getAbout().meta.description, l)}`),
+    ...shown("contact", (l) => `- [${pt(getContactPage().meta.title, l)}](${pageUrl(l, contactPath)}): ${pt(getContactPage().meta.description, l)}`),
+    ...(blog?.posts.length ? shown("blog", (l) => `- [${pt(getBlogPage().meta.title, l)}](${pageUrl(l, blogPath())}): ${pt(getBlogPage().meta.description, l)}`) : []),
     ...pageForms()
       .filter((f) => f.page.indexable)
       .flatMap((f) => locales.map((l) => `- [${pickL(f.page.title, l) || pickL(f.title, l)}](${pageUrl(l, formPath(f.slug))}): ${pickL(f.page.description, l) || pickL(f.intro, l) || "Request form"}`)),
@@ -215,6 +219,8 @@ export function productTubeJsonLd(t: Dictionary, product: TubeProduct, locale: L
   return {
     "@context": "https://schema.org",
     "@graph": [
+      // The maker on every page, so answer engines tie the page to the brand (nodes don't merge across pages).
+      orgBase(t),
       {
         // Sizes as one line per shape and diameter (lengths and volumes): the full size chart without
         // a variant per row, which would double the page weight (it travels in the HTML and the RSC payload).
@@ -276,6 +282,8 @@ export function productEffJsonLd(t: Dictionary, product: EffProduct, locale: Loc
   return {
     "@context": "https://schema.org",
     "@graph": [
+      // The maker on every page, so answer engines tie the page to the brand (nodes don't merge across pages).
+      orgBase(t),
       {
         "@type": "ProductGroup",
         "@id": id,
@@ -317,6 +325,8 @@ export function printingJsonLd(t: Dictionary, p: Printing, locale: Locale, path:
   return {
     "@context": "https://schema.org",
     "@graph": [
+      // The maker on every page, so answer engines tie the page to the brand (nodes don't merge across pages).
+      orgBase(t),
       {
         "@type": "WebPage",
         "@id": `${url}#page`,
@@ -364,6 +374,8 @@ export function applicationsJsonLd(t: Dictionary, a: Applications, locale: Local
   return {
     "@context": "https://schema.org",
     "@graph": [
+      // The maker on every page, so answer engines tie the page to the brand (nodes don't merge across pages).
+      orgBase(t),
       {
         "@type": "WebPage",
         "@id": `${url}#page`,

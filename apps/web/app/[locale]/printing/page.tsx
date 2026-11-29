@@ -12,7 +12,8 @@ import SampleCarousel from "@/components/printing/SampleCarousel";
 import { Comparison, Downloads, PrintCta } from "@/components/printing/PrintSections";
 import styles from "@/components/printing/Printing.module.css";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
-import { languageAlternates, pageUrl, printingJsonLd, jsonLdHtml, ogBase } from "@/lib/seo";
+import { printingJsonLd, jsonLdHtml } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageSeo";
 import { printingPath } from "@/lib/site";
 import { getPrinting, t } from "@/lib/printing";
 import { ensureContent } from "@/lib/content";
@@ -31,18 +32,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const p = getPrinting();
-  const title = t(p.meta.title, locale);
-  const description = t(p.meta.description, locale);
-  const url = pageUrl(locale, PATH);
   const gold = getDictionary(locale).media.printing.tubeGold;
-  const og = { url: gold.src, width: gold.width, height: gold.height, alt: t(p.hero.tubesAlt, locale) };
-  return {
-    title,
-    description,
-    alternates: { canonical: url, languages: languageAlternates(PATH) },
-    openGraph: { type: "website", url, title, description, ...ogBase(locale, getDictionary(locale).common.brand), images: [og] },
-    twitter: { card: "summary_large_image", title, description, images: [og.url] },
-  };
+  const image = { url: gold.src, width: gold.width, height: gold.height, alt: t(p.hero.tubesAlt, locale) };
+  return pageMetadata({ page: "printing", locale, path: PATH, title: t(p.meta.title, locale), description: t(p.meta.description, locale), image });
 }
 
 /** Printing technologies: the five methods, a selection guide, samples, resources and a comparison. */

@@ -3,6 +3,7 @@ import { getDictionary, localeMeta, locales, type Locale } from "@/lib/i18n";
 import { ogBase, pageUrl } from "@/lib/seo";
 import { authorPath, blogPath, blogSettings, getBlogIndex, tx, type BlogPage, type BlogPost } from "@/lib/blog";
 import { abs, postAlternates } from "@/lib/blogSeo";
+import { pageSeo, type SeoPage } from "@/lib/pageSeo";
 
 /** hreflang for blog pages that exist in every language (index, pages); x-default Persian. */
 export const listAlternates = (path: string, only?: Locale[]) => {
@@ -11,15 +12,19 @@ export const listAlternates = (path: string, only?: Locale[]) => {
 };
 
 /** Metadata for list-like blog pages. An empty list is noindex (a page with nothing on it is thin content). */
-export function listMetadata(o: { locale: Locale; path: string; title: string; description: string; empty: boolean; languages?: Record<string, string>; image?: string }): Metadata {
+export function listMetadata(o: { locale: Locale; path: string; title: string; description: string; empty: boolean; languages?: Record<string, string>; image?: string; seo?: SeoPage }): Metadata {
   const url = pageUrl(o.locale, o.path);
   const brand = getDictionary(o.locale).common.brand;
+  // The journal's own share image and noindex switch (OPEX → page.blog → meta).
+  const seo = o.seo ? pageSeo(o.seo, o.locale) : null;
+  if (seo?.image) o = { ...o, image: seo.image.src };
+  if (seo?.noindex) o = { ...o, empty: true };
   return {
     title: o.title,
     description: o.description,
     alternates: { canonical: url, languages: o.languages ?? listAlternates(o.path), ...(blogSettings().sections.rss ? { types: { "application/rss+xml": pageUrl(o.locale, "/blog/feed.xml") } } : {}) },
     openGraph: { type: "website", url, title: o.title, description: o.description, ...ogBase(o.locale, brand), ...(o.image ? { images: [{ url: o.image }] } : {}) },
-    twitter: { card: "summary_large_image", title: o.title, description: o.description },
+    twitter: { card: "summary_large_image", title: o.title, description: o.description, ...(o.image ? { images: [o.image] } : {}) },
     ...(o.empty ? { robots: { index: false, follow: true } } : {}),
   };
 }

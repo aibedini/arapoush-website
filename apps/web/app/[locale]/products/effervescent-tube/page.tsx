@@ -17,7 +17,8 @@ import { EFF_SECTIONS, isBlockKind, type BlockKind } from "@arapoush/schema";
 import { getEffLayout } from "@/lib/effLayout";
 import { effScene } from "@/lib/effScene";
 import { getDictionary, isLocale, localeMeta, locales } from "@/lib/i18n";
-import { languageAlternates, pageUrl, productEffJsonLd, jsonLdHtml, ogBase } from "@/lib/seo";
+import { productEffJsonLd, jsonLdHtml } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageSeo";
 import { productPaths } from "@/lib/site";
 import { getEffervescentProduct } from "@/lib/products";
 import { ensureContent, opexEnabled } from "@/lib/content";
@@ -35,21 +36,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLocale(locale)) return {};
   const m = getDictionary(locale).productEff.meta;
   const og = getEffervescentProduct().images.uses;
-  const url = pageUrl(locale, PATH);
-  return {
-    title: m.title,
-    description: m.description,
-    alternates: { canonical: url, languages: languageAlternates(PATH) },
-    openGraph: {
-      type: "website",
-      url,
-      title: m.title,
-      description: m.description,
-      ...ogBase(locale, getDictionary(locale).common.brand),
-      images: [{ url: og.src, width: og.width, height: og.height, alt: m.title }],
-    },
-    twitter: { card: "summary_large_image", title: m.title, description: m.description, images: [og.src] },
-  };
+  const image = { url: og.src, width: og.width, height: og.height, alt: m.title };
+  return pageMetadata({ page: "effervescent", locale, path: PATH, title: m.title, description: m.description, image });
 }
 
 export default async function EffervescentTubePage({ params }: { params: Params }) {

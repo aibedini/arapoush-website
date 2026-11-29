@@ -2,14 +2,14 @@
  "$comment": "About page (OPEX page.about). Persian copy is quoted from arapoush.com (about, factory and honours pages); certificate facts (issuer, scope, dates) are read from the certificate images themselves. Each section's `style` picks a component variant. Years are per locale: Solar Hijri in Persian, Gregorian in English and Turkish.",
  "meta": {
   "title": {
-   "fa": "درباره آراپوش گستر | تاریخچه، کارخانه، گواهینامه‌ها و افتخارات",
-   "en": "About Arapoush Gostar | History, Factory, Certificates and Honours",
-   "tr": "Arapoush Gostar Hakkında | Tarihçe, Fabrika, Sertifikalar ve Ödüller"
+   "fa": "درباره آراپوش گستر | تاریخچه، کارخانه و گواهینامه‌ها",
+   "en": "About Arapoush Gostar | History, Factory and Certificates",
+   "tr": "Arapoush Gostar Hakkında | Tarihçe, Fabrika, Sertifikalar"
   },
   "description": {
-   "fa": "آراپوش گستر از سال 1383 تولیدکننده تیوب‌های پلاستیکی چندلایه بدون درز و ظروف قرص جوشان است: کارخانه در شهرک صنعتی کاسپین قزوین، توان تولید روزانه ۲۵۰.۰۰۰ محصول چاپی، گواهینامه‌های GMP، ایزو 9001:2015 و تایید صلاحیت آزمایشگاه.",
-   "en": "Since 2004 Arapoush Gostar has made seamless multi-layer plastic tubes and effervescent tablet containers: a factory in Caspian Industrial Town, Qazvin, 250,000 printed products a day, GMP, ISO 9001:2015 and laboratory accreditation.",
-   "tr": "Arapoush Gostar 2004'ten beri dikişsiz çok katmanlı plastik tüpler ve efervesan tablet kapları üretiyor: Kazvin Hazar Sanayi Bölgesi'nde fabrika, günde 250.000 baskılı ürün, GMP, ISO 9001:2015 ve laboratuvar akreditasyonu."
+   "fa": "آراپوش گستر از سال ۱۳۸۳ تیوب پلاستیکی چندلایه بدون درز و ظرف قرص جوشان می‌سازد: کارخانه در قزوین، روزانه ۲۵۰.۰۰۰ محصول چاپی، GMP و ایزو 9001.",
+   "en": "Since 2004 Arapoush Gostar has made seamless multi-layer tubes and effervescent tablet tubes in Qazvin: 250,000 printed products a day, GMP and ISO 9001.",
+   "tr": "Arapoush Gostar 2004'ten beri Kazvin'de dikişsiz çok katmanlı tüpler ve efervesan tablet tüpleri üretiyor: günde 250.000 baskılı ürün, GMP ve ISO 9001."
   }
  },
  "hero": {

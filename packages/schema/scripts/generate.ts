@@ -373,7 +373,42 @@ function partsLibrary(g: GroupField): GroupField {
   return g;
 }
 
+/**
+ * Search and sharing fields of a page (its `meta` group): the title and description get their
+ * limits as help, plus a share image and a noindex switch. `home` is the site-wide default: its share
+ * image is images.og and indexing is a site setting, so it gets the help only.
+ */
+function seoMeta(g: GroupField, at: string[], home = false): GroupField {
+  const meta = at.reduce<GroupField>((x, k) => x.fields[k] as GroupField, g);
+  const title = meta.fields.title as Field;
+  const description = meta.fields.description as Field;
+  meta.label = "Search and sharing (SEO)";
+  meta.fields.title = { ...title, label: "Search title", help: "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود؛ مهم‌ترین واژه‌ها اول بیایند." };
+  meta.fields.description = { ...description, label: "Search description", help: "متن زیر عنوان در نتایج جست‌وجو و پیش‌نمایش اشتراک. بهتر است ۷۰ تا ۱۶۰ نویسه باشد و یک واقعیت مشخص (عدد، اندازه، ظرفیت) داشته باشد." };
+  if (home) return g;
+  meta.fields.image = { kind: "image", label: "Share image (Open Graph)", help: "تصویر پیش‌نمایش در شبکه‌های اجتماعی، پیام‌رسان‌ها و گوگل دیسکاور؛ بهتر است ۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر اصلی صفحه. متن جایگزین آن برای نابینایان و موتورهای جست‌وجو خوانده می‌شود." };
+  meta.fields.noindex = { kind: "boolean", operatorOnly: true, label: "Hide from search engines (noindex)", help: "روشن: این صفحه در گوگل و دستیارهای هوش مصنوعی نمایش داده نمی‌شود و از نقشهٔ سایت و llms.txt بیرون می‌رود. فقط برای صفحه‌های آزمایشی." };
+  return g;
+}
+
+/** Where each page keeps its `meta` group. */
+const SEO_META: Record<string, string[]> = {
+  "product.tube.page": ["productTube", "meta"],
+  "product.effervescent.page": ["productEff", "meta"],
+  "page.printing": ["meta"],
+  "page.about": ["meta"],
+  "page.applications": ["meta"],
+  "page.contact": ["meta"],
+  "page.blog": ["meta"],
+};
+
 function extend(key: string, g: GroupField): GroupField {
+  if (SEO_META[key]) seoMeta(g, SEO_META[key]!);
+  if (key === "global.site") {
+    seoMeta(g, ["meta"], true);
+    const images = g.fields.images as GroupField;
+    images.fields.og = { ...(images.fields.og as Field), label: "Share image (Open Graph)", help: "تصویر پیش‌نمایش صفحهٔ اصلی و صفحه‌هایی که تصویر اشتراک خودشان را ندارند؛ ۱۲۰۰ × ۶۳۰ پیکسل." };
+  }
   if (key === "product.tube.catalogue") return tubeCatalogue(g);
   if (key === "product.parts") return partsLibrary(g);
   if (key === "page.applications") return applicationsPage(g);

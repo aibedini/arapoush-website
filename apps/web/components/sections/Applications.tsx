@@ -6,6 +6,7 @@ import { byId } from "@/lib/content/pick";
 import { CircleArrow } from "@/components/ui/icons";
 import Glow from "@/components/ui/Glow";
 import styles from "./Applications.module.css";
+import { altOf } from "@/lib/content/pick";
 
 /** Design slots; each photo comes from content (t.media.applications) by id. */
 /** `to`: the industry's panel on the applications page. */
@@ -52,7 +53,7 @@ export default function Applications({ t, locale }: SectionProps) {
                 <a href={`${localeHref(locale, links.applications)}#${v.to}`} className={styles.card} aria-label={`${item.title} — ${item.text}`}>
                   <div className={styles.media} style={{ "--ih": v.h } as React.CSSProperties} data-reveal-media>
                     <div className={styles.mediaInner}>
-                      <Image src={byId(t.media.applications.items, v.id)?.image.src ?? ""} alt="" fill sizes="(max-width: 767px) 46vw, (max-width: 1099px) 46vw, 19vw" />
+                      <Image src={byId(t.media.applications.items, v.id)?.image.src ?? ""} alt={altOf(byId(t.media.applications.items, v.id)?.image, item.title)} fill sizes="(max-width: 767px) 46vw, (max-width: 1099px) 46vw, 19vw" />
                     </div>
                   </div>
                   <span className={styles.fade} aria-hidden="true" />

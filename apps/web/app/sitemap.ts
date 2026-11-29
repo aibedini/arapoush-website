@@ -12,6 +12,7 @@ import { pageForms } from "@/lib/content/forms";
 import { formPath } from "@/lib/forms";
 import { authorPath, blogPath, blogSettings, categoryPath, getBlogIndex, pagePath, perPage } from "@/lib/blog";
 import { postAlternates } from "@/lib/blogSeo";
+import { isNoindex, type SeoPage } from "@/lib/pageSeo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await ensureContent();
@@ -23,18 +24,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const apps = getApplications();
   const about = getAbout();
   const src = (list: ({ src: string } | undefined | null)[]) => [...new Set(list.filter((x): x is { src: string } => !!x?.src).map((x) => x.src))];
-  const pages = [
+  const pages: { path: string; seo?: SeoPage; types: string[]; images: string[] }[] = [
     { path: "", types: ["page.home", "global."], images: src([media.slider.slides[0]?.product?.image ?? media.hero.slides[0]?.product, ...media.products.cards.map((c) => c.image)]) },
-    { path: productPaths.tube, types: ["product.tube", "global."], images: src([media.products.cards[0]?.image, media.site.ctaTube, tube.images?.hero ? { src: tube.images.hero.ltr } : null, ...tube.samples.map((x) => ({ src: x.image }))]) },
-    { path: applicationsPath, types: ["page.applications", "global."], images: src([...apps.industries.items.map((x) => x.image), ...apps.projects.items.map((p) => p.image)]) },
-    { path: printingPath, types: ["page.printing", "global."], images: src([media.printing.tubeGold, media.printing.tubeColour, media.printing.layers, ...printing.tech.items.map((m) => m.macro)]) },
-    { path: contactPath, types: ["page.contact", "global."], images: src([media.contact.hero, ...media.contact.places.map((p) => p.image)]) },
-    { path: aboutPath, types: ["page.about", "global."], images: src([media.about.poster, ...about.gallery.items.map((g) => g.image), ...about.honours.items.map((h) => h.image)]) },
-    { path: productPaths.effervescent, types: ["product.effervescent", "global."], images: src([eff.images.uses, ...eff.caps.variants.flatMap((v) => [v.photo, v.image]), eff.images.usesPhoto]) },
+    { path: productPaths.tube, seo: "tube", types: ["product.tube", "global."], images: src([media.products.cards[0]?.image, media.site.ctaTube, tube.images?.hero ? { src: tube.images.hero.ltr } : null, ...tube.samples.map((x) => ({ src: x.image }))]) },
+    { path: applicationsPath, seo: "applications", types: ["page.applications", "global."], images: src([...apps.industries.items.map((x) => x.image), ...apps.projects.items.map((p) => p.image)]) },
+    { path: printingPath, seo: "printing", types: ["page.printing", "global."], images: src([media.printing.tubeGold, media.printing.tubeColour, media.printing.layers, ...printing.tech.items.map((m) => m.macro)]) },
+    { path: contactPath, seo: "contact", types: ["page.contact", "global."], images: src([media.contact.hero, ...media.contact.places.map((p) => p.image)]) },
+    { path: aboutPath, seo: "about", types: ["page.about", "global."], images: src([media.about.poster, ...about.gallery.items.map((g) => g.image), ...about.honours.items.map((h) => h.image)]) },
+    { path: productPaths.effervescent, seo: "effervescent", types: ["product.effervescent", "global."], images: src([eff.images.uses, ...eff.caps.variants.flatMap((v) => [v.photo, v.image]), eff.images.usesPhoto]) },
     // Form pages the operators marked as indexable (P11).
     ...pageForms().filter((f) => f.page.indexable).map((f) => ({ path: formPath(f.slug), types: [`form.${f.slug}`], images: [] as string[] })),
   ];
-  const site = pages.flatMap((p) =>
+  // Pages an operator hid from search engines (OPEX → meta → noindex) are not announced.
+  const site = pages.filter((p) => !p.seo || !isNoindex(p.seo)).flatMap((p) =>
     locales.map((l) => ({
       url: pageUrl(l, p.path),
       // Real publish dates from OPEX (a lastmod that is always "now" teaches search engines to ignore
@@ -61,6 +63,7 @@ async function blogSitemap(): Promise<MetadataRoute.Sitemap> {
     images: p.cover ? [abs(p.cover.src)] : [],
   }));
   for (const l of locales) {
+    if (isNoindex("blog")) break;
     const mine = live.filter((p) => p.locale === l);
     if (!mine.length) continue;
     const pages = Math.ceil(mine.length / perPage());

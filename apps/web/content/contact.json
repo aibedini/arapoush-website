@@ -2,14 +2,14 @@
   "$comment": "Contact page (/contact). Facts come from arapoush.com: contact, sales department, laboratory, quality control, recruitment, FAQ, suggestions and complaints. `style` fields pick a component variant. Working hours are empty until the client confirms them (empty lists are hidden). Map buttons use `geo` (lat/lng) when set; until then Google Maps searches the address and Neshan/Balad wait for coordinates or a pasted link.",
   "meta": {
     "title": {
-      "fa": "تماس با آراپوش گستر | دپارتمان فروش، آزمایشگاه، کنترل کیفیت و استخدام",
-      "en": "Contact Arapoush Gostar | Sales, Laboratory, Quality Control and Careers",
-      "tr": "Arapoush Gostar İletişim | Satış, Laboratuvar, Kalite Kontrol ve Kariyer"
+      "fa": "تماس با آراپوش گستر | فروش، آزمایشگاه و استخدام",
+      "en": "Contact Arapoush Gostar | Sales, Laboratory and Careers",
+      "tr": "Arapoush Gostar İletişim | Satış, Laboratuvar ve Kariyer"
     },
     "description": {
-      "fa": "شماره‌ها، داخلی‌ها و موبایل کارشناسان فروش آراپوش، نشانی دفتر مرکزی تهران و کارخانهٔ قزوین روی گوگل‌مپ، نشان و بلد، فرم درخواست، ارسال رزومه، پرسش‌های متداول و ثبت پیشنهاد یا شکایت.",
-      "en": "Arapoush sales lines, extensions and specialists' mobiles, the Tehran head office and Qazvin factory on Google Maps, Neshan and Balad, a request form, careers, FAQs, and suggestions or complaints.",
-      "tr": "Arapoush satış hatları, dahili numaralar ve uzmanların cep telefonları, Tahran merkez ofisi ve Kazvin fabrikası Google Haritalar, Neshan ve Balad'da, talep formu, kariyer, SSS ve öneri ya da şikâyet."
+      "fa": "شماره‌ها و داخلی‌های فروش آراپوش، نشانی دفتر تهران و کارخانهٔ قزوین روی نقشه، فرم درخواست، ارسال رزومه، پرسش‌های متداول و ثبت پیشنهاد یا شکایت.",
+      "en": "Arapoush sales lines and extensions, the Tehran head office and Qazvin factory on the map, a request form, careers, FAQs, and suggestions or complaints.",
+      "tr": "Arapoush satış hatları ve dahili numaraları, haritada Tahran merkez ofisi ve Kazvin fabrikası, talep formu, kariyer, SSS ve öneri ya da şikâyet."
     }
   },
   "hero": {

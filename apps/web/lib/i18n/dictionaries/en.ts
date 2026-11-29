@@ -272,9 +272,9 @@ const en = {
   },
   productEff: {
     meta: {
-      title: "Effervescent Tablet Tubes with Silica-Gel Caps | Arapoush Gostar",
+      title: "Effervescent Tablet Tubes with Silica-Gel Caps | Arapoush",
       description:
-        "Effervescent tablet tubes in five standard sizes (Ø22×78, Ø27×86, Ø27×138, Ø27×175, Ø36×96 mm) with silica-gel caps, with or without spiral. 100,000 tubes a day.",
+        "Effervescent tablet tubes in five standard sizes (Ø22×78 to Ø36×96 mm) with silica-gel caps, with or without spiral. 100,000 tubes a day.",
     },
     breadcrumb: "Products",
     eyebrow: "Effervescent tablet tube",

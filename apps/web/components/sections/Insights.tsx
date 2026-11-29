@@ -11,6 +11,7 @@ import MaybeLink from "@/components/ui/MaybeLink";
 import Glow from "@/components/ui/Glow";
 import { ArrowRightCircle, ChevronLeftBold, ChevronRightBold } from "@/components/ui/icons";
 import styles from "./Insights.module.css";
+import { altOf } from "@/lib/content/pick";
 
 /** Non-text article data; copy lives in t.insights.articles (same order), photos in t.media.insights. */
 const visuals = [
@@ -34,6 +35,7 @@ export default function Insights({ t, locale, posts }: SectionProps) {
         tagBg: visuals[i % visuals.length]!.tagBg,
         pos: "50% 50%",
         image: p.cover?.src ?? "",
+        alt: altOf(p.cover, p.title),
         category: p.category?.name ?? "",
         tag: p.author?.name ?? "",
         title: p.title,
@@ -42,7 +44,7 @@ export default function Insights({ t, locale, posts }: SectionProps) {
       }))
     : visuals.flatMap((v, i) => {
         const a = ins.articles[i];
-        return a ? [{ ...v, image: byId(t.media.insights.articles, v.id)?.image.src ?? "", category: a.category, tag: a.tag, title: a.title, text: a.text, href: links.articles }] : [];
+        return a ? [{ ...v, image: byId(t.media.insights.articles, v.id)?.image.src ?? "", alt: altOf(byId(t.media.insights.articles, v.id)?.image, a.title), category: a.category, tag: a.tag, title: a.title, text: a.text, href: links.articles }] : [];
       });
 
   // RTL scrollLeft runs 0 → negative, so measure distance from the start edge.
@@ -156,7 +158,7 @@ export default function Insights({ t, locale, posts }: SectionProps) {
                   <article className={styles.card}>
                     <div className={`zoom-mask ${styles.media}`} data-reveal-media>
                       <div className={styles.mediaInner}>
-                        {a.image && <Image src={a.image} alt="" fill sizes="(max-width: 767px) 46vw, (max-width: 1099px) 46vw, 25vw" style={{ objectPosition: v.pos }} draggable={false} />}
+                        {a.image && <Image src={a.image} alt={a.alt} fill sizes="(max-width: 767px) 46vw, (max-width: 1099px) 46vw, 25vw" style={{ objectPosition: v.pos }} draggable={false} />}
                       </div>
                       {a.category && <span className={styles.category}>{a.category}</span>}
                     </div>

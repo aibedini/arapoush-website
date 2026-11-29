@@ -3552,12 +3552,12 @@
    "meta": {
     "title": {
      "fa": "تیوب قرص جوشان با درب سیلیکاژل‌دار | آراپوش گستر",
-     "en": "Effervescent Tablet Tubes with Silica-Gel Caps | Arapoush Gostar",
-     "tr": "Silika Jel Kapaklı Efervesan Tablet Tüpleri | Arapoush Gostar"
+     "en": "Effervescent Tablet Tubes with Silica-Gel Caps | Arapoush",
+     "tr": "Silika Jel Kapaklı Efervesan Tablet Tüpleri | Arapoush"
     },
     "description": {
-     "fa": "تیوب قرص جوشان در پنج اندازه استاندارد (قطر ۲۲ × ۷۸، ۲۷ × ۸۶، ۲۷ × ۱۳۸، ۲۷ × ۱۷۵ و ۳۶ × ۹۶ میلی‌متر) با درب سیلیکاژل‌دار، با و بدون اسپیرال. ظرفیت تولید ۱۰۰٬۰۰۰ عدد در روز.",
-     "en": "Effervescent tablet tubes in five standard sizes (Ø22×78, Ø27×86, Ø27×138, Ø27×175, Ø36×96 mm) with silica-gel caps, with or without spiral. 100,000 tubes a day.",
+     "fa": "تیوب قرص جوشان در پنج اندازه استاندارد (۲۲×۷۸ تا ۳۶×۹۶ میلی‌متر) با درب سیلیکاژل‌دار، با و بدون اسپیرال؛ ظرفیت تولید ۱۰۰٬۰۰۰ عدد در روز.",
+     "en": "Effervescent tablet tubes in five standard sizes (Ø22×78 to Ø36×96 mm) with silica-gel caps, with or without spiral. 100,000 tubes a day.",
      "tr": "Beş standart ölçüde (Ø22×78, Ø27×86, Ø27×138, Ø27×175, Ø36×96 mm) silika jel kapaklı efervesan tablet tüpleri, spiralli veya spiralsiz. Günde 100.000 tüp."
     }
    },
@@ -4478,14 +4478,14 @@
  "page.printing": {
   "meta": {
    "title": {
-    "fa": "فناوری‌های چاپ روی تیوب | فلکسو، افست خشک، سیلک، هات استمپ و چاپ ترکیبی | آراپوش گستر",
-    "en": "Tube Printing Technologies: Flexo, Dry Offset, Silk Screen, Hot Stamp | Arapoush",
-    "tr": "Tüp Baskı Teknolojileri: Flekso, Kuru Ofset, Serigrafi, Sıcak Baskı | Arapoush"
+    "fa": "چاپ روی تیوب: فلکسو، افست خشک، سیلک و هات استمپ | آراپوش",
+    "en": "Tube Printing: Flexo, Offset, Silk, Hot Stamp | Arapoush",
+    "tr": "Tüp Baskı: Flekso, Ofset, Serigrafi, Sıcak Baskı | Arapoush"
    },
    "description": {
-    "fa": "پنج روش چاپ آراپوش روی تیوب و ظرف قرص جوشان: فلکسو ۸ رنگ، افست خشک ۶ رنگ، سیلک اسکرین تا ۵ رنگ، هات استمپ طلایی و نقره‌ای و چاپ ترکیبی تا ۱۱ رنگ. راهنمای انتخاب، مقایسه و مشاوره.",
-    "en": "Arapoush's five ways to print tubes and effervescent containers: 8-colour flexo, 6-colour dry offset, silk screen up to 5 colours, gold and silver hot stamping, and combination printing up to 11 colours. Selection guide, comparison and advice.",
-    "tr": "Arapoush'un tüp ve efervesan kaplarına beş baskı yöntemi: 8 renk flekso, 6 renk kuru ofset, 5 renge kadar serigrafi, altın ve gümüş sıcak baskı ve 11 renge kadar kombine baskı. Seçim rehberi, karşılaştırma ve danışmanlık."
+    "fa": "پنج روش چاپ آراپوش روی تیوب و ظرف قرص جوشان: فلکسو ۸ رنگ، افست خشک ۶ رنگ، سیلک تا ۵ رنگ، هات استمپ و چاپ ترکیبی تا ۱۱ رنگ.",
+    "en": "Five ways Arapoush prints tubes: 8-colour flexo, 6-colour dry offset, silk screen up to 5 colours, hot stamping and combination printing up to 11 colours.",
+    "tr": "Arapoush tüp baskısının beş yöntemi: 8 renk flekso, 6 renk kuru ofset, 5 renge kadar serigrafi, sıcak baskı ve 11 renge kadar kombine baskı."
    }
   },
   "hero": {
@@ -6222,14 +6222,14 @@
  "page.about": {
   "meta": {
    "title": {
-    "fa": "درباره آراپوش گستر | تاریخچه، کارخانه، گواهینامه‌ها و افتخارات",
-    "en": "About Arapoush Gostar | History, Factory, Certificates and Honours",
-    "tr": "Arapoush Gostar Hakkında | Tarihçe, Fabrika, Sertifikalar ve Ödüller"
+    "fa": "درباره آراپوش گستر | تاریخچه، کارخانه و گواهینامه‌ها",
+    "en": "About Arapoush Gostar | History, Factory and Certificates",
+    "tr": "Arapoush Gostar Hakkında | Tarihçe, Fabrika, Sertifikalar"
    },
    "description": {
-    "fa": "آراپوش گستر از سال 1383 تولیدکننده تیوب‌های پلاستیکی چندلایه بدون درز و ظروف قرص جوشان است: کارخانه در شهرک صنعتی کاسپین قزوین، توان تولید روزانه ۲۵۰.۰۰۰ محصول چاپی، گواهینامه‌های GMP، ایزو 9001:2015 و تایید صلاحیت آزمایشگاه.",
-    "en": "Since 2004 Arapoush Gostar has made seamless multi-layer plastic tubes and effervescent tablet containers: a factory in Caspian Industrial Town, Qazvin, 250,000 printed products a day, GMP, ISO 9001:2015 and laboratory accreditation.",
-    "tr": "Arapoush Gostar 2004'ten beri dikişsiz çok katmanlı plastik tüpler ve efervesan tablet kapları üretiyor: Kazvin Hazar Sanayi Bölgesi'nde fabrika, günde 250.000 baskılı ürün, GMP, ISO 9001:2015 ve laboratuvar akreditasyonu."
+    "fa": "آراپوش گستر از سال ۱۳۸۳ تیوب پلاستیکی چندلایه بدون درز و ظرف قرص جوشان می‌سازد: کارخانه در قزوین، روزانه ۲۵۰.۰۰۰ محصول چاپی، GMP و ایزو 9001.",
+    "en": "Since 2004 Arapoush Gostar has made seamless multi-layer tubes and effervescent tablet tubes in Qazvin: 250,000 printed products a day, GMP and ISO 9001.",
+    "tr": "Arapoush Gostar 2004'ten beri Kazvin'de dikişsiz çok katmanlı tüpler ve efervesan tablet tüpleri üretiyor: günde 250.000 baskılı ürün, GMP ve ISO 9001."
    }
   },
   "hero": {
@@ -7387,14 +7387,14 @@
  "page.applications": {
   "meta": {
    "title": {
-    "fa": "کاربردهای تیوب در صنایع آرایشی، بهداشتی، دارویی، غذایی و صنعتی | آراپوش",
-    "en": "Tube Packaging by Industry: Cosmetic, Hygiene, Pharma, Food, Industrial | Arapoush",
-    "tr": "Sektörlere Göre Tüp Ambalaj: Kozmetik, Hijyen, İlaç, Gıda, Endüstri | Arapoush"
+    "fa": "تیوب برای صنایع آرایشی، بهداشتی، دارویی و غذایی | آراپوش",
+    "en": "Tube Packaging for Cosmetic, Pharma and Food | Arapoush",
+    "tr": "Sektörlere Göre Tüp Ambalaj: Kozmetik, İlaç, Gıda | Arapoush"
    },
    "description": {
     "fa": "راهکار بسته‌بندی تیوب چندلایه آراپوش برای هر صنعت: نیازهای هر محصول، ساختار لایه‌ها، نازل و درب، روش چاپ، نمونه‌کارها و استعلام قیمت متناسب با صنعت شما.",
-    "en": "Arapoush multi-layer tube packaging for every industry: what each product needs, layer structure, nozzles and caps, printing, sample projects and an industry-specific quote request.",
-    "tr": "Her sektör için Arapoush çok katmanlı tüp ambalaj: her ürünün ihtiyaçları, katman yapısı, nozul ve kapaklar, baskı, örnek projeler ve sektöre özel teklif talebi."
+    "en": "Arapoush multi-layer tubes for every industry: product needs, layer structure, nozzles and caps, printing, sample projects and a quote for your sector.",
+    "tr": "Her sektör için Arapoush çok katmanlı tüp: ürün ihtiyaçları, katman yapısı, nozul ve kapaklar, baskı, örnek projeler ve sektöre özel teklif."
    }
   },
   "hero": {
@@ -9523,14 +9523,14 @@
  "page.contact": {
   "meta": {
    "title": {
-    "fa": "تماس با آراپوش گستر | دپارتمان فروش، آزمایشگاه، کنترل کیفیت و استخدام",
-    "en": "Contact Arapoush Gostar | Sales, Laboratory, Quality Control and Careers",
-    "tr": "Arapoush Gostar İletişim | Satış, Laboratuvar, Kalite Kontrol ve Kariyer"
+    "fa": "تماس با آراپوش گستر | فروش، آزمایشگاه و استخدام",
+    "en": "Contact Arapoush Gostar | Sales, Laboratory and Careers",
+    "tr": "Arapoush Gostar İletişim | Satış, Laboratuvar ve Kariyer"
    },
    "description": {
-    "fa": "شماره‌ها، داخلی‌ها و موبایل کارشناسان فروش آراپوش، نشانی دفتر مرکزی تهران و کارخانهٔ قزوین روی گوگل‌مپ، نشان و بلد، فرم درخواست، ارسال رزومه، پرسش‌های متداول و ثبت پیشنهاد یا شکایت.",
-    "en": "Arapoush sales lines, extensions and specialists' mobiles, the Tehran head office and Qazvin factory on Google Maps, Neshan and Balad, a request form, careers, FAQs, and suggestions or complaints.",
-    "tr": "Arapoush satış hatları, dahili numaralar ve uzmanların cep telefonları, Tahran merkez ofisi ve Kazvin fabrikası Google Haritalar, Neshan ve Balad'da, talep formu, kariyer, SSS ve öneri ya da şikâyet."
+    "fa": "شماره‌ها و داخلی‌های فروش آراپوش، نشانی دفتر تهران و کارخانهٔ قزوین روی نقشه، فرم درخواست، ارسال رزومه، پرسش‌های متداول و ثبت پیشنهاد یا شکایت.",
+    "en": "Arapoush sales lines and extensions, the Tehran head office and Qazvin factory on the map, a request form, careers, FAQs, and suggestions or complaints.",
+    "tr": "Arapoush satış hatları ve dahili numaraları, haritada Tahran merkez ofisi ve Kazvin fabrikası, talep formu, kariyer, SSS ve öneri ya da şikâyet."
    }
   },
   "hero": {

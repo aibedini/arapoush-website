@@ -654,7 +654,7 @@
       "post": {
         "operationId": "siteRevalidate",
         "summary": "Webhook receiver: OPEX published something; refresh the pages",
-        "description": "Verifies `OPEX-Signature` (HMAC-SHA256 with OPEX_WEBHOOK_SECRET over `t.body`, 5-minute window) and refuses a repeated event id, then revalidates the `opex` cache tag and every page under the root layout (pages built without OPEX carry no tag).\n\n**Source:** `apps/web/app/api/opex/revalidate/route.ts`",
+        "description": "Verifies `OPEX-Signature` (HMAC-SHA256 with OPEX_WEBHOOK_SECRET over `t.body`, 5-minute window) and refuses a repeated event id, then revalidates the `opex` cache tag and every page under the root layout (pages built without OPEX carry no tag). After the response it announces the changed pages over IndexNow (one page entry: its three language URLs; site-wide changes and journal posts: the whole sitemap; not comments or settings), only on a real https origin with indexing on and `INDEXNOW` not `off`.\n\n**Source:** `apps/web/app/api/opex/revalidate/route.ts`",
         "tags": [
           "Website"
         ],
@@ -713,6 +713,26 @@
           },
           "409": {
             "description": "Event id already processed (or missing)."
+          }
+        },
+        "x-audience": "site"
+      }
+    },
+    "/indexnow.txt": {
+      "get": {
+        "operationId": "siteIndexNowKey",
+        "summary": "IndexNow key file (Bing, Yandex and the other IndexNow engines check it)",
+        "description": "The key is INDEXNOW_KEY, or the first 32 hex characters of SHA-256(`indexnow:` + OPEX_WEBHOOK_SECRET), so it reveals nothing about the secret.\n\n**Source:** `apps/web/app/indexnow.txt/route.ts`",
+        "tags": [
+          "Website"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The key, as plain text."
+          },
+          "404": {
+            "description": "No key: neither INDEXNOW_KEY nor OPEX_WEBHOOK_SECRET is set."
           }
         },
         "x-audience": "site"

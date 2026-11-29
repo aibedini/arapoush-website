@@ -1,5 +1,5 @@
 import seed from "@arapoush/schema/generated/seed.json" with { type: "json" };
-import { CONTENT_TYPES, getAt, setAt } from "@arapoush/schema";
+import { CONTENT_TYPES, getAt, sanitizeText, setAt } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
 import { audit, SYSTEM_REQUEST } from "../audit/audit.ts";
 import { ulid } from "../ids.ts";
@@ -47,23 +47,69 @@ export async function backfillContent(deps: Deps): Promise<string[]> {
   const { db, config } = deps;
   const tenant = config.TENANT;
   const filled: string[] = [];
-  for (const b of BACKFILL) {
-    const source = (seed as Record<string, unknown>)[b.type];
+  const types = [...new Set([...BACKFILL.map((b) => b.type), ...REFRESH.map((r) => r.type)])];
+  for (const type of types) {
+    const source = (seed as Record<string, unknown>)[type];
     if (!source) continue;
+    const paths = BACKFILL.filter((b) => b.type === type).flatMap((b) => b.paths);
+    const refresh = REFRESH.filter((r) => r.type === type);
     await db.tx(async (q) => {
-      const [exists] = await q(`SELECT 1 FROM entries WHERE tenant_id = $1 AND type_key = $2 AND slug = 'main'`, [tenant, b.type]);
+      const [exists] = await q(`SELECT 1 FROM entries WHERE tenant_id = $1 AND type_key = $2 AND slug = 'main'`, [tenant, type]);
       if (!exists) return;
-      const e = await getEntry(q, tenant, b.type, "main", true);
+      const e = await getEntry(q, tenant, type, "main", true);
       if (!e.draft_revision_id) return;
       let data = (await getRevision(q, e.draft_revision_id)).data as unknown;
-      const added = b.paths.filter((p) => getAt(data, p) === undefined && getAt(source, p) !== undefined);
-      if (!added.length) return;
+      const added = paths.filter((p) => getAt(data, p) === undefined && getAt(source, p) !== undefined);
+      // Stored text went through sanitizeText (Persian letters normalized), so compare both forms.
+      const stale = refresh.filter((r) => {
+        const now = getAt(data, r.path);
+        const next = getAt(source, r.path);
+        return typeof next === "string" && now !== next && (now === r.was || now === sanitizeText(r.was, { persian: r.path.endsWith("@fa") }));
+      });
+      if (!added.length && !stale.length) return;
       for (const p of added) data = setAt(data, p, structuredClone(getAt(source, p)));
+      for (const r of stale) data = setAt(data, r.path, getAt(source, r.path));
       const live = e.published_revision_id === e.draft_revision_id;
-      await saveDraft(q, tenant, { typeKey: b.type, data, baseRevisionId: e.draft_revision_id, actor: MIGRATION, request: SYSTEM_REQUEST, note: `New fields: ${added.join(", ")}` });
-      if (live) await publish(q, tenant, { typeKey: b.type, actor: MIGRATION, request: SYSTEM_REQUEST, trigger: "seed" });
-      filled.push(b.type);
+      const note = [added.length ? `New fields: ${added.join(", ")}` : "", stale.length ? `Updated seed copy: ${stale.map((r) => r.path).join(", ")}` : ""].filter(Boolean).join("; ");
+      await saveDraft(q, tenant, { typeKey: type, data, baseRevisionId: e.draft_revision_id, actor: MIGRATION, request: SYSTEM_REQUEST, note });
+      if (live) await publish(q, tenant, { typeKey: type, actor: MIGRATION, request: SYSTEM_REQUEST, trigger: "seed" });
+      filled.push(type);
     });
   }
   return filled;
 }
+
+/**
+ * Seed copy that was rewritten after the import (2026-11-29: search titles ≤ 60 and descriptions ≤ 160
+ * characters). An entry still holding the old seed text gets the new one; text an operator changed is
+ * left alone. Same draft rules as BACKFILL.
+ */
+export const REFRESH: { type: string; path: string; was: string }[] = [
+  { type: "page.printing", path: "/meta/title@fa", was: "فناوری‌های چاپ روی تیوب | فلکسو، افست خشک، سیلک، هات استمپ و چاپ ترکیبی | آراپوش گستر" },
+  { type: "page.printing", path: "/meta/title@en", was: "Tube Printing Technologies: Flexo, Dry Offset, Silk Screen, Hot Stamp | Arapoush" },
+  { type: "page.printing", path: "/meta/title@tr", was: "Tüp Baskı Teknolojileri: Flekso, Kuru Ofset, Serigrafi, Sıcak Baskı | Arapoush" },
+  { type: "page.printing", path: "/meta/description@fa", was: "پنج روش چاپ آراپوش روی تیوب و ظرف قرص جوشان: فلکسو ۸ رنگ، افست خشک ۶ رنگ، سیلک اسکرین تا ۵ رنگ، هات استمپ طلایی و نقره‌ای و چاپ ترکیبی تا ۱۱ رنگ. راهنمای انتخاب، مقایسه و مشاوره." },
+  { type: "page.printing", path: "/meta/description@en", was: "Arapoush's five ways to print tubes and effervescent containers: 8-colour flexo, 6-colour dry offset, silk screen up to 5 colours, gold and silver hot stamping, and combination printing up to 11 colours. Selection guide, comparison and advice." },
+  { type: "page.printing", path: "/meta/description@tr", was: "Arapoush'un tüp ve efervesan kaplarına beş baskı yöntemi: 8 renk flekso, 6 renk kuru ofset, 5 renge kadar serigrafi, altın ve gümüş sıcak baskı ve 11 renge kadar kombine baskı. Seçim rehberi, karşılaştırma ve danışmanlık." },
+  { type: "page.applications", path: "/meta/title@fa", was: "کاربردهای تیوب در صنایع آرایشی، بهداشتی، دارویی، غذایی و صنعتی | آراپوش" },
+  { type: "page.applications", path: "/meta/title@en", was: "Tube Packaging by Industry: Cosmetic, Hygiene, Pharma, Food, Industrial | Arapoush" },
+  { type: "page.applications", path: "/meta/title@tr", was: "Sektörlere Göre Tüp Ambalaj: Kozmetik, Hijyen, İlaç, Gıda, Endüstri | Arapoush" },
+  { type: "page.applications", path: "/meta/description@en", was: "Arapoush multi-layer tube packaging for every industry: what each product needs, layer structure, nozzles and caps, printing, sample projects and an industry-specific quote request." },
+  { type: "page.applications", path: "/meta/description@tr", was: "Her sektör için Arapoush çok katmanlı tüp ambalaj: her ürünün ihtiyaçları, katman yapısı, nozul ve kapaklar, baskı, örnek projeler ve sektöre özel teklif talebi." },
+  { type: "page.about", path: "/meta/title@fa", was: "درباره آراپوش گستر | تاریخچه، کارخانه، گواهینامه‌ها و افتخارات" },
+  { type: "page.about", path: "/meta/title@en", was: "About Arapoush Gostar | History, Factory, Certificates and Honours" },
+  { type: "page.about", path: "/meta/title@tr", was: "Arapoush Gostar Hakkında | Tarihçe, Fabrika, Sertifikalar ve Ödüller" },
+  { type: "page.about", path: "/meta/description@fa", was: "آراپوش گستر از سال 1383 تولیدکننده تیوب‌های پلاستیکی چندلایه بدون درز و ظروف قرص جوشان است: کارخانه در شهرک صنعتی کاسپین قزوین، توان تولید روزانه ۲۵۰.۰۰۰ محصول چاپی، گواهینامه‌های GMP، ایزو 9001:2015 و تایید صلاحیت آزمایشگاه." },
+  { type: "page.about", path: "/meta/description@en", was: "Since 2004 Arapoush Gostar has made seamless multi-layer plastic tubes and effervescent tablet containers: a factory in Caspian Industrial Town, Qazvin, 250,000 printed products a day, GMP, ISO 9001:2015 and laboratory accreditation." },
+  { type: "page.about", path: "/meta/description@tr", was: "Arapoush Gostar 2004'ten beri dikişsiz çok katmanlı plastik tüpler ve efervesan tablet kapları üretiyor: Kazvin Hazar Sanayi Bölgesi'nde fabrika, günde 250.000 baskılı ürün, GMP, ISO 9001:2015 ve laboratuvar akreditasyonu." },
+  { type: "page.contact", path: "/meta/title@fa", was: "تماس با آراپوش گستر | دپارتمان فروش، آزمایشگاه، کنترل کیفیت و استخدام" },
+  { type: "page.contact", path: "/meta/title@en", was: "Contact Arapoush Gostar | Sales, Laboratory, Quality Control and Careers" },
+  { type: "page.contact", path: "/meta/title@tr", was: "Arapoush Gostar İletişim | Satış, Laboratuvar, Kalite Kontrol ve Kariyer" },
+  { type: "page.contact", path: "/meta/description@fa", was: "شماره‌ها، داخلی‌ها و موبایل کارشناسان فروش آراپوش، نشانی دفتر مرکزی تهران و کارخانهٔ قزوین روی گوگل‌مپ، نشان و بلد، فرم درخواست، ارسال رزومه، پرسش‌های متداول و ثبت پیشنهاد یا شکایت." },
+  { type: "page.contact", path: "/meta/description@en", was: "Arapoush sales lines, extensions and specialists' mobiles, the Tehran head office and Qazvin factory on Google Maps, Neshan and Balad, a request form, careers, FAQs, and suggestions or complaints." },
+  { type: "page.contact", path: "/meta/description@tr", was: "Arapoush satış hatları, dahili numaralar ve uzmanların cep telefonları, Tahran merkez ofisi ve Kazvin fabrikası Google Haritalar, Neshan ve Balad'da, talep formu, kariyer, SSS ve öneri ya da şikâyet." },
+  { type: "product.effervescent.page", path: "/productEff/meta/description@fa", was: "تیوب قرص جوشان در پنج اندازه استاندارد (قطر ۲۲ × ۷۸، ۲۷ × ۸۶، ۲۷ × ۱۳۸، ۲۷ × ۱۷۵ و ۳۶ × ۹۶ میلی‌متر) با درب سیلیکاژل‌دار، با و بدون اسپیرال. ظرفیت تولید ۱۰۰٬۰۰۰ عدد در روز." },
+  { type: "product.effervescent.page", path: "/productEff/meta/title@en", was: "Effervescent Tablet Tubes with Silica-Gel Caps | Arapoush Gostar" },
+  { type: "product.effervescent.page", path: "/productEff/meta/description@en", was: "Effervescent tablet tubes in five standard sizes (Ø22×78, Ø27×86, Ø27×138, Ø27×175, Ø36×96 mm) with silica-gel caps, with or without spiral. 100,000 tubes a day." },
+  { type: "product.effervescent.page", path: "/productEff/meta/title@tr", was: "Silika Jel Kapaklı Efervesan Tablet Tüpleri | Arapoush Gostar" },
+];

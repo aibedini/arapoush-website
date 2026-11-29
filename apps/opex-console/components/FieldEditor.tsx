@@ -30,6 +30,8 @@ const FA: Record<string, string> = {
   "Block content": "محتوای بخش", "Eyebrow": "برچسب بالای عنوان", "Title": "عنوان", "Text": "متن", "Image": "تصویر", "Image side": "جای تصویر", "Background": "زمینه",
   "Button": "دکمه", "Button label": "متن دکمه", "Button link": "پیوند دکمه", "Questions": "پرسش‌ها", "Question": "پرسش", "Answer": "پاسخ", "Form address (slug)": "فرم (نشانی)",
   "Space": "اندازهٔ فاصله", "Sections": "بخش‌ها", "Section type": "نوع بخش",
+  "Search and sharing (SEO)": "سئو و اشتراک‌گذاری", "Search title": "عنوان در نتایج جست‌وجو", "Search description": "توضیح در نتایج جست‌وجو",
+  "Share image (Open Graph)": "تصویر اشتراک‌گذاری (Open Graph)", "Hide from search engines (noindex)": "پنهان از موتورهای جست‌وجو (noindex)",
 };
 const ENUM_FA: Record<string, string> = { start: "سمت شروع", end: "سمت پایان", light: "روشن", dark: "تیره", s: "کم", m: "متوسط", l: "زیاد", richText: "متن", imageText: "تصویر و متن", cta: "دعوت به اقدام", faq: "پرسش‌های پرتکرار", form: "فرم", spacer: "فاصله", product3d: "محصول سه‌بعدی", both: "سه‌بعدی و عکس", model: "فقط سه‌بعدی", photo: "فقط عکس", hero: "اسلایدر", products: "محصولات", applications: "کاربردها", insights: "مقاله‌ها", partners: "مشتریان", certifications: "گواهینامه‌ها" };
 export const faLabel = (key: string, schemaLabel?: string) => (schemaLabel && FA[schemaLabel]) || FA[key] || schemaLabel || nice(key);

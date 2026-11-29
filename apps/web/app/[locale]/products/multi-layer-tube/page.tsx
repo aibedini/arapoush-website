@@ -17,7 +17,8 @@ import { getContactPage, pageForm } from "@/lib/contact";
 import { LayerStructure, ProductHero } from "@/components/product/ProductSections";
 import styles from "@/components/product/Product.module.css";
 import { getDictionary, isLocale, localeMeta, locales } from "@/lib/i18n";
-import { languageAlternates, pageUrl, productTubeJsonLd, jsonLdHtml, ogBase } from "@/lib/seo";
+import { productTubeJsonLd, jsonLdHtml } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageSeo";
 import { productPaths } from "@/lib/site";
 import { getTubeProduct } from "@/lib/products";
 import { ensureContent } from "@/lib/content";
@@ -35,22 +36,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLocale(locale)) return {};
   const m = getDictionary(locale).productTube.meta;
   const hero = getTubeProduct().images.hero;
-  const og = hero[localeMeta[locale].dir];
-  const url = pageUrl(locale, PATH);
-  return {
-    title: m.title,
-    description: m.description,
-    alternates: { canonical: url, languages: languageAlternates(PATH) },
-    openGraph: {
-      type: "website",
-      url,
-      title: m.title,
-      description: m.description,
-      ...ogBase(locale, getDictionary(locale).common.brand),
-      images: [{ url: og, width: hero.width, height: hero.height, alt: m.title }],
-    },
-    twitter: { card: "summary_large_image", title: m.title, description: m.description, images: [og] },
-  };
+  const image = { url: hero[localeMeta[locale].dir], width: hero.width, height: hero.height, alt: m.title };
+  return pageMetadata({ page: "tube", locale, path: PATH, title: m.title, description: m.description, image });
 }
 
 export default async function MultiLayerTubePage({ params }: { params: Params }) {
