@@ -230,7 +230,7 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
           place(el);
         }
       } else if (m.type === "text") {
-        for (const el of document.querySelectorAll<HTMLElement>(`[data-opex-owner="${m.entry}"][data-opex-path="${CSS.escape(m.path)}"]`)) if (!el.isContentEditable) el.textContent = m.value;
+        for (const el of document.querySelectorAll<HTMLElement>(`[data-opex-owner="${CSS.escape(m.entry)}"][data-opex-path="${CSS.escape(m.path)}"]`)) if (!el.isContentEditable) el.textContent = m.value;
       }
     };
     const onScroll = () => place(hovered);

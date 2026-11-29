@@ -27,8 +27,14 @@ function text(f: Extract<Field, { kind: "text" }>, v: unknown, path: string, iss
   }
 }
 
+/** Site paths content may point at: plain characters only, no `..` (S6: nothing that can leave the folder or break out of an attribute or a stylesheet). */
+const sitePath = (v: unknown, dirs: string): v is string => typeof v === "string" && v.length <= 300 && new RegExp(`^/(${dirs})/[\\w\\-./]+$`).test(v) && !v.includes("..");
+const dimension = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 20_000;
+
 function image(v: unknown, path: string, issues: Issue[]) {
   if (!isImage(v)) return err(issues, path, "TYPE", "Expected an image { src, width, height }"), v;
+  if (!sitePath(v.src, "images|media")) err(issues, `${path}/src`, "IMAGE_PATH", "Expected an /images/ or /media/ path");
+  for (const k of ["width", "height"] as const) if (v[k] !== undefined && !dimension(v[k])) err(issues, `${path}/${k}`, "TYPE", "Expected a size in pixels");
   const allowed = new Set(["src", "width", "height", "alt"]);
   for (const k of Object.keys(v)) if (!allowed.has(k)) err(issues, `${path}/${k}`, "UNKNOWN_FIELD", "Unknown field");
   const out: Record<string, unknown> = { src: v.src };
@@ -79,7 +85,7 @@ function walk(field: Field, v: unknown, path: string, issues: Issue[]): unknown 
     }
     case "image":
       if (field.path) {
-        if (typeof v !== "string" || !/^\/(images|media)\/[\w\-./]+$/.test(v) || v.includes("..")) err(issues, path, "IMAGE_PATH", "Expected an /images/ or /media/ path");
+        if (!sitePath(v, "images|media")) err(issues, path, "IMAGE_PATH", "Expected an /images/ or /media/ path");
         return v;
       }
       if (field.perLocale) {
@@ -94,8 +100,9 @@ function walk(field: Field, v: unknown, path: string, issues: Issue[]): unknown 
       }
       return image(v, path, issues);
     case "file":
-      if (typeof v === "string") return /^\/(files|media)\//.test(v) ? v : (err(issues, path, "FILE", "Expected a /files/ or /media/ path"), v);
+      if (typeof v === "string") return sitePath(v, "files|media") ? v : (err(issues, path, "FILE", "Expected a /files/ or /media/ path"), v);
       if (typeof v !== "object" || typeof (v as { src?: unknown }).src !== "string") return err(issues, path, "TYPE", "Expected a file"), v;
+      if (!sitePath((v as { src: string }).src, "files|media")) err(issues, `${path}/src`, "FILE", "Expected a /files/ or /media/ path");
       return v;
     case "list": {
       if (!Array.isArray(v)) return err(issues, path, "TYPE", "Expected a list"), v;

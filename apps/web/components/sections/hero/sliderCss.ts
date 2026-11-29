@@ -33,6 +33,8 @@ const ANCHOR: Record<Anchor, [number, number]> = {
   "bottom-end": [-100, -100],
 };
 const ALIGN: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end" };
+/** Text alignment from content: one of the three keywords or nothing (never free text in a stylesheet). */
+const align = (v: unknown) => (typeof v === "string" && Object.hasOwn(ALIGN, v) ? v : undefined);
 
 const WASH = {
   light: "linear-gradient(180deg, rgba(246, 240, 233, 0) 0%, rgba(246, 240, 233, 0.72) 45%, rgba(246, 240, 233, 0.86) 100%)",
@@ -95,8 +97,8 @@ export function sliderCss(slides: Slide[], fonts: FontSettings | undefined, hero
           "--hero-ink": safeColour(c.color),
           "--hero-muted": safeColour(c.mutedColor),
           "--hero-lead": safeColour(c.leadColor),
-          "text-align": c.align,
-          "align-items": c.align ? ALIGN[c.align] : undefined,
+          "text-align": align(c.align),
+          "align-items": align(c.align) ? ALIGN[align(c.align)!] : undefined,
           translate: shift(c.dx, c.dy),
         }),
       );
@@ -149,8 +151,8 @@ export function sliderCss(slides: Slide[], fonts: FontSettings | undefined, hero
             "font-size": n(l.fontSize, 6, 400) ? `${n(l.fontSize, 6, 400)}px` : undefined,
             "font-weight": n(l.fontWeight, 100, 900),
             "line-height": n(l.lineHeight, 0.6, 3),
-            "text-align": l.align,
-            "justify-content": l.align ? ALIGN[l.align] : undefined,
+            "text-align": align(l.align),
+            "justify-content": align(l.align) ? ALIGN[align(l.align)!] : undefined,
             "border-radius": n(l.radius, 0, 999) !== undefined ? `${n(l.radius, 0, 999)}px` : undefined,
             padding: pad !== undefined ? (layer.kind === "button" ? `${Math.round(pad * 0.6)}px ${pad * 1.6}px` : `${pad}px`) : undefined,
             "font-family": font(l.font),
