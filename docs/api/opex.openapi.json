@@ -38082,6 +38082,30 @@
                                 "speckleColor"
                               ],
                               "additionalProperties": false
+                            },
+                            "capModel": {
+                              "description": "The real cap model (E5): replaces the drawn cap and cage for its variants.",
+                              "type": "object",
+                              "properties": {
+                                "src": {
+                                  "type": "string"
+                                },
+                                "diameter": {
+                                  "type": "number"
+                                },
+                                "variants": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "src",
+                                "diameter",
+                                "variants"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [

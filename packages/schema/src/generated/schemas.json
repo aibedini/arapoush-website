@@ -5142,6 +5142,28 @@
          "label": "Tablet speckle colour (hex)"
         }
        }
+      },
+      "capModel": {
+       "kind": "group",
+       "fields": {
+        "src": {
+         "kind": "url",
+         "internal": true
+        },
+        "diameter": {
+         "kind": "number",
+         "integer": true
+        },
+        "variants": {
+         "kind": "list",
+         "of": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false
+         }
+        }
+       },
+       "locked": true
       }
      }
     },

@@ -23,6 +23,8 @@ export type Assembly = {
   parts: { id: string; obj: THREE.Object3D; closed: number; open: number }[];
   /** Highest point of the stack, closed and exploded. */
   top: { closed: number; open: number };
+  /** Widest reach from the axis (studio models and the real cap can be wider than the tube). */
+  radius: number;
 };
 
 /** The pieces as drawn before E3 (also what the scene builds without content). */
@@ -125,6 +127,7 @@ export function capAssembly(d: number, h: number, variant: CapVariant, pieces: P
   const ringH = d * 0.035;
   const ringCount = pieces.filter((p) => p.kind === "ring").length;
   let ringIndex = 0;
+  let radius = r * 1.1;
 
   const build = (p: PieceSpec): { obj: THREE.Object3D; closed: number; lo: number; hi: number } => {
     const white = plastic(p.color ?? 0xf2f3f1);
@@ -251,6 +254,7 @@ export function capAssembly(d: number, h: number, variant: CapVariant, pieces: P
     // A studio model: its anchor (a closure's inner ceiling) sits on the neck top when closed.
     const obj = p.model ?? new THREE.Group();
     const box = new THREE.Box3().setFromObject(obj);
+    if (!box.isEmpty()) radius = Math.max(radius, -box.min.x, box.max.x, -box.min.z, box.max.z);
     return { obj, closed: h, lo: box.isEmpty() ? 0 : box.min.y, hi: box.isEmpty() ? 0 : box.max.y };
   };
 
@@ -270,7 +274,7 @@ export function capAssembly(d: number, h: number, variant: CapVariant, pieces: P
     root.add(p.obj);
   }
   const top = { closed: Math.max(h, ...built.map((b) => b.closed + b.hi)), open: Math.max(h, ...built.map((b, i) => open[i]! + b.hi)) };
-  return { root, parts, top };
+  return { root, parts, top, radius };
 }
 
 /** Effervescent tablet: bevelled disc with a faint speckle, sized to slide in the tube. */

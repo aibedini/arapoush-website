@@ -29,6 +29,7 @@ test("render trigger: geometry changes only", () => {
   assert.equal(t("/data/assembly/parts[id=ring-x]"), true);
   assert.equal(t("/data/artwork"), false);
   assert.equal(t("/data/stage/glassSize"), true, "the hero glass and tablets (E4)");
+  assert.equal(t("/data/capModel/src"), true, "the real cap (E5)");
 });
 
 test("render input: the print, marks and exploded parts go to the renderer, studio models resolved", () => {

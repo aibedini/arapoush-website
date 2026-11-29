@@ -296,5 +296,12 @@
     "tabletThickness": 20,
     "tabletColor": "#f6f3ec",
     "speckleColor": "#e8893a"
+  },
+  "capModel": {
+    "src": "/models/eff/cap27.glb",
+    "diameter": 27,
+    "variants": [
+      "spiral"
+    ]
   }
 }

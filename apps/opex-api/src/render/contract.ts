@@ -25,6 +25,7 @@ const Scene = z
     crown: z.string().optional(),
     parts: z.object({ spiral: z.array(ScenePart), plain: z.array(ScenePart) }).describe("Exploded pieces per cap variant, top to bottom."),
     stage: z.object({ glass: z.boolean(), glassSize: z.number(), tabletThickness: z.number(), tabletColor: z.string(), speckleColor: z.string() }).optional().describe("The hero's glass and tablets (E4)."),
+    capModel: z.object({ src: z.string(), diameter: z.number(), variants: z.array(z.string()) }).optional().describe("The real cap model (E5): replaces the drawn cap and cage for its variants."),
   })
   .describe("Print, marks and exploded parts from the draft (site paths); the renderer passes it to window.__effScene.setContent. Absent on jobs queued before E2.");
 const Input = z.object({ sizes: z.array(z.object({ id: z.string(), d: z.number(), h: z.number() })), caps: z.array(z.string()), defaultSize: z.string(), renderPxPerMm: z.number(), scene: Scene.optional() });

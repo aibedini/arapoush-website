@@ -87,10 +87,26 @@ export type EffScenePart = { id: string; kind: EffPartKind; gap: number; color?:
  * and the pieces per cap variant, top to bottom. The page passes it to the scene; the OPEX
  * renderer hands a draft's to `window.__effScene.setContent`.
  */
-export type EffSceneContent = { word: string; logo?: string; sleeve?: string; tablet?: string; crown?: string; parts: Record<EffVariant, EffScenePart[]>; stage?: Required<EffStage> };
+export type EffSceneContent = { word: string; logo?: string; sleeve?: string; tablet?: string; crown?: string; parts: Record<EffVariant, EffScenePart[]>; stage?: Required<EffStage>; capModel?: EffCapModel };
+
+/**
+ * The real cap (E5), made from Arapoush's own CAD file (cap27.STEP, one moulded piece: the cap with
+ * its spiral cage). It replaces the drawn cap and cage for its variants, scaled from the diameter it
+ * was drawn for. Locked: the file is converted by our team.
+ */
+export type EffCapModel = { src: string; diameter: number; variants: EffVariant[] };
+
+/** The cap model checked: a site path, a sane diameter and known variants. */
+export function effCapModel(raw: unknown): EffCapModel | undefined {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  if (typeof r.src !== "string" || !/^\/(models|media)\/[\w\-./]+\.glb$/.test(r.src) || r.src.includes("..")) return undefined;
+  const diameter = typeof r.diameter === "number" && r.diameter >= 10 && r.diameter <= 80 ? r.diameter : 27;
+  const variants = Array.isArray(r.variants) ? (r.variants as string[]).filter((v): v is EffVariant => (EFF_VARIANTS as readonly string[]).includes(v)) : [];
+  return { src: r.src, diameter, variants: variants.length ? variants : [...EFF_VARIANTS] };
+}
 
 /** Resolves `/data` art and parts into scene content; `part` looks up a studio model by id. */
-export function effSceneContent(data: { art?: EffArt; assembly?: { parts?: unknown }; stage?: unknown } | undefined, part: (id: string) => EffMount | undefined, siteLogo?: string): EffSceneContent {
+export function effSceneContent(data: { art?: EffArt; assembly?: { parts?: unknown }; stage?: unknown; capModel?: unknown } | undefined, part: (id: string) => EffMount | undefined, siteLogo?: string): EffSceneContent {
   const art = data?.art ?? {};
   const parts = Object.fromEntries(
     EFF_VARIANTS.map((v) => [
@@ -108,6 +124,8 @@ export function effSceneContent(data: { art?: EffArt; assembly?: { parts?: unkno
   const logo = src(art.logo) ?? siteLogo;
   const out: EffSceneContent = { word: (typeof art.word === "string" && art.word.trim()) || "ARAPOUSH", parts, stage: effStage(data?.stage) };
   if (logo) out.logo = logo;
+  const capModel = effCapModel(data?.capModel);
+  if (capModel) out.capModel = capModel;
   for (const k of ["sleeve", "tablet", "crown"] as const) {
     const v = src(art[k]);
     if (v) out[k] = v;
