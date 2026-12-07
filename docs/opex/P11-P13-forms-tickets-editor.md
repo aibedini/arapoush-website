@@ -144,11 +144,13 @@ P13 content-editor UX. One commit per phase.
 - **Edit mode:** draft mode plus `?edit=1`, inside the console iframe.
   - Sections render with `data-opex-section` / `data-opex-entry` wrappers (`display: contents`).
   - A lazily loaded overlay script maps text nodes and images to content paths, using the draft
-    values within each section's entry.
+    values and the editable fields of the page's entries (see `docs/architecture/data-flow.md` §2).
   - It talks to the console over `postMessage`, with the origin checked against
     `OPEX_CONSOLE_ORIGIN`.
   - Production visitors never load it.
 - **Console visual editor** (`/visual`):
+  - **Pages:** home, multi-layer tube, effervescent tube, printing, about, applications, journal
+    (`page.blog`) and contact (`page.contact`).
   - **Top bar:** page, locale, width (390/768/1440), undo/redo, save draft, preview, publish or
     send for review.
   - **Left panel:** the section tree (drag, move up/down, hide, duplicate, delete) and an

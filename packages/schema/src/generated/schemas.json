@@ -2541,6 +2541,11 @@
        "of": {
         "kind": "group",
         "fields": {
+         "code": {
+          "kind": "text",
+          "localized": true,
+          "multiline": false
+         },
          "name": {
           "kind": "text",
           "localized": true,
@@ -6325,6 +6330,11 @@
         "vertical"
        ],
        "label": "Timeline style"
+      },
+      "ghost": {
+       "kind": "text",
+       "localized": true,
+       "multiline": false
       },
       "eyebrow": {
        "kind": "text",

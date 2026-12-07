@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
-import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, fieldAt, getAt, isBlockKind, isLockedPath, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type Field, type GroupField, type LayoutSection } from "@arapoush/schema";
+import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, fieldAt, getAt, isBlockKind, isLockedPath, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type Field, type GroupField, type LayoutSection } from "@arapoush/schema";
 import { AiTranslateButton, type TranslateTarget } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
 import { canWrite, useMe } from "@/lib/hooks";
@@ -18,10 +18,12 @@ type PageDef = { key: string; label: string; type: string; entries: string[]; la
 const PAGES: PageDef[] = [
   { key: "home", label: "صفحهٔ اصلی", type: "page.home.layout", entries: ["page.home.layout", ...Object.values(SECTION_ENTRY), "global.site"], layout: "home" },
   { key: "tube", label: "تیوب چندلایه", type: "product.tube.page", entries: ["product.tube.page", "product.tube.catalogue", "global.site"], layout: "tube" },
-  { key: "eff", label: "تیوب قرص جوشان", type: "product.effervescent.page", entries: ["product.effervescent.page", "global.site"], layout: "eff" },
+  { key: "eff", label: "تیوب قرص جوشان", type: "product.effervescent.page", entries: ["product.effervescent.page", "page.home.certifications", "global.site"], layout: "eff" },
   { key: "printing", label: "چاپ", type: "page.printing", entries: ["page.printing", "global.site"] },
   { key: "about", label: "درباره آراپوش", type: "page.about", entries: ["page.about", "global.site"] },
   { key: "applications", label: "کاربردها", type: "page.applications", entries: ["page.applications", "product.tube.catalogue", "page.printing", "global.site"] },
+  { key: "blog", label: "مجله", type: "page.blog", entries: ["page.blog", "global.site"] },
+  { key: "contact", label: "تماس", type: "page.contact", entries: ["page.contact", "global.site"] },
 ];
 const STYLE_LABEL: Record<string, string> = { media: "تصویر تمام‌عرض", compact: "کوتاه", viewerStart: "نمایشگر اول", viewerEnd: "گزینه‌ها اول", grid: "شبکه", rail: "ردیف لغزان", split: "کنار هم", stacked: "زیر هم" };
 const BLOCKS: Record<BlockKind, { label: string; text: string; icon: typeof Rows }> = {
@@ -38,6 +40,8 @@ const WIDTHS = [
   { w: 768, icon: DeviceTablet, label: "تبلت" },
   { w: 1440, icon: DesktopTower, label: "دسکتاپ" },
 ] as const;
+/** Persian and Arabic digits as Latin ones. */
+const toLatin = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 const sameDoc = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -107,7 +111,20 @@ export default function Visual() {
   }, [width]);
 
   const send = useCallback((m: Record<string, unknown>) => siteOrigin && frame.current?.contentWindow?.postMessage({ source: "opex-console", ...m }, siteOrigin), [siteOrigin]);
-  const sendContent = useCallback(() => docs && send({ type: "content", locale, entries: Object.fromEntries(Object.entries(docs).map(([k, d]) => [k, d.data])) }), [docs, locale, send]);
+  // The page marks what it can edit from these: each entry's data, and its editable text, number and
+  // image fields (locked ones only for super admins).
+  const unlocked = me?.role === "super_admin";
+  const sendContent = useCallback(
+    () =>
+      docs &&
+      send({
+        type: "content",
+        locale,
+        entries: Object.fromEntries(Object.entries(docs).map(([k, d]) => [k, d.data])),
+        fields: Object.fromEntries(Object.entries(docs).map(([k, d]) => [k, editableLeaves(d.schema, d.data, locale, { unlocked })])),
+      }),
+    [docs, locale, send, unlocked],
+  );
   const reloadFrame = () => setNonce((n) => n + 1);
 
   // Saving: text edits as field operations (PATCH), structure as whole drafts (PUT).
@@ -198,8 +215,16 @@ export default function Visual() {
       if (m.type === "ready") sendContent();
       else if (m.type === "select" && m.entry) setSelected({ section: m.section ?? null, entry: m.entry });
       else if (m.type === "edit" && m.entry && m.path !== undefined && docs?.[m.entry] && edit) {
+        const d = docs[m.entry]!;
+        if (isLockedPath(d.schema, m.path) && !unlocked) return setNotice("این متن قفل است و فقط مدیر ارشد می‌تواند آن را عوض کند.");
+        // A number is typed as text on the page (often in Persian digits): saved as a number.
+        let value: unknown = m.value;
+        if (fieldAt(d.schema, m.path)?.kind === "number") {
+          value = Number(toLatin(String(m.value ?? "")).replace(/[,٬\s]/g, ""));
+          if (!Number.isFinite(value)) return setNotice("اینجا فقط عدد پذیرفته می‌شود.");
+        }
         try {
-          change(m.entry, setAt(docs[m.entry]!.data, m.path, m.value), "text", m.path, m.value);
+          change(m.entry, setAt(d.data, m.path, value), "text", m.path, value);
         } catch {
           /* path outside the draft shape: ignore */
         }

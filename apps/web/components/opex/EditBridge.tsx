@@ -6,61 +6,70 @@ import { useEffect } from "react";
  * Visual editor bridge (P12). Loaded only in OPEX edit mode (draft mode + opex_edit cookie), inside
  * the console's frame; visitors never download it.
  *
- * The console sends the draft content of every entry on the page. Each `[data-opex-entry]` scope is
- * matched against its entry: elements whose whole text equals a content string, and images whose
- * source equals a content image, are marked editable. Text is edited in place (plain text only);
+ * The console sends the draft content of every entry on the page and, from each entry's schema, the
+ * fields that are editable as text, number or image. Every element whose whole text equals one of
+ * them, and every image whose source does, is marked editable: first against the entry of its
+ * `[data-opex-entry]` scope, then the site entry (header and footer), then the page's other entries.
+ * Text and numbers are edited in place (plain text only);
  * images and sections are picked here and edited in the console. Messages are origin-checked both
  * ways.
  */
 type Entries = Record<string, unknown>;
+/** What the console says is editable in each entry (`editableLeaves` in @arapoush/schema). */
+type Leaves = { texts: [string, string][]; numbers: [string, number][]; images: [string, string][] };
 type Msg =
-  | { source: "opex-console"; type: "content"; locale: string; entries: Entries }
+  | { source: "opex-console"; type: "content"; locale: string; entries: Entries; fields?: Record<string, Leaves> }
   | { source: "opex-console"; type: "select"; section: string | null }
   | { source: "opex-console"; type: "text"; entry: string; path: string; value: string };
 
-const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+const FA = "۰۱۲۳۴۵۶۷۸۹";
+const AR = "٠١٢٣٤٥٦٧٨٩";
+/** Persian and Arabic digits read as Latin ones, so "۲۷" on the page matches 27 in the content. */
+const latin = (s: string) => s.replace(/[۰-۹٠-٩]/g, (d) => String(FA.includes(d) ? FA.indexOf(d) : AR.indexOf(d)));
+const norm = (s: string) => latin(s.replace(/[‎‏]/g, "")).replace(/\s+/g, " ").trim();
+const asNumber = (s: string) => {
+  const t = norm(s).replace(/[,٬]/g, "");
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+};
 const LOCS = ["fa", "en", "tr"];
 const isLoc = (v: unknown): v is Record<string, string> => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0 && Object.keys(v).every((k) => LOCS.includes(k));
 
-/** Every editable string and image in an entry, with its field path. */
-function leaves(data: unknown, locale: string, prefix = "") {
-  const texts = new Map<string, string[]>();
-  const images = new Map<string, string>();
-  const add = (t: string, p: string) => {
-    const k = norm(t);
-    if (k.length < 2) return;
-    texts.set(k, [...(texts.get(k) ?? []), p]);
-  };
+/** Older consoles send only the data: localized strings and images, found by shape. */
+function legacyLeaves(data: unknown, locale: string): Leaves {
+  const out: Leaves = { texts: [], numbers: [], images: [] };
   const walk = (v: unknown, p: string) => {
     if (isLoc(v)) {
-      if (typeof v[locale] === "string") add(v[locale]!, `${p}@${locale}`);
+      if (typeof v[locale] === "string") out.texts.push([`${p}@${locale}`, v[locale]!]);
       return;
     }
     if (typeof v === "string") {
-      if (/^\/(images|media)\//.test(v)) images.set(v, p);
+      if (/^\/(images|media)\//.test(v)) out.images.push([p, v]);
       return;
     }
     if (Array.isArray(v)) return v.forEach((x, i) => walk(x, `${p}[${i}]`));
     if (v && typeof v === "object") {
       const o = v as Record<string, unknown>;
-      if (typeof o.src === "string" && /^\/(images|media)\//.test(o.src)) images.set(o.src, p);
+      if (typeof o.src === "string" && /^\/(images|media)\//.test(o.src)) out.images.push([p, o.src]);
       for (const [k, x] of Object.entries(o)) if (k !== "src") walk(x, `${p}/${k}`);
     }
   };
-  walk(data, prefix);
-  return { texts, images };
+  walk(data, "");
+  return out;
 }
 
-/** The value at a simple path like /sections[3]/props (blocks keep their data inside the layout). */
-function subtree(data: unknown, base: string): unknown {
-  let node = data;
-  for (const part of base.split("/").filter(Boolean)) {
-    const m = /^([^[\]]*)((?:\[\d+\])*)$/.exec(part);
-    if (!m) return undefined;
-    if (m[1]) node = (node as Record<string, unknown> | undefined)?.[m[1]];
-    for (const i of m[2]!.match(/\d+/g) ?? []) node = (node as unknown[] | undefined)?.[Number(i)];
+/** Lookup tables of one entry: text and number to field paths, image source to field path. */
+type Index = { texts: Map<string, string[]>; numbers: Map<number, string[]>; images: Map<string, string> };
+function indexOf(l: Leaves): Index {
+  const texts = new Map<string, string[]>();
+  const numbers = new Map<number, string[]>();
+  const images = new Map<string, string>();
+  for (const [p, v] of l.texts) {
+    const k = norm(v);
+    if (k.length >= 2 || /\d/.test(k)) texts.set(k, [...(texts.get(k) ?? []), p]);
   }
-  return node;
+  for (const [p, v] of l.numbers) numbers.set(v, [...(numbers.get(v) ?? []), p]);
+  for (const [p, src] of l.images) if (!images.has(src)) images.set(src, p);
+  return { texts, numbers, images };
 }
 
 /** The original path of an image, also through next/image (/_next/image?url=…). */
@@ -74,6 +83,38 @@ function imgSrc(img: HTMLImageElement) {
     return raw;
   }
 }
+
+/** Non-empty text nodes inside an element (icons and other markup have none). */
+const textNodes = (el: Element) => {
+  const out: Text[] = [];
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue?.trim()) out.push(n as Text);
+  return out;
+};
+/**
+ * The text an editable element shows its field in. A plain element is edited whole; when it also
+ * holds markup (an icon, a hidden year, a line break), only its one text node is, so the markup stays.
+ */
+const target = (el: HTMLElement): Text | HTMLElement | null => {
+  if (el.dataset.opexNode !== undefined) return (el.childNodes[Number(el.dataset.opexNode)] as Text | undefined) ?? null;
+  if (!el.children.length) return el;
+  const t = textNodes(el);
+  return t.length === 1 ? t[0]! : null;
+};
+const getText = (el: HTMLElement) => {
+  const t = target(el);
+  return (t instanceof Text ? t.nodeValue : t?.textContent) ?? "";
+};
+const setText = (el: HTMLElement, v: string) => {
+  const t = target(el);
+  if (t instanceof Text) t.nodeValue = v;
+  else if (t) t.textContent = v;
+};
+
+/** Elements that never show page text. */
+const SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|SVG|PATH|IFRAME|CANVAS|VIDEO|AUDIO|SELECT|OPTION|TEXTAREA|INPUT|IMG|PICTURE|SOURCE|BR|HR)$/;
+/** Elements that are text even when they hold inline markup (a link with an icon, a heading with a line break). */
+const TEXT_TAGS = /^(H[1-6]|P|SPAN|LI|A|BUTTON|DT|DD|TD|TH|CAPTION|LEGEND|FIGCAPTION|SUMMARY|LABEL|SMALL|STRONG|EM|B|I|U|ADDRESS|BLOCKQUOTE|CITE|Q|TIME|MARK|ABBR)$/;
 
 const STYLE = `
 [data-opex-path]{cursor:text;transition:outline-color .15s}
@@ -124,49 +165,103 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
     };
     const sectionOf = (n: Element | null) => n?.closest<HTMLElement>("[data-opex-section]") ?? null;
 
-    /** Marks editable text and images in every scope from the console's draft content. */
-    const mark = (entries: Entries) => {
-      for (const scope of scopes()) {
-        const data = entries[scope.dataset.opexEntry!];
-        if (data === undefined) continue;
-        const base = scope.dataset.opexBase ?? "";
-        const { texts, images } = leaves(base ? subtree(data, base) : data, locale, base);
-        const els = scope.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6,p,span,li,a,button,dt,dd,figcaption,summary,label,small,strong,em,b");
-        for (const el of els) {
-          if (el.closest("[data-opex-entry]") !== scope || el.closest("form")) continue;
-          // Only leaf-ish elements: their whole text is one content string.
-          const paths = texts.get(norm(el.textContent ?? ""));
-          if (!paths || el.querySelector("[data-opex-path]")) continue;
-          el.dataset.opexPath = paths[0]!;
-          el.dataset.opexOwner = scope.dataset.opexEntry!;
-        }
-        for (const img of scope.querySelectorAll<HTMLImageElement>("img")) {
-          const p = images.get(imgSrc(img));
-          if (p !== undefined) {
-            img.dataset.opexImg = p || "/";
-            img.dataset.opexOwner = scope.dataset.opexEntry!;
+    /** Marks editable text, numbers and images on the whole page from the console's draft content. */
+    const mark = (entries: Entries, fields?: Record<string, Leaves>) => {
+      const all = fields ?? Object.fromEntries(Object.entries(entries).map(([k, d]) => [k, legacyLeaves(d, locale)]));
+      const idx = new Map(Object.entries(all).map(([k, l]) => [k, indexOf(l)]));
+      // The header and footer read the site entry on every page, even where the page did not mark them.
+      if (idx.has("global.site"))
+        for (const el of document.querySelectorAll<HTMLElement>("header, footer"))
+          if (!el.closest("[data-opex-entry]")) {
+            el.dataset.opexEntry = "global.site";
+            el.dataset.opexLabel = el.tagName === "HEADER" ? "سربرگ" : "پانویس";
           }
+      for (const el of document.querySelectorAll<HTMLElement>("[data-opex-path], [data-opex-img]"))
+        if (!el.isContentEditable) {
+          for (const a of ["opexPath", "opexImg", "opexOwner", "opexNode"]) delete el.dataset[a];
         }
+      /** The entries to look in, nearest first: the element's scope, then the rest of the page's. */
+      const order = (scope: HTMLElement | null) => {
+        const own = scope?.dataset.opexEntry ?? "global.site";
+        return [own, ...(own !== "global.site" ? ["global.site"] : []), ...Array.from(idx.keys()).filter((k) => k !== own && k !== "global.site")];
+      };
+      // A block scope (a page-builder section) only matches its own part of the entry.
+      const within = (paths: string[] | undefined, base: string) => (base ? paths?.filter((p) => p.startsWith(base)) : paths);
+      const find = (el: Element, scope: HTMLElement | null, pick: (i: Index, base: string) => string | undefined) => {
+        for (const k of order(scope)) {
+          const i = idx.get(k);
+          const p = i && pick(i, k === scope?.dataset.opexEntry ? (scope.dataset.opexBase ?? "") : "");
+          if (p !== undefined) return [k, p] as const;
+        }
+        return null;
+      };
+
+      // Innermost first, so a wrapper never takes the text of the element that shows it.
+      const els = Array.from(document.body.querySelectorAll<HTMLElement>("*")).reverse();
+      for (const el of els) {
+        if (SKIP.test(el.tagName) || el.closest("form, #opex-frame, [data-opex-skip]")) continue;
+        if (el.isContentEditable || (!TEXT_TAGS.test(el.tagName) && el.children.length)) continue;
+        // An element whose part is already marked (a stat's sub-line) can still show a line of its own.
+        const whole = !el.querySelector("[data-opex-path]") && !!target(el);
+        const text = el.textContent ?? "";
+        if (!text.trim()) continue;
+        const scope = el.closest<HTMLElement>("[data-opex-entry]");
+        const byText = (t: string) => find(el, scope, (i, base) => within(i.texts.get(norm(t)), base)?.[0]);
+        const num = asNumber(text);
+        let hit =
+          (whole ? byText(text) : null) ??
+          // A number is only taken when one field of the entry holds it: never a guess between several.
+          (num === null || !whole ? null : find(el, scope, (i, base) => { const ps = within(i.numbers.get(num), base); return ps?.length === 1 ? ps[0] : undefined; }));
+        // Otherwise one line of it: a title beside a hidden year, the first line before a line break.
+        if (!hit && el.children.length && TEXT_TAGS.test(el.tagName))
+          for (const [n, node] of Array.from(el.childNodes).entries()) {
+            if (node.nodeType !== Node.TEXT_NODE || norm(node.nodeValue ?? "").length < 2) continue;
+            hit = byText(node.nodeValue ?? "");
+            if (hit) {
+              el.dataset.opexNode = String(n);
+              break;
+            }
+          }
+        if (!hit) continue;
+        el.dataset.opexOwner = hit[0];
+        el.dataset.opexPath = hit[1];
       }
-      post({ type: "marked", count: document.querySelectorAll("[data-opex-path]").length });
+      for (const img of document.querySelectorAll<HTMLImageElement>("img")) {
+        if (img.closest("form, #opex-frame")) continue;
+        const src = imgSrc(img);
+        const hit = find(img, img.closest<HTMLElement>("[data-opex-entry]"), (i, base) => { const p = i.images.get(src); return p === undefined || (base && !p.startsWith(base)) ? undefined : p; });
+        if (!hit) continue;
+        img.dataset.opexImg = hit[1] || "/";
+        img.dataset.opexOwner = hit[0];
+      }
+      post({ type: "marked", count: document.querySelectorAll("[data-opex-path]").length, images: document.querySelectorAll("img[data-opex-img]").length });
     };
 
+    /** The page's own copy of an edited field, so marking again (after the page changes) still finds it. */
+    const remember = (entry: string, path: string, value: string) => {
+      const l = last?.fields?.[entry];
+      if (!l) return;
+      const n = asNumber(value);
+      for (const t of l.texts) if (t[0] === path) t[1] = value;
+      for (const t of l.numbers) if (t[0] === path && n !== null) t[1] = n;
+    };
     const twins = (el: HTMLElement) => Array.from(document.querySelectorAll<HTMLElement>(`[data-opex-owner="${el.dataset.opexOwner}"][data-opex-path="${CSS.escape(el.dataset.opexPath!)}"]`));
     const startEdit = (el: HTMLElement) => {
       if (el.isContentEditable) return;
       el.contentEditable = "plaintext-only";
       el.focus();
-      const before = el.textContent ?? "";
+      const before = getText(el);
       const send = () => {
-        const value = (el.textContent ?? "").trim();
-        for (const t of twins(el)) if (t !== el) t.textContent = value;
+        const value = getText(el).trim();
+        for (const t of twins(el)) if (t !== el) setText(t, value);
+        remember(el.dataset.opexOwner!, el.dataset.opexPath!, value);
         post({ type: "edit", entry: el.dataset.opexOwner, path: el.dataset.opexPath, value });
       };
       const onKey = (e: KeyboardEvent) => {
         if (e.key === "Escape") {
-          el.textContent = before;
+          setText(el, before);
           el.blur();
-        } else if (e.key === "Enter" && !/^(P|DD|LI)$/.test(el.tagName)) {
+        } else if (e.key === "Enter" && (el.dataset.opexNode !== undefined || !/^(P|DD|LI)$/.test(el.tagName))) {
           e.preventDefault();
           el.blur();
         }
@@ -175,7 +270,7 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
         el.removeAttribute("contenteditable");
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("input", send);
-        if ((el.textContent ?? "") !== before) send();
+        if (getText(el) !== before) send();
       };
       el.addEventListener("keydown", onKey);
       el.addEventListener("input", send);
@@ -220,7 +315,8 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       const m = e.data;
       if (m.type === "content") {
         locale = m.locale;
-        mark(m.entries);
+        last = m;
+        mark(m.entries, m.fields);
       } else if (m.type === "select") {
         selected = m.section;
         const el = m.section ? document.querySelector<HTMLElement>(`[data-opex-section="${CSS.escape(m.section)}"]`) : null;
@@ -231,10 +327,20 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
           place(el);
         }
       } else if (m.type === "text") {
-        for (const el of document.querySelectorAll<HTMLElement>(`[data-opex-owner="${CSS.escape(m.entry)}"][data-opex-path="${CSS.escape(m.path)}"]`)) if (!el.isContentEditable) el.textContent = m.value;
+        for (const el of document.querySelectorAll<HTMLElement>(`[data-opex-owner="${CSS.escape(m.entry)}"][data-opex-path="${CSS.escape(m.path)}"]`)) if (!el.isContentEditable) setText(el, m.value);
       }
     };
     const onScroll = () => place(hovered);
+    // Parts that appear later (the next hero slides, a configurator step, a carousel page) are marked
+    // when they do.
+    let last: Extract<Msg, { type: "content" }> | null = null;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const watch = new MutationObserver(() => {
+      if (!last) return;
+      clearTimeout(again);
+      again = setTimeout(() => last && mark(last.entries, last.fields), 400);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
 
     document.addEventListener("click", onClick, true);
     document.addEventListener("mousemove", onMove, { passive: true });
@@ -248,6 +354,8 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       scopes: scopes().map((s) => ({ entry: s.dataset.opexEntry, section: s.dataset.opexSection ?? null, label: s.dataset.opexLabel ?? null })),
     });
     return () => {
+      watch.disconnect();
+      clearTimeout(again);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("mousemove", onMove);
       window.removeEventListener("message", onMsg);

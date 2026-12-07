@@ -62,8 +62,18 @@ Draft content is never cached and never indexed.
 **Visual editor (P12).**
 - The console's `/visual` page frames the real site in draft mode plus the `opex_edit` cookie.
 - Only then does the site load `components/opex/EditBridge`; visitors never download it.
-- Sections mark their content with `EditScope` (`data-opex-entry`). The bridge matches text and
-  images against the entry's draft.
+- Sections mark their content with `EditScope` (`data-opex-entry`). Unmarked `header` and `footer`
+  elements count as `global.site`.
+- With the draft, the console sends each entry's editable fields (`editableLeaves` in
+  `@arapoush/schema`): every text field (localized or not), every number and every image, from the
+  schema. Locked texts and numbers go only to super admins; ids, links and image sizes never.
+- The bridge marks each element whose whole text (or one line of it, beside a hidden year or a line
+  break) equals a field, and each image whose source does. It looks in the element's own entry
+  first, then `global.site`, then the page's other entries. Digits match in Persian or Latin; a
+  number is marked only when one field of the entry holds it. Parts that appear later (hero slides,
+  carousels) are marked when they do.
+- Clicking anything else in a section selects the section, so the inspector edits what the page
+  shows composed (sizes such as Ø27 × 175, counters, lists).
 - Edits travel back to the console by `postMessage`. The console saves them as a normal draft, with
   the same guards and the same audit.
 

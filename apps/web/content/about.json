@@ -107,6 +107,11 @@
  },
  "story": {
   "style": "pinned",
+  "ghost": {
+   "fa": "ARAPOUSH GOSTAR · SINCE 2004",
+   "en": "ARAPOUSH GOSTAR · SINCE 2004",
+   "tr": "ARAPOUSH GOSTAR · SINCE 2004"
+  },
   "eyebrow": {
    "fa": "Our story",
    "en": "Our story",

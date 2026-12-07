@@ -43,6 +43,9 @@ export async function seedContent(deps: Deps): Promise<string[]> {
  */
 export const BACKFILL: { type: string; paths: string[] }[] = [
   { type: "product.effervescent.page", paths: ["/layout", "/data/art", "/data/assembly", "/data/stage", "/data/capModel"] },
+  // 2026-12-07: text the site had in code, now content so the visual editor can change it.
+  { type: "page.home.certifications", paths: [0, 1, 2, 3].map((i) => `/certifications/items[${i}]/code`) },
+  { type: "page.about", paths: ["/story/ghost"] },
   // 2026-12-07: the home stat figures (20+, 500+, 2B+, 99%) became content, editable in the console.
   { type: "page.home.partners", paths: [0, 1, 2, 3].flatMap((i) => [`/partners/stats[${i}]/value`, `/partners/stats[${i}]/suffix`]) },
 ];
