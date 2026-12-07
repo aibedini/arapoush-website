@@ -38888,7 +38888,7 @@
                               "description": "Exploded pieces per cap variant, top to bottom."
                             },
                             "stage": {
-                              "description": "The hero's glass and tablets (E4).",
+                              "description": "The hero's glass, tube and tablets (E4, E6): sizes in percent, positions in percent of the tube height, tabletCount 0 = as many as fit. Size renders keep the real millimetres.",
                               "type": "object",
                               "properties": {
                                 "glass": {
@@ -38897,8 +38897,43 @@
                                 "glassSize": {
                                   "type": "number"
                                 },
+                                "glassHeight": {
+                                  "type": "number"
+                                },
+                                "glassWidth": {
+                                  "type": "number"
+                                },
+                                "glassX": {
+                                  "type": "number"
+                                },
+                                "glassZ": {
+                                  "type": "number"
+                                },
+                                "tubeScale": {
+                                  "type": "number"
+                                },
+                                "tubeHeight": {
+                                  "type": "number"
+                                },
+                                "tubeDiameter": {
+                                  "type": "number"
+                                },
+                                "tubeX": {
+                                  "type": "number"
+                                },
+                                "tubeY": {
+                                  "type": "number"
+                                },
                                 "tabletThickness": {
                                   "type": "number"
+                                },
+                                "tabletDiameter": {
+                                  "type": "number"
+                                },
+                                "tabletCount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
                                 },
                                 "tabletColor": {
                                   "type": "string"

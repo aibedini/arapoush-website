@@ -1,5 +1,5 @@
 import seed from "@arapoush/schema/generated/seed.json" with { type: "json" };
-import { CONTENT_TYPES, getAt, IMAGE_FILE, sanitizeText, setAt } from "@arapoush/schema";
+import { CONTENT_TYPES, EFF_STAGE_RANGES, getAt, IMAGE_FILE, sanitizeText, setAt } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
 import { audit, SYSTEM_REQUEST } from "../audit/audit.ts";
 import { ulid } from "../ids.ts";
@@ -43,6 +43,8 @@ export async function seedContent(deps: Deps): Promise<string[]> {
  */
 export const BACKFILL: { type: string; paths: string[] }[] = [
   { type: "product.effervescent.page", paths: ["/layout", "/data/art", "/data/assembly", "/data/stage", "/data/capModel"] },
+  // 2026-12-07 (E6): the stage's glass, tube and tablet sizes and positions, editable in the studio and the visual editor.
+  { type: "product.effervescent.page", paths: Object.keys(EFF_STAGE_RANGES).map((k) => `/data/stage/${k}`) },
   // 2026-12-07: text the site had in code, now content so the visual editor can change it.
   { type: "page.home.certifications", paths: [0, 1, 2, 3].map((i) => `/certifications/items[${i}]/code`) },
   { type: "page.about", paths: ["/story/ghost"] },

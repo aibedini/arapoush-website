@@ -293,7 +293,18 @@
   "stage": {
     "glass": true,
     "glassSize": 100,
+    "glassHeight": 100,
+    "glassWidth": 100,
+    "glassX": 0,
+    "glassZ": 0,
+    "tubeScale": 100,
+    "tubeHeight": 100,
+    "tubeDiameter": 100,
+    "tubeX": 0,
+    "tubeY": 0,
     "tabletThickness": 20,
+    "tabletDiameter": 96,
+    "tabletCount": 0,
     "tabletColor": "#f6f3ec",
     "speckleColor": "#e8893a"
   },

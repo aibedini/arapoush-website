@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { capAssembly, DEFAULT_PIECES, DRAWN_ART, tabletGeometry, tabletMaterial, tubeBody, type Art, type Assembly, type CapVariant, type PieceSpec } from "./EffParts";
 import type { EffSceneContent } from "@/lib/effScene";
+import { EFF_STAGE_GEOMETRY, effStage } from "@arapoush/schema";
 import { Glass } from "./EffGlass";
 import { Environment } from "./EffEnvironment";
 
@@ -60,11 +61,16 @@ export class EffScene {
   private tabletT = 0.5;
   private released = 0;
   private releaseClock = 0;
+  /** The tube as drawn on stage (cm): the real size times the editor's stage scale (E6). */
   private size = { d: 2.7, h: 17.5 };
+  /** The product's real size (cm): the camera frames it, so a bigger tube on stage looks bigger. */
+  private real = { d: 2.7, h: 17.5 };
   private neck = 0.5;
   private variant: CapVariant = "spiral";
   private art: Art = DRAWN_ART;
   private content: EffSceneContent | undefined;
+  /** The hero's glass, tube and tablet settings (E4, E6); content brings them, the editor updates them live. */
+  private stage: EffSceneContent["stage"];
   /** Studio models of the exploded view, loaded once per content (cm, anchored, turned up). */
   private models = new Map<string, THREE.Object3D>();
   /** The real cap (E5), placed in mm with its inner ceiling at the origin; null: the drawn cap. */
@@ -158,6 +164,7 @@ export class EffScene {
     this.scene.add(this.world.root, this.rig, this.shadow, this.glass.root);
 
     this.content = o.content;
+    this.stage = o.content?.stage;
     this.build();
     this.loaded = this.setContent(o.content);
 
@@ -181,9 +188,38 @@ export class EffScene {
 
   /** Diameter and height in millimetres. */
   setSize(d: number, h: number) {
-    if (d / 10 === this.size.d && h / 10 === this.size.h) return;
-    this.size = { d: d / 10, h: h / 10 };
+    if (d / 10 === this.real.d && h / 10 === this.real.h) return;
+    this.real = { d: d / 10, h: h / 10 };
+    this.size = this.staged();
     this.build();
+  }
+
+  /** The real size scaled by the stage's tube size, height and diameter (E6). */
+  private staged(real = this.real) {
+    const st = this.stage;
+    const k = (st?.tubeScale ?? 100) / 100;
+    return { d: real.d * k * ((st?.tubeDiameter ?? 100) / 100), h: real.h * k * ((st?.tubeHeight ?? 100) / 100) };
+  }
+
+  /**
+   * Live stage values from the visual editor and the studio (E6): sizes and positions apply on the
+   * next frame; the tube and tablets rebuild only when their geometry or colours change.
+   */
+  setStage(raw: unknown) {
+    const stage = effStage(raw);
+    const before = this.stage;
+    this.stage = stage;
+    const rebuild = !before || EFF_STAGE_GEOMETRY.some((k) => before[k] !== stage[k]);
+    if (before?.tabletColor !== stage.tabletColor || before?.speckleColor !== stage.speckleColor) {
+      this.art = { ...this.art, tabletColor: stage.tabletColor, speckleColor: stage.speckleColor };
+      this.glass.setArt(this.art);
+    }
+    if (rebuild) {
+      this.size = this.staged();
+      if (!this.warming) this.build();
+      else this.stale = true;
+    }
+    this.invalidate();
   }
 
   /**
@@ -193,6 +229,7 @@ export class EffScene {
    */
   async setContent(c: EffSceneContent | undefined) {
     this.content = c;
+    this.stage = c?.stage;
     const image = (src?: string, width = 768) =>
       new Promise<HTMLImageElement | null>((resolve) => {
         if (!src) return resolve(null);
@@ -235,6 +272,7 @@ export class EffScene {
     this.capModel = cap;
     this.art = { word: c?.word || DRAWN_ART.word, logo, sleeve, tablet, crown, ...(c?.stage ? { tabletColor: c.stage.tabletColor, speckleColor: c.stage.speckleColor } : {}) };
     this.glass.setArt(this.art);
+    this.size = this.staged();
     if (!this.warming) this.build();
     else this.stale = true;
     this.invalidate();
@@ -336,6 +374,24 @@ export class EffScene {
    * `exploded` renders the cap's parts spread above the neck instead of the whole tube.
    */
   productShot(pxPerMm: number, exploded = false) {
+    // Size renders show the real millimetres, whatever size the tube is drawn at on stage (E6).
+    const staged = this.size;
+    const restage = staged.d !== this.real.d || staged.h !== this.real.h;
+    if (restage) {
+      this.size = { ...this.real };
+      this.build();
+    }
+    try {
+      return this.shoot(pxPerMm, exploded);
+    } finally {
+      if (restage) {
+        this.size = staged;
+        this.build();
+      }
+    }
+  }
+
+  private shoot(pxPerMm: number, exploded: boolean) {
     const { d, h } = this.size;
     const parts = this.assembly!.parts;
     parts.forEach((p) => (p.obj.position.y = exploded ? p.open : p.closed));
@@ -589,7 +645,9 @@ export class EffScene {
 
   /** Scroll story keyframes. Distances scale with the tube so every size frames the same way. */
   private pose(): Pose {
-    const { d, h } = this.size;
+    // The camera frames the real size; the tube on stage may be drawn bigger or smaller (E6).
+    const { h } = this.real;
+    const { d } = this.size;
     const wide = this.camera.aspect > 0.95;
     const s = this.o.side;
     const side = (k: number) => (wide ? s * h * k : 0);
@@ -600,7 +658,9 @@ export class EffScene {
     const span = stackTop - (h - d * 2);
     const fit = (span / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) * 1.12;
     const base = { open: 0, park: 0, pour: 0, tilt: 0, turn: 0 };
-    const hero: Pose = { ...base, x: side(0.42), y: down(0.55), tilt: s * -0.2, lean: 0.08, dist: h * far(3.1), aim: h * 0.5 };
+    // The editor's hero position (E6): x towards the glass side, y up, in percent of the tube height.
+    const shift = { x: s * h * ((this.stage?.tubeX ?? 0) / 100), y: h * ((this.stage?.tubeY ?? 0) / 100) };
+    const hero: Pose = { ...base, x: side(0.42) + shift.x, y: down(0.55) + shift.y, tilt: s * -0.2, lean: 0.08, dist: h * far(3.1), aim: h * 0.5 };
     const near: Pose = { ...base, x: side(0.2), y: down(-0.3), lean: 0.12, dist: h * far(1.45), aim: h * 0.8 };
     const open: Pose = { ...base, x: side(0.2), y: down(-0.3) * 0.6, lean: 0.22, dist: far(fit), aim: (stackTop + h - d * 2) / 2, open: 1 };
     // Lying down the tube is wider than a phone: keep its base on the far side and step back.
@@ -654,9 +714,15 @@ export class EffScene {
     // camera moves in on the tube (and back in on the way up).
     const wide = this.camera.aspect > 0.95;
     this.glassIn = 1 - smooth(clamp01((this.progress - 0.05) / 0.17));
-    this.glass.root.visible = this.glassIn > 0.001 && this.content?.stage?.glass !== false;
-    this.glass.root.position.set(q.x + s * h * (wide ? 0.3 : 0.36) + s * (1 - this.glassIn) * h * 1.6, this.floor, h * (wide ? 0.24 : 0.26));
-    this.glass.root.scale.setScalar(0.82 * ((this.content?.stage?.glassSize ?? 100) / 100));
+    this.glass.root.visible = this.glassIn > 0.001 && this.stage?.glass !== false;
+    // Placed and sized from the real tube, so editing the tube on stage does not move the glass (E6).
+    const st = this.stage;
+    const H = this.real.h;
+    const gx = (st?.glassX ?? 0) / 100;
+    const gz = (st?.glassZ ?? 0) / 100;
+    this.glass.root.position.set(q.x + s * H * ((wide ? 0.3 : 0.36) + gx) + s * (1 - this.glassIn) * H * 1.6, this.floor, H * ((wide ? 0.24 : 0.26) + gz));
+    const g = 0.82 * ((st?.glassSize ?? 100) / 100);
+    this.glass.root.scale.set(g * ((st?.glassWidth ?? 100) / 100), g * ((st?.glassHeight ?? 100) / 100), g * ((st?.glassWidth ?? 100) / 100));
 
     const a = this.assembly;
     if (a) {
@@ -936,10 +1002,13 @@ export class EffScene {
     this.spin.add(this.droplets);
 
     // A stack of tablets fills the tube below the cage.
-    this.tabletR = body.innerR - 0.05;
-    this.tabletT = Math.max(0.2, d * ((this.content?.stage?.tabletThickness ?? 20) / 100));
+    this.tabletR = Math.max(0.2, Math.min(body.innerR - 0.02, body.innerR * ((this.stage?.tabletDiameter ?? 96) / 100)));
+    this.tabletT = Math.max(0.2, d * ((this.stage?.tabletThickness ?? 20) / 100));
     const room = h - this.neck - d * 0.7;
-    const count = Math.max(5, Math.min(22, Math.floor(room / (this.tabletT * 1.04))));
+    const fit = Math.max(5, Math.min(22, Math.floor(room / (this.tabletT * 1.04))));
+    // The editor can ask for fewer tablets than fit (E6); never more than the tube holds.
+    const want = this.stage?.tabletCount ?? 0;
+    const count = want > 0 ? Math.max(1, Math.min(fit, want)) : fit;
     this.slots = Array.from({ length: count }, (_, i) => 0.14 + this.tabletT * (i + 0.5) * 1.04);
     this.tablets = new THREE.InstancedMesh(tabletGeometry(this.tabletR, this.tabletT), tabletMaterial(this.art), count);
     this.tablets.frustumCulled = false;

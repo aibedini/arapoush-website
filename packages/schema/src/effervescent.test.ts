@@ -41,3 +41,22 @@ test("cap model (E5): a site GLB path, a sane diameter and known variants, or no
   const file = JSON.parse(readFileSync(new URL("../../../apps/web/content/products/effervescent-tube.json", import.meta.url), "utf8"));
   assert.deepEqual(effSceneContent(file, () => undefined).capModel, { src: "/models/eff/cap27.glb", diameter: 27, variants: ["spiral"] }, "the shipped cap reaches the scene");
 });
+
+test("stage (E4, E6): defaults, clamping, whole tablet counts; every number has a console slider", async () => {
+  const { EFF_DEFAULT_STAGE, EFF_STAGE_RANGES, effStage, effFields } = await import("./effervescent.ts");
+  assert.deepEqual(effStage(undefined), EFF_DEFAULT_STAGE);
+  const s = effStage({ glass: false, glassHeight: 999, tubeScale: 10, tubeX: -12, tabletCount: 3.6, tabletColor: "red" });
+  assert.equal(s.glass, false);
+  assert.equal(s.glassHeight, EFF_STAGE_RANGES.glassHeight.max);
+  assert.equal(s.tubeScale, EFF_STAGE_RANGES.tubeScale.min);
+  assert.equal(s.tubeX, -12);
+  assert.equal(s.tabletCount, 4);
+  assert.equal(s.tabletColor, EFF_DEFAULT_STAGE.tabletColor);
+  const fields = effFields().stage.fields;
+  for (const [k, r] of Object.entries(EFF_STAGE_RANGES)) {
+    const f = fields[k];
+    assert.ok(f && f.kind === "number" && f.slider && f.min === r.min && f.max === r.max, `${k} is a slider with the stage's range`);
+    const d = EFF_DEFAULT_STAGE[k as keyof typeof EFF_DEFAULT_STAGE] as number;
+    assert.ok(d >= r.min && d <= r.max, `${k} default is in range`);
+  }
+});
