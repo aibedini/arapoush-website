@@ -4192,6 +4192,100 @@
       "name": "Helpdesk",
       "item": [
         {
+          "name": "Telegram and Bale bots for notifications: set up or not, and the chat outbox",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/helpdesk/bots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "helpdesk",
+                "bots"
+              ]
+            },
+            "description": "Source: tickets/routes.ts"
+          }
+        },
+        {
+          "name": "Set or remove a notification bot token (checked with the messenger first)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/helpdesk/bots/:channel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "helpdesk",
+                "bots",
+                ":channel"
+              ],
+              "variable": [
+                {
+                  "key": "channel",
+                  "value": ""
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Source: tickets/routes.ts"
+          }
+        },
+        {
+          "name": "Chats that recently wrote to the bot (to find a colleague's chat id)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/helpdesk/bots/:channel/chats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "helpdesk",
+                "bots",
+                ":channel",
+                "chats"
+              ],
+              "variable": [
+                {
+                  "key": "channel",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Source: tickets/routes.ts"
+          }
+        },
+        {
           "name": "Helpdesk email status: addresses, last poll, outbox counts",
           "request": {
             "method": "GET",
@@ -4227,6 +4321,53 @@
                 "helpdesk",
                 "people"
               ]
+            },
+            "description": "Source: tickets/routes.ts"
+          }
+        },
+        {
+          "name": "Set a colleague's notification channels (email, Telegram, Bale)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/helpdesk/people/:id/prefs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "helpdesk",
+                "people",
+                ":id",
+                "prefs"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "description": "Source: tickets/routes.ts"
           }
@@ -4319,7 +4460,47 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"emailNotifications\": false\n}",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Source: tickets/routes.ts"
+          }
+        },
+        {
+          "name": "Send yourself a test message on Telegram or Bale",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/me/prefs/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "me",
+                "prefs",
+                "test"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel\": \"telegram\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

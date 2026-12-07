@@ -74,6 +74,8 @@ services:
       SMTP_URL: ${SMTP_URL}
       MAIL_FROM: ${MAIL_FROM:-OPEX <no-reply@arapoush.com>}
       TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      TELEGRAM_API_URL: ${TELEGRAM_API_URL:-https://api.telegram.org}
+      BALE_API_URL: ${BALE_API_URL:-https://tapi.bale.ai}
       # Blog: AI translation drafts in the editor (optional).
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SUPPORT_ADDRESS: ${SUPPORT_ADDRESS:-support@arapoush.com}

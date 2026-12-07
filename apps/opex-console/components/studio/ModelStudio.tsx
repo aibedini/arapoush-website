@@ -28,6 +28,15 @@ type Props = {
   onInfo?: (i: ModelInfo | null) => void;
 };
 
+const VIEWS = [
+  ["front", "روبه‌رو"],
+  ["back", "پشت"],
+  ["right", "راست"],
+  ["left", "چپ"],
+  ["top", "بالا"],
+  ["bottom", "زیر"],
+] as const;
+
 /**
  * The 3D studio's stage: the model large, with the tools on it (turn, wireframe, floor and box,
  * background, half-section, lift, body, reset, save image). Three.js loads only when it opens.
@@ -36,7 +45,7 @@ export const ModelStudio = forwardRef<StudioHandle, Props>(function ModelStudio(
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<StudioScene | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [view, setView] = useState<View>({ section: false, lift: false, body: true, rotate: true, wire: false, grid: true, bg: 0 });
+  const [view, setView] = useState<View>({ section: false, lift: false, body: true, rotate: false, wire: false, grid: true, bg: 0 });
   const latest = useRef({ mount, base, tubeDiameter, look, view, onSelect, onInfo });
   latest.current = { mount, base, tubeDiameter, look, view, onSelect, onInfo };
 
@@ -105,6 +114,16 @@ export const ModelStudio = forwardRef<StudioHandle, Props>(function ModelStudio(
     <div className="wb-stage" role="group" aria-label={`نمای سه‌بعدی ${title}`}>
       <canvas ref={canvas} hidden={state === "failed"} aria-label={`مدل سه‌بعدی ${title}؛ برای چرخاندن بکشید و برای انتخاب قطعه کلیک کنید`} />
       {badge && <span className="wb-badge">{badge}</span>}
+      {ready && <span className="wb-hint">برای چرخاندن بکشید · چرخ موس یا دو انگشت برای بزرگ‌نمایی · کلیک راست یا سه انگشت برای جابه‌جایی</span>}
+      {ready && (
+        <div className="wb-views" role="group" aria-label="نماهای آماده">
+          {VIEWS.map(([side, label]) => (
+            <button key={side} type="button" onClick={() => (setView((v) => ({ ...v, rotate: false })), scene.current?.viewFrom(side))}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {(state === "loading" || busy) && (
         <div className="wb-busy" role="status">
           {busy || "در حال بارگذاری مدل…"}

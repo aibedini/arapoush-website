@@ -28,7 +28,8 @@ export type TicketView = {
   attachments: { id: string; event_id: string | null; field: string | null; name: string; mime: string; bytes: number; scan: string; created_at: string }[];
   history: { number: number; status: string; created_at: string }[];
 };
-export type Person = { id: string; name: string; role: string; teams: { team: string; role: string; available: boolean }[] };
+export type NotifyPrefs = { emailNotifications?: boolean; telegramChatId?: string | null; baleChatId?: string | null };
+export type Person = { id: string; name: string; role: string; teams: { team: string; role: string; available: boolean }[]; notify?: NotifyPrefs };
 export type Team = { id: string; key: string; name: string; sla: Record<string, { first: number; resolve: number }>; auto_assign: boolean; members: { id: string; name: string; role: "agent" | "lead"; available: boolean }[]; open: number };
 export type SavedReply = { id: string; title: string; team: string | null; body: L; created_by: string };
 

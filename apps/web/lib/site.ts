@@ -37,6 +37,12 @@ export const homeHref = (locale: string, href: string, onHome: boolean) => {
 export const localeHref = (locale: string, href: string) =>
   href.startsWith("/") && !href.startsWith("//") && !/^\/(fa|en|tr)(\/|$|#|\?)/.test(href) && !/^\/(media|images|files|api)\//.test(href) ? `/${locale}${href === "/" ? "" : href}` : href;
 
+/**
+ * Where a "request a quote" link points. With JavaScript it opens the request dialog
+ * (components/forms/InquiryLauncher, via `data-inquiry`); without, the contact page's form.
+ */
+export const inquiryHref = (locale: string) => `/${locale}${contactPath}#contact`;
+
 export const links = {
   products: { tube: productPaths.tube as string, effervescent: productPaths.effervescent as string },
   applications: applicationsPath as string,

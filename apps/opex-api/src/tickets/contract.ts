@@ -31,6 +31,19 @@ export const BulkBody = z.strictObject({ ids: z.array(z.string().max(40)).min(1)
 export const SlaBody = z.partialRecord(Priority, z.strictObject({ first: z.number().int().min(5).max(60 * 24 * 30), resolve: z.number().int().min(5).max(60 * 24 * 90) })).describe("Minutes per priority: first response and resolution.");
 export const SavedReplyBody = z.strictObject({ title: z.string().trim().min(1).max(120), team: z.string().max(40).nullable(), body: z.strictObject({ fa: z.string().max(10_000).optional(), en: z.string().max(10_000).optional(), tr: z.string().max(10_000).optional() }).describe("Per language; {name} and {number} are filled in.") });
 
+export const ChatChannel = z.enum(["telegram", "bale"]);
+const ChatId = z.string().trim().regex(/^(-?\d{1,20}|@[A-Za-z0-9_]{5,32})$/, "A numeric chat id or a channel's @username");
+const Prefs = z.object({
+  emailNotifications: z.boolean().optional(),
+  telegramChatId: z.string().nullable().optional(),
+  baleChatId: z.string().nullable().optional(),
+});
+export const PrefsBody = z.strictObject({
+  emailNotifications: z.boolean().optional().describe("Also email notifications (ticket number and a console link only)."),
+  telegramChatId: ChatId.nullable().optional().describe("Telegram chat id for notifications; null turns Telegram off."),
+  baleChatId: ChatId.nullable().optional().describe("Bale chat id for notifications; null turns Bale off."),
+});
+
 const Sla = z.object({ next: IsoOrNull.describe("The nearest deadline"), kind: z.enum(["first", "resolve"]), breached: z.boolean(), firstResponseAt: IsoOrNull });
 const Named = z.object({ id: z.string(), name: z.string().nullable() });
 const ListItem = z
@@ -253,7 +266,7 @@ export const TICKETS = {
     method: "GET",
     path: "/v1/manage/helpdesk/people",
     summary: "Operators who can take tickets, with their teams",
-    responses: { 200: { description: "Active operators and super admins.", schema: z.array(z.object({ id: z.string(), name: z.string(), role: z.string(), teams: z.array(z.object({ team: z.string(), role: z.string(), available: z.boolean() })) })) } },
+    responses: { 200: { description: "Active operators and super admins.", schema: z.array(z.object({ id: z.string(), name: z.string(), role: z.string(), teams: z.array(z.object({ team: z.string(), role: z.string(), available: z.boolean() })), notify: Prefs.describe("Notification channels (super admins see chat ids; others see only whether each is set).") })) } },
   }),
   teams: route({ ...anyone, id: "listTeams", method: "GET", path: "/v1/manage/teams", summary: "Teams with members, SLA targets and open tickets", responses: { 200: { description: "By name.", schema: z.array(Team) } } }),
   createTeam: route({
@@ -313,15 +326,78 @@ export const TICKETS = {
     body: z.strictObject({ team: z.string().max(40), available: z.boolean() }),
     responses: { 200: { description: "Saved.", schema: Ok } },
   }),
-  prefs: route({ ...anyone, id: "getMyPrefs", method: "GET", path: "/v1/manage/me/prefs", summary: "Your preferences", responses: { 200: { description: "Preferences (empty object when never set).", schema: z.object({ emailNotifications: z.boolean().optional() }) } } }),
+  prefs: route({ ...anyone, id: "getMyPrefs", method: "GET", path: "/v1/manage/me/prefs", summary: "Your preferences", responses: { 200: { description: "Preferences (empty object when never set).", schema: Prefs } } }),
   setPrefs: route({
     ...anyone,
     id: "setMyPrefs",
     method: "PUT",
     path: "/v1/manage/me/prefs",
     summary: "Set your preferences",
-    body: z.strictObject({ emailNotifications: z.boolean().describe("Also email notifications (ticket number and a console link only).") }),
-    responses: { 200: { description: "Saved.", schema: z.object({ emailNotifications: z.boolean() }) } },
+    body: PrefsBody,
+    responses: { 200: { description: "Saved (the keys you sent).", schema: Prefs } },
+  }),
+  testChat: route({
+    ...anyone,
+    id: "testMyChat",
+    method: "POST",
+    path: "/v1/manage/me/prefs/test",
+    summary: "Send yourself a test message on Telegram or Bale",
+    body: z.strictObject({ channel: ChatChannel }),
+    responses: { 200: { description: "Sent.", schema: Ok } },
+    errors: [
+      { status: 400, code: "NO_CHAT_ID", when: "You have no chat id for this messenger." },
+      { status: 400, code: "NO_BOT", when: "The bot for this messenger is not set up." },
+      { status: 502, code: "CHAT_FAILED", when: "The messenger refused or could not be reached (the reason is in detail)." },
+    ],
+  }),
+  bots: route({
+    ...agent,
+    id: "notifyBots",
+    method: "GET",
+    path: "/v1/manage/helpdesk/bots",
+    summary: "Telegram and Bale bots for notifications: set up or not, and the chat outbox",
+    responses: { 200: { description: "Never returns tokens.", schema: z.object({ bots: z.array(z.object({ channel: ChatChannel, configured: z.boolean(), botName: z.string().nullable(), updatedAt: IsoOrNull })), outbox: z.record(z.string(), z.number()).describe("Count per status: pending, sent, dead"), lastError: z.string().nullable() }) } },
+  }),
+  setBot: route({
+    ...agent,
+    role: "super_admin",
+    stepUp: true,
+    id: "setNotifyBot",
+    method: "PUT",
+    path: "/v1/manage/helpdesk/bots/:channel",
+    summary: "Set or remove a notification bot token (checked with the messenger first)",
+    params: z.object({ channel: ChatChannel }),
+    body: z.strictObject({ token: z.string().trim().regex(/^\d{3,20}:[A-Za-z0-9_-]{20,80}$/).nullable().describe("The token BotFather (Telegram) or the Bale bot father gave you; null removes the bot.") }),
+    responses: { 200: { description: "Saved.", schema: z.object({ botName: z.string().nullable() }) } },
+    errors: [{ status: 400, code: "BAD_TOKEN", when: "The messenger refused the token or could not be reached." }],
+    audit: ["notify_bot.updated"],
+  }),
+  botChats: route({
+    ...agent,
+    role: "super_admin",
+    id: "notifyBotChats",
+    method: "GET",
+    path: "/v1/manage/helpdesk/bots/:channel/chats",
+    summary: "Chats that recently wrote to the bot (to find a colleague's chat id)",
+    params: z.object({ channel: ChatChannel }),
+    responses: { 200: { description: "Names and ids only.", schema: z.array(z.object({ id: z.string(), name: z.string(), username: z.string().nullable(), type: z.string() })) } },
+    errors: [
+      { status: 400, code: "NO_BOT", when: "The bot is not set up." },
+      { status: 502, code: "CHAT_FAILED", when: "The messenger could not be reached." },
+    ],
+  }),
+  personPrefs: route({
+    ...agent,
+    role: "super_admin",
+    id: "setPersonNotify",
+    method: "PUT",
+    path: "/v1/manage/helpdesk/people/:id/prefs",
+    summary: "Set a colleague's notification channels (email, Telegram, Bale)",
+    params: z.object({ id: z.string().max(40) }),
+    body: PrefsBody,
+    responses: { 200: { description: "Saved (the keys you sent).", schema: Prefs } },
+    errors: [{ status: 404, code: "NOT_FOUND", when: "No such operator." }],
+    audit: ["operator.notify_updated"],
   }),
   notifications: route({
     ...anyone,

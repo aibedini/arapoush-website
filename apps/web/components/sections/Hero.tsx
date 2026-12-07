@@ -14,6 +14,7 @@ import { ArrowRightCircle, ChevronLeftBold, ChevronRightBold, ChevronRightSoft, 
 import { Picture, SlideLayer } from "./hero/SlideMedia";
 import { slideVideos } from "./hero/sliderCss";
 import styles from "./Hero.module.css";
+import { inquiryHref } from "@/lib/site";
 
 const LOAD_SLIDES = "arapoush:hero-slides";
 const text = (v: unknown) => (typeof v === "string" ? v : "");
@@ -82,7 +83,7 @@ export default function Hero(props: SectionProps & { css: string }) {
   return props.t.media.slider.slides.length ? <HeroSlider {...props} /> : null;
 }
 
-function HeroSlider({ t, css }: SectionProps & { css: string }) {
+function HeroSlider({ t, css, locale }: SectionProps & { css: string }) {
   const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -462,7 +463,7 @@ function HeroSlider({ t, css }: SectionProps & { css: string }) {
           <div data-cta>
             <Magnetic strength={0.22} range={110} className={styles.magnet}>
               <Shine asChild enableOnHover color="#ffffff" opacity={0.25}>
-                <a href="#contact" className="btn">
+                <a href={inquiryHref(locale)} data-inquiry className="btn">
                   <RollText text={t.hero.quote} />
                   <span className="icon">
                     <ArrowRightCircle color="#A9ACAF" />

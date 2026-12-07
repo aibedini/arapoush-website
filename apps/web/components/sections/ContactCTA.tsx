@@ -3,6 +3,7 @@ import RollText from "@/components/ui/RollText";
 import type { SectionProps } from "@/lib/sections";
 import Footer from "@/components/layout/Footer";
 import { ArrowRightCircle } from "@/components/ui/icons";
+import { inquiryHref } from "@/lib/site";
 import styles from "./ContactCTA.module.css";
 
 /** Closing composition: CTA and footer share one blue material backdrop (Figma y 6313–7166). */
@@ -58,7 +59,7 @@ export default function ContactCTA({ t, locale, blend, footerOnly }: SectionProp
 
         <div className={styles.actions} data-reveal-stagger>
           <div data-reveal-item>
-            <a href="mailto:sales@arapoush.com?subject=Quote%20request" className="btn btn--light">
+            <a href={inquiryHref(locale)} data-inquiry className="btn btn--light">
               <RollText text={c.quote} />
               <span className="icon">
                 <ArrowRightCircle color="#0E2B46" />
@@ -66,7 +67,7 @@ export default function ContactCTA({ t, locale, blend, footerOnly }: SectionProp
             </a>
           </div>
           <div data-reveal-item>
-            <a href="tel:+982126421602" className="btn btn--outline-light">
+            <a href={t.site.contact.phoneHref} className="btn btn--outline-light">
               <RollText text={c.contact} />
               <span className="icon">
                 <ArrowRightCircle color="#F5F4F4" />

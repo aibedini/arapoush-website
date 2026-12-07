@@ -727,9 +727,15 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
 .wb-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-inline-size: 0; }
 .wb-card h2 { font-size: 1rem; font-weight: 700; margin: 0; }
 .wb-card .cm-drop { padding: 16px 12px; }
-.wb-stage { position: relative; inline-size: 100%; aspect-ratio: 4 / 3; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.wb-stage { position: relative; inline-size: 100%; aspect-ratio: 4 / 3; max-block-size: calc(100vh - 120px); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 @media (max-width: 960px) { .wb-stage { aspect-ratio: 1; } }
-.wb-stage canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: none; }
+.wb-stage canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: none; cursor: grab; }
+.wb-stage canvas:active { cursor: grabbing; }
+.wb-hint { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; max-inline-size: 60%; font-size: 0.75rem; color: var(--muted); background: color-mix(in srgb, var(--surface) 85%, transparent); border-radius: 6px; padding: 3px 8px; pointer-events: none; }
+.wb-views { position: absolute; inset-block-start: 44px; inset-inline-start: 10px; display: flex; flex-direction: column; gap: 4px; }
+.wb-views button { font: 500 0.78rem/1 var(--font); min-block-size: 28px; min-inline-size: 56px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); color: var(--text); background: color-mix(in srgb, var(--surface) 90%, transparent); cursor: pointer; }
+.wb-views button:hover, .wb-views button:active { border-color: var(--accent); }
+.wb-views button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wb-empty { display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
 .wb-badge { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 0.78rem; color: var(--muted); direction: ltr; max-inline-size: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-busy { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: color-mix(in srgb, var(--surface-2) 82%, transparent); font-weight: 700; }

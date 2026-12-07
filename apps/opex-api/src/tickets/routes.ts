@@ -7,10 +7,11 @@ import { audit, auditNow } from "../audit/audit.ts";
 import { requireOperator, requireStepUp } from "../auth/guards.ts";
 import { actorOf } from "../auth/principal.ts";
 import type { Q } from "../db/index.ts";
-import { badRequest, forbidden, notFound } from "../http/problem.ts";
+import { badRequest, forbidden, notFound, Problem } from "../http/problem.ts";
+import { botCall, botToken, CHAT_CHANNELS, CHAT_PREF, recentChats, saveBot, type ChatChannel } from "./chat.ts";
 import { ulid } from "../ids.ts";
 import { importInquiries } from "./mail.ts";
-import { addEvent, enqueueEmail, notify, OPEN_STATUSES, openEvent, openTicket, pickAssignee, pii, replyMessageId, slaFor, STATUSES, teamMembers, type EventActor, type Status } from "./service.ts";
+import { addEvent, enqueueEmail, notify, OPEN_STATUSES, openEvent, openTicket, pickAssignee, pii, replyMessageId, slaFor, STATUSES, teamMembers, type EventActor, type Prefs, type Status } from "./service.ts";
 
 type TicketRow = {
   id: string;
@@ -224,7 +225,7 @@ export async function ticketsModule(app: FastifyInstance, deps: Deps) {
       if (u.team && !team) throw badRequest("UNKNOWN_TEAM", "No such team");
       await q(`UPDATE tickets SET team_id = $2 WHERE id = $1`, [t.id, u.team]);
       await addEvent(q, keys, tenant, { ticketId: t.id, kind: "team", actor, meta: { from: t.team_id, to: u.team, name: team?.name ?? null } });
-      await notify(q, keys, config, await teamMembers(q, u.team), { kind: "ticket.team", ticketId: t.id, number: t.number, text: `Ticket #${t.number} was moved to your team by ${actor.display}`, except: actor.id });
+      await notify(q, keys, config, await teamMembers(q, u.team), { kind: "ticket.team", ticketId: t.id, number: t.number, text: `Ticket #${t.number} was moved to your team by ${actor.display}`, fa: `${actor.display} تیکت #${t.number} را به تیم شما فرستاد`, except: actor.id });
     }
     if (u.priority && u.priority !== t.priority) {
       const [team] = t.team_id ? await q<{ sla: unknown }>(`SELECT sla FROM teams WHERE id = $1`, [t.team_id]) : [];
@@ -259,7 +260,7 @@ export async function ticketsModule(app: FastifyInstance, deps: Deps) {
       await q(`UPDATE tickets SET assignee_id = $2 WHERE id = $1`, [t.id, assignee]);
       const n = await people([assignee, t.assignee_id], q);
       await addEvent(q, keys, tenant, { ticketId: t.id, kind: "assigned", actor, meta: { from: t.assignee_id, fromName: t.assignee_id ? n.get(t.assignee_id) : null, to: assignee, toName: assignee ? n.get(assignee) : null } });
-      await notify(q, keys, config, [assignee], { kind: "ticket.assigned", ticketId: t.id, number: t.number, text: `${actor.display} assigned ticket #${t.number} to you`, except: actor.id });
+      await notify(q, keys, config, [assignee], { kind: "ticket.assigned", ticketId: t.id, number: t.number, text: `${actor.display} assigned ticket #${t.number} to you`, fa: `${actor.display} تیکت #${t.number} را به شما سپرد`, except: actor.id });
       await audit(q, tenant, { action: "ticket.assigned", actor: actorOf(req), request: req.info, resource: { type: "ticket", id: t.id, number: t.number, from: t.assignee_id, to: assignee } });
     });
     return { ok: true };
@@ -386,7 +387,7 @@ export async function ticketsModule(app: FastifyInstance, deps: Deps) {
         if (b.assignee !== undefined && b.assignee !== t.assignee_id) {
           await q(`UPDATE tickets SET assignee_id = $2 WHERE id = $1`, [t.id, b.assignee]);
           await addEvent(q, keys, tenant, { ticketId: t.id, kind: "assigned", actor: me(req), meta: { from: t.assignee_id, to: b.assignee, toName: b.assignee ? (await people([b.assignee], q)).get(b.assignee) : null } });
-          await notify(q, keys, config, [b.assignee], { kind: "ticket.assigned", ticketId: t.id, number: t.number, text: `${me(req).display} assigned ticket #${t.number} to you`, except: req.principal!.id });
+          await notify(q, keys, config, [b.assignee], { kind: "ticket.assigned", ticketId: t.id, number: t.number, text: `${me(req).display} assigned ticket #${t.number} to you`, fa: `${me(req).display} تیکت #${t.number} را به شما سپرد`, except: req.principal!.id });
         }
         n++;
       }
@@ -417,14 +418,21 @@ export async function ticketsModule(app: FastifyInstance, deps: Deps) {
   });
 
   // ── People, teams, preferences ──
-  app.get("/v1/manage/helpdesk/people", { preHandler: agent }, async () =>
-    db.q(
-      `SELECT p.id, p.display_name AS name, p.role, COALESCE(json_agg(json_build_object('team', m.team_id, 'role', m.role, 'available', m.available)) FILTER (WHERE m.team_id IS NOT NULL), '[]') AS teams
+  app.get("/v1/manage/helpdesk/people", { preHandler: agent }, async (req) => {
+    const rows = await db.q<{ id: string; name: string; role: string; teams: unknown; prefs: Prefs | null }>(
+      `SELECT p.id, p.display_name AS name, p.role, p.prefs, COALESCE(json_agg(json_build_object('team', m.team_id, 'role', m.role, 'available', m.available)) FILTER (WHERE m.team_id IS NOT NULL), '[]') AS teams
          FROM principals p LEFT JOIN team_members m ON m.principal_id = p.id
         WHERE p.tenant_id = $1 AND p.kind = 'operator' AND p.status = 'active' AND p.role IN ('operator','super_admin') GROUP BY p.id ORDER BY p.display_name`,
       [tenant],
-    ),
-  );
+    );
+    // Chat ids are for super admins (and yourself); others only see whether a channel is on.
+    const full = req.principal!.role === "super_admin";
+    return rows.map(({ prefs, ...r }) => {
+      const show = full || r.id === req.principal!.id;
+      const id = (v: string | null | undefined) => (v ? (show ? v : "•") : null);
+      return { ...r, notify: { emailNotifications: prefs?.emailNotifications !== false, telegramChatId: id(prefs?.telegramChatId), baleChatId: id(prefs?.baleChatId) } };
+    });
+  });
 
   app.get("/v1/manage/teams", { preHandler: requireOperator(deps, "viewer") }, async () =>
     db.q(
@@ -498,6 +506,74 @@ export async function ticketsModule(app: FastifyInstance, deps: Deps) {
   app.put("/v1/manage/me/prefs", { preHandler: requireOperator(deps, "viewer") }, async (req) => {
     const prefs = TICKETS.setPrefs.body.parse(req.body);
     await db.q(`UPDATE principals SET prefs = prefs || $2::jsonb WHERE id = $1`, [req.principal!.id, JSON.stringify(prefs)]);
+    return prefs;
+  });
+  app.post("/v1/manage/me/prefs/test", { preHandler: requireOperator(deps, "viewer"), config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (req) => {
+    const { channel } = TICKETS.testChat.body.parse(req.body);
+    const [p] = await db.q<{ prefs: Prefs | null }>(`SELECT prefs FROM principals WHERE id = $1`, [req.principal!.id]);
+    const chatId = p?.prefs?.[CHAT_PREF[channel]];
+    if (!chatId) throw badRequest("NO_CHAT_ID", "Add your chat id first");
+    const token = await botToken(db.q, keys, tenant, channel);
+    if (!token) throw badRequest("NO_BOT", "The bot is not set up");
+    try {
+      await botCall(config, channel, token, "sendMessage", { chat_id: chatId, text: `OPEX · پیام آزمایشی برای ${req.principal!.display}: اعلان تیکت‌ها به این گفتگو می‌آید.` });
+    } catch (e) {
+      throw new Problem(502, "CHAT_FAILED", (e as Error).message);
+    }
+    return { ok: true };
+  });
+
+  // ── Telegram / Bale bots ──
+  app.get("/v1/manage/helpdesk/bots", { preHandler: agent }, async () => {
+    const rows = await db.q<{ channel: ChatChannel; bot_name: string | null; updated_at: Date }>(`SELECT channel, bot_name, updated_at FROM notify_bots WHERE tenant_id = $1`, [tenant]);
+    const out = await db.q<{ status: string; n: number }>(`SELECT status, count(*)::int AS n FROM chat_outbox WHERE tenant_id = $1 GROUP BY status`, [tenant]);
+    const [last] = await db.q<{ last_error: string }>(`SELECT last_error FROM chat_outbox WHERE tenant_id = $1 AND last_error IS NOT NULL ORDER BY next_attempt_at DESC LIMIT 1`, [tenant]);
+    return {
+      bots: CHAT_CHANNELS.map((channel) => {
+        const r = rows.find((x) => x.channel === channel);
+        return { channel, configured: !!r, botName: r?.bot_name ?? null, updatedAt: r ? new Date(r.updated_at).toISOString() : null };
+      }),
+      outbox: Object.fromEntries(out.map((r) => [r.status, r.n])),
+      lastError: last?.last_error ?? null,
+    };
+  });
+  app.put("/v1/manage/helpdesk/bots/:channel", { preHandler: [requireOperator(deps, "super_admin"), requireStepUp(deps)] }, async (req) => {
+    const { channel } = TICKETS.setBot.params.parse(req.params);
+    const { token } = TICKETS.setBot.body.parse(req.body);
+    let botName: string | null = null;
+    if (token) {
+      try {
+        const me = await botCall<{ username?: string; first_name?: string }>(config, channel, token, "getMe");
+        botName = me.username ? `@${me.username}` : (me.first_name ?? null);
+      } catch (e) {
+        throw badRequest("BAD_TOKEN", (e as Error).message);
+      }
+    }
+    await db.tx(async (q) => {
+      if (token) await saveBot(q, keys, tenant, channel, token, botName, req.principal!.id);
+      else await q(`DELETE FROM notify_bots WHERE tenant_id = $1 AND channel = $2`, [tenant, channel]);
+      await audit(q, tenant, { action: "notify_bot.updated", actor: actorOf(req), request: req.info, resource: { type: "notify_bot", id: channel, removed: !token } });
+    });
+    return { botName };
+  });
+  app.get("/v1/manage/helpdesk/bots/:channel/chats", { preHandler: requireOperator(deps, "super_admin") }, async (req) => {
+    const { channel } = TICKETS.botChats.params.parse(req.params);
+    const token = await botToken(db.q, keys, tenant, channel);
+    if (!token) throw badRequest("NO_BOT", "The bot is not set up");
+    try {
+      return await recentChats(config, channel, token);
+    } catch (e) {
+      throw new Problem(502, "CHAT_FAILED", (e as Error).message);
+    }
+  });
+  app.put("/v1/manage/helpdesk/people/:id/prefs", { preHandler: requireOperator(deps, "super_admin") }, async (req) => {
+    const { id } = TICKETS.personPrefs.params.parse(req.params);
+    const prefs = TICKETS.personPrefs.body.parse(req.body);
+    await db.tx(async (q) => {
+      const r = await q(`UPDATE principals SET prefs = prefs || $3::jsonb WHERE id = $1 AND tenant_id = $2 AND kind = 'operator' RETURNING id`, [id, tenant, JSON.stringify(prefs)]);
+      if (!r.length) throw notFound("Operator");
+      await audit(q, tenant, { action: "operator.notify_updated", actor: actorOf(req), request: req.info, resource: { type: "operator", id }, changes: [{ fields: Object.keys(prefs) }] });
+    });
     return prefs;
   });
 

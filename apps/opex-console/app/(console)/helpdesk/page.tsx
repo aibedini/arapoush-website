@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { EnvelopeSimple, Plus, Trash, UsersThree } from "@phosphor-icons/react";
+import { BellRinging, EnvelopeSimple, PaperPlaneTilt, Plus, Trash, UsersThree } from "@phosphor-icons/react";
 import { api } from "@/lib/api";
 import { useAction, useApi, useMe } from "@/lib/hooks";
 import { ago, LOCALE_LABEL, num, PRIORITY } from "@/lib/fa";
-import { type Person, type SavedReply, type Team } from "@/lib/tickets";
+import { type NotifyPrefs, type Person, type SavedReply, type Team } from "@/lib/tickets";
 import { Dialog, ErrorNote, Loading, PageHead } from "@/components/ui";
 
 const PRIOS = ["urgent", "high", "normal", "low"] as const;
@@ -19,7 +19,9 @@ export default function Helpdesk() {
   const people = useApi<Person[]>("/v1/manage/helpdesk/people");
   const replies = useApi<SavedReply[]>("/v1/manage/saved-replies");
   const mailbox = useApi<{ address: string; inbound: boolean; outbound: boolean; state: { last_poll_at: string | null; last_error: string | null } | null; outbox: Record<string, number> }>("/v1/manage/helpdesk/mailbox");
-  const prefs = useApi<{ emailNotifications?: boolean }>("/v1/manage/me/prefs");
+  const prefs = useApi<NotifyPrefs>("/v1/manage/me/prefs");
+  const bots = useApi<Bots>("/v1/manage/helpdesk/bots");
+  const [channelsOf, setChannelsOf] = useState<Person | null>(null);
   const act = useAction();
   const [newTeam, setNewTeam] = useState(false);
   const [edit, setEdit] = useState<SavedReply | "new" | null>(null);
@@ -47,27 +49,13 @@ export default function Helpdesk() {
           {!teams.data ? (
             <Loading />
           ) : (
-            teams.data.map((t) => <TeamCard key={t.id} team={t} people={people.data ?? []} canEdit={lead(t)} admin={admin} meId={me.id} onChanged={teams.reload} act={act} />)
+            teams.data.map((t) => <TeamCard key={t.id} team={t} people={people.data ?? []} canEdit={lead(t)} admin={admin} meId={me.id} onChanged={teams.reload} act={act} onChannels={setChannelsOf} />)
           )}
         </div>
 
         <div className="stack">
-          <section className="card">
-            <div className="card-head">
-              <h2>اعلان‌های من</h2>
-            </div>
-            <div className="card-body stack">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={prefs.data?.emailNotifications !== false}
-                  onChange={(e) => act.run(async () => (await api("/v1/manage/me/prefs", { method: "PUT", body: { emailNotifications: e.target.checked } }), prefs.reload()))}
-                />
-                اعلان‌ها به ایمیل من هم فرستاده شود
-              </label>
-              <p className="small muted">ایمیل اعلان فقط شمارهٔ تیکت و پیوند کنسول را دارد، نه اطلاعات مشتری.</p>
-            </div>
-          </section>
+          <MyNotifications prefs={prefs.data} reload={prefs.reload} bots={bots.data} />
+          {admin && <BotsCard bots={bots.data} reload={bots.reload} />}
 
           <section className="card">
             <div className="card-head">
@@ -122,13 +110,21 @@ export default function Helpdesk() {
         </div>
       </div>
 
+      {channelsOf && (
+        <PersonChannels
+          person={channelsOf}
+          bots={bots.data}
+          onClose={() => setChannelsOf(null)}
+          onDone={() => (people.reload(), channelsOf.id === me.id && prefs.reload())}
+        />
+      )}
       <NewTeam open={newTeam} onClose={() => setNewTeam(false)} onDone={teams.reload} />
       {edit && <ReplyEditor reply={edit === "new" ? null : edit} teams={teams.data ?? []} onClose={() => setEdit(null)} onDone={replies.reload} />}
     </>
   );
 }
 
-function TeamCard({ team, people, canEdit, admin, meId, onChanged, act }: { team: Team; people: Person[]; canEdit: boolean; admin: boolean; meId: string; onChanged: () => void; act: ReturnType<typeof useAction> }) {
+function TeamCard({ team, people, canEdit, admin, meId, onChanged, act, onChannels }: { team: Team; people: Person[]; canEdit: boolean; admin: boolean; meId: string; onChanged: () => void; act: ReturnType<typeof useAction>; onChannels: (p: Person) => void }) {
   const [sla, setSla] = useState(() => Object.fromEntries(PRIOS.map((p) => [p, { ...DEFAULT[p]!, ...team.sla[p] }])));
   const [add, setAdd] = useState("");
   const members = team.members;
@@ -170,6 +166,7 @@ function TeamCard({ team, people, canEdit, admin, meId, onChanged, act }: { team
               <th>عضو</th>
               <th>نقش</th>
               <th>در دسترس</th>
+              <th>اعلان</th>
               {canEdit && <th className="sr-only">کارها</th>}
             </tr>
           </thead>
@@ -190,6 +187,13 @@ function TeamCard({ team, people, canEdit, admin, meId, onChanged, act }: { team
                   )}
                 </td>
                 <td>{m.available ? <span className="badge ok">بله</span> : <span className="badge">خیر</span>}</td>
+                <td>
+                  <ChannelBadges
+                    person={people.find((p) => p.id === m.id)}
+                    onEdit={admin ? () => { const p = people.find((x) => x.id === m.id); if (p) onChannels(p); } : undefined}
+                    name={m.name}
+                  />
+                </td>
                 {canEdit && (
                   <td>
                     <button type="button" className="btn sm ghost" onClick={() => saveMembers(members.filter((x) => x.id !== m.id).map((x) => ({ id: x.id, role: x.role })))}>
@@ -336,6 +340,209 @@ function ReplyEditor({ reply, teams, onClose, onDone }: { reply: SavedReply | nu
         </label>
       ))}
       <p className="small muted">پاسخ به زبان مشتری درج می‌شود. {"{name}"} نام مشتری و {"{number}"} شمارهٔ تیکت است.</p>
+      <ErrorNote error={act.error} />
+    </Dialog>
+  );
+}
+
+type Bots = { bots: { channel: "telegram" | "bale"; configured: boolean; botName: string | null; updatedAt: string | null }[]; outbox: Record<string, number>; lastError: string | null };
+const CHANNEL = { telegram: "تلگرام", bale: "بله" } as const;
+const PREF = { telegram: "telegramChatId", bale: "baleChatId" } as const;
+const CHAT_ID = /^(-?\d{1,20}|@[A-Za-z0-9_]{5,32})$/;
+
+/** Who hears about a member's tickets, and where. */
+function ChannelBadges({ person, onEdit, name }: { person?: Person; onEdit?: () => void; name: string }) {
+  const n = person?.notify;
+  const on = [n?.emailNotifications !== false && "ایمیل", n?.telegramChatId && "تلگرام", n?.baleChatId && "بله"].filter(Boolean) as string[];
+  return (
+    <span className="row" style={{ gap: 4, flexWrap: "wrap" }}>
+      {on.length ? on.map((x) => <span key={x} className="badge ok">{x}</span>) : <span className="badge">فقط کنسول</span>}
+      {onEdit && (
+        <button type="button" className="btn sm ghost" onClick={onEdit} aria-label={`کانال‌های اعلان ${name}`}>
+          تنظیم
+        </button>
+      )}
+    </span>
+  );
+}
+
+/** Your own channels: email, and a chat id per messenger (with a test message). */
+function MyNotifications({ prefs, reload, bots }: { prefs: NotifyPrefs | null | undefined; reload: () => void; bots: Bots | null | undefined }) {
+  const act = useAction();
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2 className="row">
+          <BellRinging size={18} aria-hidden /> اعلان‌های من
+        </h2>
+      </div>
+      <div className="card-body stack">
+        <p className="small muted">تیکت تازهٔ تیم‌های شما (و ارجاع، پاسخ مشتری و گذشتن مهلت) در کنسول و هر کانالی که اینجا روشن است به شما خبر داده می‌شود. پیام‌ها فقط شمارهٔ تیکت، تیم و پیوند کنسول را دارند، نه اطلاعات مشتری.</p>
+        <label className="check">
+          <input type="checkbox" checked={prefs?.emailNotifications !== false} onChange={(e) => act.run(async () => (await api("/v1/manage/me/prefs", { method: "PUT", body: { emailNotifications: e.target.checked } }), reload()))} />
+          اعلان‌ها به ایمیل من هم فرستاده شود
+        </label>
+        {(["telegram", "bale"] as const).map((ch) => (
+          <ChatIdField key={ch} channel={ch} value={prefs?.[PREF[ch]] ?? ""} bot={bots?.bots.find((b) => b.channel === ch)} save={(v) => act.run(async () => (await api("/v1/manage/me/prefs", { method: "PUT", body: { [PREF[ch]]: v } }), reload()), "ذخیره شد.")} test={() => act.run(async () => void (await api("/v1/manage/me/prefs/test", { body: { channel: ch } })), `پیام آزمایشی به ${CHANNEL[ch]} فرستاده شد.`)} busy={act.busy} />
+        ))}
+        <ErrorNote error={act.error} />
+        {act.done && (
+          <div className="note ok" role="status">
+            {act.done}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ChatIdField({ channel, value, bot, save, test, busy }: { channel: "telegram" | "bale"; value: string; bot?: Bots["bots"][number]; save: (v: string | null) => void; test?: () => void; busy: boolean }) {
+  const [v, setV] = useState(value);
+  const [prev, setPrev] = useState(value);
+  if (prev !== value) {
+    setPrev(value);
+    setV(value);
+  }
+  const ok = !v.trim() || CHAT_ID.test(v.trim());
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <label className="f">
+        <span>
+          شناسهٔ گفتگو در {CHANNEL[channel]} {bot?.botName && <span className="muted small" dir="ltr">({bot.botName})</span>}
+        </span>
+        <div className="row" style={{ gap: 6 }}>
+          <input dir="ltr" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} placeholder="123456789" aria-invalid={!ok || undefined} style={{ inlineSize: 180 }} />
+          <button type="button" className="btn sm" disabled={!ok || busy || v.trim() === value} onClick={() => save(v.trim() || null)}>
+            ذخیره
+          </button>
+          {test && (
+            <button type="button" className="btn sm ghost" disabled={!value || !bot?.configured || busy} onClick={test}>
+              <PaperPlaneTilt size={14} aria-hidden /> پیام آزمایشی
+            </button>
+          )}
+        </div>
+      </label>
+      {!bot?.configured ? (
+        <span className="small muted">ربات {CHANNEL[channel]} هنوز تنظیم نشده (مدیر کل: کارت «ربات‌های اعلان»).</span>
+      ) : (
+        <span className="small muted">
+          به {bot.botName ?? "ربات"} در {CHANNEL[channel]} یک پیام (مثلاً /start) بدهید؛ مدیر کل شناسهٔ شما را در فهرست «گفتگوهای اخیر» می‌بیند. خالی بگذارید تا خاموش شود.
+        </span>
+      )}
+      {!ok && <span className="small" style={{ color: "var(--bad, #c0392b)" }}>فقط عدد (برای گروه با منفی) یا ‎@نام‌کانال</span>}
+    </div>
+  );
+}
+
+/** Super admin: one bot per messenger (token checked with the messenger), and the send queue. */
+function BotsCard({ bots, reload }: { bots: Bots | null | undefined; reload: () => void }) {
+  const act = useAction();
+  const [token, setToken] = useState<Record<string, string>>({});
+  const [chats, setChats] = useState<Record<string, { id: string; name: string; username: string | null; type: string }[]>>({});
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2 className="row">
+          <PaperPlaneTilt size={18} aria-hidden /> ربات‌های اعلان (تلگرام و بله)
+        </h2>
+      </div>
+      <div className="card-body stack small">
+        <p className="muted">در تلگرام از ‎@BotFather و در بله از «بازوی بات‌فادر» یک ربات بسازید و توکنش را اینجا بگذارید. هر همکار باید یک بار به ربات پیام بدهد تا شناسه‌اش در «گفتگوهای اخیر» بیاید.</p>
+        {!bots ? (
+          <Loading rows={2} />
+        ) : (
+          bots.bots.map((b) => (
+            <div key={b.channel} className="stack" style={{ gap: 6 }}>
+              <div className="row">
+                <strong>{CHANNEL[b.channel]}</strong>
+                <span className={`badge ${b.configured ? "ok" : "warn"}`}>{b.configured ? `فعال ${b.botName ?? ""}` : "تنظیم نشده"}</span>
+                {b.updatedAt && <span className="muted">{ago(b.updatedAt)}</span>}
+              </div>
+              <div className="row" style={{ gap: 6 }}>
+                <input dir="ltr" type="password" autoComplete="off" aria-label={`توکن ربات ${CHANNEL[b.channel]}`} placeholder="123456:ABC…" value={token[b.channel] ?? ""} onChange={(e) => setToken({ ...token, [b.channel]: e.target.value })} style={{ inlineSize: 240 }} />
+                <button type="button" className="btn sm primary" disabled={!token[b.channel]?.trim() || act.busy} onClick={() => act.run(async () => (await api(`/v1/manage/helpdesk/bots/${b.channel}`, { method: "PUT", body: { token: token[b.channel]!.trim() } }), setToken({ ...token, [b.channel]: "" }), reload()), "ربات ذخیره شد.")}>
+                  ذخیرهٔ توکن
+                </button>
+                {b.configured && (
+                  <>
+                    <button type="button" className="btn sm" disabled={act.busy} onClick={() => act.run(async () => setChats({ ...chats, [b.channel]: await api(`/v1/manage/helpdesk/bots/${b.channel}/chats`) }))}>
+                      گفتگوهای اخیر
+                    </button>
+                    <button type="button" className="btn sm ghost danger" disabled={act.busy} onClick={() => confirm(`ربات ${CHANNEL[b.channel]} برداشته شود؟`) && act.run(async () => (await api(`/v1/manage/helpdesk/bots/${b.channel}`, { method: "PUT", body: { token: null } }), reload()))}>
+                      برداشتن
+                    </button>
+                  </>
+                )}
+              </div>
+              {chats[b.channel] && (
+                chats[b.channel]!.length ? (
+                  <ul className="plain">
+                    {chats[b.channel]!.map((c) => (
+                      <li key={c.id}>
+                        {c.name} {c.username && <span dir="ltr">@{c.username}</span>} · <span className="mono" dir="ltr">{c.id}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="muted">هنوز کسی به ربات پیام نداده است.</span>
+                )
+              )}
+            </div>
+          ))
+        )}
+        {bots && (
+          <div className="muted">
+            صف پیام‌ها: {num(bots.outbox.pending ?? 0)} در انتظار · {num(bots.outbox.sent ?? 0)} فرستاده · {num(bots.outbox.dead ?? 0)} ناموفق
+          </div>
+        )}
+        {bots?.lastError && <div className="note bad" dir="auto">{bots.lastError}</div>}
+        <ErrorNote error={act.error} />
+        {act.done && (
+          <div className="note ok" role="status">
+            {act.done}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Super admin sets a colleague's channels. */
+function PersonChannels({ person, bots, onClose, onDone }: { person: Person; bots: Bots | null | undefined; onClose: () => void; onDone: () => void }) {
+  const act = useAction();
+  const n = person.notify ?? {};
+  const [email, setEmail] = useState(n.emailNotifications !== false);
+  const [ids, setIds] = useState({ telegram: n.telegramChatId ?? "", bale: n.baleChatId ?? "" });
+  const valid = (["telegram", "bale"] as const).every((c) => !ids[c].trim() || CHAT_ID.test(ids[c].trim()));
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={`کانال‌های اعلان ${person.name}`}
+      footer={
+        <button
+          type="button"
+          className="btn primary"
+          disabled={!valid || act.busy}
+          onClick={() => act.run(async () => (await api(`/v1/manage/helpdesk/people/${person.id}/prefs`, { method: "PUT", body: { emailNotifications: email, telegramChatId: ids.telegram.trim() || null, baleChatId: ids.bale.trim() || null } }), onDone(), onClose()))}
+        >
+          ذخیره
+        </button>
+      }
+    >
+      <label className="check">
+        <input type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} />
+        ایمیل
+      </label>
+      {(["telegram", "bale"] as const).map((ch) => (
+        <label key={ch} className="f">
+          <span>
+            شناسهٔ گفتگو در {CHANNEL[ch]} {!bots?.bots.find((b) => b.channel === ch)?.configured && <span className="muted small">(ربات تنظیم نشده)</span>}
+          </span>
+          <input dir="ltr" value={ids[ch]} onChange={(e) => setIds({ ...ids, [ch]: e.target.value })} placeholder="123456789" aria-invalid={(!!ids[ch].trim() && !CHAT_ID.test(ids[ch].trim())) || undefined} />
+        </label>
+      ))}
+      <p className="small muted">شناسه را از «گفتگوهای اخیر» در کارت ربات‌ها بردارید (همکار باید اول به ربات پیام داده باشد). خالی یعنی خاموش.</p>
       <ErrorNote error={act.error} />
     </Dialog>
   );
