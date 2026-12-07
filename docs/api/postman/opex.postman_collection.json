@@ -5535,6 +5535,97 @@
             },
             "description": "Source: media/routes.ts"
           }
+        },
+        {
+          "name": "Rename an asset in the library",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/media/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "media",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"cover-tube-white.webp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Changes only the name shown in the library and used by search. The public URL (`/media/<id>.<ext>`) stays the same.\n\nSource: media/routes.ts"
+          }
+        },
+        {
+          "name": "Save an edited copy of an image (crop, rotate, flip)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/media/:id/edit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "media",
+                ":id",
+                "edit"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"crop\": {\n    \"x\": 120,\n    \"y\": 0,\n    \"width\": 1600,\n    \"height\": 900\n  },\n  \"rotate\": 0,\n  \"flip_h\": false,\n  \"name\": \"hero-16x9.webp\",\n  \"compress\": \"original\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Raster images only (JPEG, PNG, WebP, AVIF, GIF; animated images keep their first frame). The transform runs in this order: `rotate` (clockwise), `flip_h`, `flip_v`, then `crop` in pixels of the rotated and flipped image. The original is never changed (an asset id never changes content): the result is stored as a new asset, inspected and scanned like an upload, then compressed as `compress` asks (default `original`: the source format at full quality). An identical result returns the existing asset.\n\nSource: media/routes.ts"
+          }
         }
       ]
     },

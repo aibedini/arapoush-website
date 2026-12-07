@@ -53,6 +53,7 @@ Locally the tests use the installed Chrome. In CI they use Playwright's Chromium
 | console | `components/studio/PartsLibrary.stories.tsx` | parts of a line (fixtures), switching line, approving a closure with its suggested mounting |
 | console | `components/catalogue/CatalogueManager.stories.tsx` | overview, closure fit and undo, shape sizes, id rename saved with its references |
 | console | `components/FieldEditor.stories.tsx` | localized text, all languages, list of items, choice |
+| console | `components/MediaLibrary.stories.tsx` | masonry library (shapes kept, fonts not editable), crop to 16:9 saved as a copy, picker: rotate then save and pick |
 | console | `components/slider/fields.stories.tsx` | slider inspector fields: desktop, mobile override with reset, three languages |
 
 ## Conventions
