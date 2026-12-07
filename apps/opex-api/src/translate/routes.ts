@@ -16,6 +16,7 @@ import {
   type TranslateMode,
 } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
+import { aiStatus } from "../ai/settings.ts";
 import { audit } from "../audit/audit.ts";
 import { requireOperator } from "../auth/guards.ts";
 import { actorOf } from "../auth/principal.ts";
@@ -77,7 +78,7 @@ export async function translateModule(app: FastifyInstance, deps: Deps) {
       taxonomy = { total: withText.length, filled: perLocale([...LOCALES], (l) => withText.filter((v) => hasText(v, l)).length) };
     }
     return {
-      ai: !!config.ANTHROPIC_API_KEY,
+      ai: (await aiStatus(deps)).text,
       locales: LOCALES.map((code) => ({ code, ...LOCALE_INFO[code] })),
       entries,
       posts,
@@ -102,7 +103,7 @@ export async function translateModule(app: FastifyInstance, deps: Deps) {
     const segments = targets.reduce((n, x) => n + x.segments.length, 0);
     if (job.dryRun || !segments) return { segments, written: 0, perLocale: perLocale(job.to, () => 0), revision: null };
 
-    const out = await translate(config, req.log, { from: job.from, targets, note: job.note });
+    const out = await translate(deps, req.log, { from: job.from, targets, note: job.note });
     const done = new Map<string, { source: string; out: Partial<Record<Locale, string>> }>();
     for (const l of leaves) {
       const o: Partial<Record<Locale, string>> = {};
@@ -149,7 +150,7 @@ export async function translateModule(app: FastifyInstance, deps: Deps) {
     const segments = plans.reduce((n, p) => n + p.segments.length, 0);
     if (job.dryRun || !segments) return { segments, written: 0, perLocale: perLocale(job.to, () => 0), revisionId: null };
 
-    const out = await translate(config, req.log, { from: job.from, targets: plans.map((p) => ({ to: p.to, segments: p.segments })), note: job.note });
+    const out = await translate(deps, req.log, { from: job.from, targets: plans.map((p) => ({ to: p.to, segments: p.segments })), note: job.note });
 
     return db.tx(async (q) => {
       const locked = await loadPost(q, tenant, id, true);
@@ -211,7 +212,7 @@ export async function translateModule(app: FastifyInstance, deps: Deps) {
     }));
     const segments = targets.reduce((n, x) => n + x.segments.length, 0);
     if (job.dryRun || !segments) return { segments, written: 0, perLocale: perLocale(job.to, () => 0) };
-    const out = await translate(config, req.log, { from: job.from, targets, note: job.note });
+    const out = await translate(deps, req.log, { from: job.from, targets, note: job.note });
 
     return db.tx(async (q) => {
       const fresh = await taxonomyValues(q, tenant);

@@ -1,0 +1,99 @@
+import { z } from "zod";
+import type { Deps } from "../app.ts";
+import { inquiryKeys } from "../inquiries/crypto.ts";
+
+/**
+ * AI services the console uses (translation, article drafting, keyword suggestions, cover images).
+ * Stored in site_settings as section "ai"; API keys are encrypted and never returned. The server's
+ * ANTHROPIC_API_KEY, when set, is the text service while no other is chosen.
+ */
+export const TEXT_PROVIDERS = ["none", "anthropic", "deepseek", "openai"] as const;
+export const IMAGE_PROVIDERS = ["none", "openai"] as const;
+export type TextProvider = Exclude<(typeof TEXT_PROVIDERS)[number], "none">;
+
+/** Default model per provider (the editor can name another). */
+export const DEFAULT_MODEL: Record<TextProvider | "openai-image", string> = {
+  anthropic: "claude-opus-5-5",
+  deepseek: "deepseek-chat",
+  openai: "gpt-4.1",
+  "openai-image": "gpt-image-1",
+};
+
+const Key = z.string().max(400).nullable().default(null).describe("Stored encrypted; answered as •••••• when set.");
+export const AiConfig = z.strictObject({
+  text: z.strictObject({ provider: z.enum(TEXT_PROVIDERS).default("none"), apiKey: Key, model: z.string().max(100).default("") }).default({ provider: "none", apiKey: null, model: "" }),
+  image: z.strictObject({ provider: z.enum(IMAGE_PROVIDERS).default("none"), apiKey: Key, model: z.string().max(100).default("") }).default({ provider: "none", apiKey: null, model: "" }),
+});
+export type AiConfigT = z.infer<typeof AiConfig>;
+
+export type TextAi = { provider: TextProvider; apiKey: string; model: string; source: "settings" | "env" };
+export type ImageAi = { provider: "openai"; apiKey: string; model: string };
+export type Ai = { text: TextAi | null; image: ImageAi | null };
+
+const MASK = "••••••";
+const ROW = "settings:ai";
+
+async function row(deps: Deps) {
+  const [r] = await deps.db.q<{ data: unknown }>(`SELECT data FROM site_settings WHERE tenant_id = $1 AND section = 'ai'`, [deps.config.TENANT]);
+  const parsed = AiConfig.safeParse(r?.data ?? {});
+  return parsed.success ? parsed.data : AiConfig.parse({});
+}
+
+function open(deps: Deps, v: string | null): string | null {
+  if (!v) return null;
+  try {
+    const [, keyId, payload] = v.split(":");
+    return String(inquiryKeys(deps.config).decrypt(ROW, keyId!, payload!));
+  } catch {
+    return null;
+  }
+}
+
+/** The settings for the console: keys masked. `envText` says the server key is in use. */
+export async function loadAiConfig(deps: Deps) {
+  const c = await row(deps);
+  return {
+    config: { text: { ...c.text, apiKey: c.text.apiKey ? MASK : null }, image: { ...c.image, apiKey: c.image.apiKey ? MASK : null } },
+    env: { anthropicKey: !!deps.config.ANTHROPIC_API_KEY },
+  };
+}
+
+/** Saves; a masked key keeps the stored one, an empty key removes it. */
+export async function saveAiConfig(deps: Deps, next: AiConfigT, by: string) {
+  const cur = await row(deps);
+  const keys = inquiryKeys(deps.config);
+  const seal = (v: string | null, old: string | null) => {
+    if (v === MASK) return old;
+    if (!v?.trim()) return null;
+    const e = keys.encrypt(ROW, v.trim());
+    return `enc:${e.keyId}:${e.payload}`;
+  };
+  const stored: AiConfigT = {
+    text: { ...next.text, apiKey: seal(next.text.apiKey, cur.text.apiKey) },
+    image: { ...next.image, apiKey: seal(next.image.apiKey, cur.image.apiKey) },
+  };
+  await deps.db.q(
+    `INSERT INTO site_settings (tenant_id, section, data, updated_by) VALUES ($1,'ai',$2::jsonb,$3)
+     ON CONFLICT (tenant_id, section) DO UPDATE SET data = EXCLUDED.data, updated_by = EXCLUDED.updated_by, updated_at = clock_timestamp()`,
+    [deps.config.TENANT, JSON.stringify(stored), by],
+  );
+  return { text: { ...stored.text, apiKey: stored.text.apiKey ? MASK : null }, image: { ...stored.image, apiKey: stored.image.apiKey ? MASK : null } };
+}
+
+/** The services to call now (null = off). */
+export async function resolveAi(deps: Deps): Promise<Ai> {
+  const c = await row(deps);
+  let text: TextAi | null = null;
+  const key = open(deps, c.text.apiKey);
+  if (c.text.provider !== "none" && key) text = { provider: c.text.provider, apiKey: key, model: c.text.model || DEFAULT_MODEL[c.text.provider], source: "settings" };
+  else if (deps.config.ANTHROPIC_API_KEY) text = { provider: "anthropic", apiKey: deps.config.ANTHROPIC_API_KEY, model: DEFAULT_MODEL.anthropic, source: "env" };
+  const imageKey = open(deps, c.image.apiKey);
+  const image: ImageAi | null = c.image.provider === "openai" && imageKey ? { provider: "openai", apiKey: imageKey, model: c.image.model || DEFAULT_MODEL["openai-image"] } : null;
+  return { text, image };
+}
+
+/** What the editor may offer: text AI, web research (Claude's web search) and image generation. */
+export async function aiStatus(deps: Deps) {
+  const ai = await resolveAi(deps);
+  return { text: !!ai.text, provider: ai.text?.provider ?? null, search: ai.text?.provider === "anthropic", image: !!ai.image };
+}

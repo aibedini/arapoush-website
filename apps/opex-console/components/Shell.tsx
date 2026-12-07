@@ -34,6 +34,7 @@ import {
   Database,
   Article,
   Translate,
+  Sparkle,
   type Icon,
 } from "@phosphor-icons/react";
 
@@ -75,6 +76,7 @@ const NAV: { group: string; items: Item[] }[] = [
     group: "تنظیمات",
     items: [
       { href: "/settings", label: "تنظیمات سایت", icon: GearSix, perm: "settings.read" },
+      { href: "/ai", label: "هوش مصنوعی (کلیدها)", icon: Sparkle, perm: "settings.read" },
       { href: "/backups", label: "پشتیبان‌گیری", icon: Database, perm: "backup.read" },
       { href: "/helpdesk", label: "تیم‌ها و پاسخ‌های آماده", icon: UsersThree, perm: "teams.read" },
       { href: "/operators", label: "کاربران و دسترسی‌ها", icon: IdentificationCard, perm: "users.read" },

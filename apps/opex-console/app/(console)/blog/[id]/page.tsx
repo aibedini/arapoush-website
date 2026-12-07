@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BLOG_PRODUCTS, emptyTranslation, isLive, latinSlug, LOCALES, slugify, type BlogFaq, type BlogPostData, type BlogSource, type BlogTranslation, type Locale } from "@arapoush/schema";
+import { BLOG_PRODUCTS, bodyText, emptyTranslation, isLive, latinSlug, LOCALES, slugify, type BlogFaq, type BlogPostData, type BlogSource, type BlogTranslation, type Locale } from "@arapoush/schema";
 import { AiTranslateButton } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
 import { can, useAction, useApi, useMe } from "@/lib/hooks";
@@ -11,6 +11,7 @@ import { ago, when } from "@/lib/fa";
 import { ErrorNote, Loading, PageHead } from "@/components/ui";
 import { BlockEditor, ImagePick, Lines } from "../_components/BlockEditor";
 import { SeoPanel } from "../_components/SeoPanel";
+import { AiDraftDialog, SuggestionPanel, type AiStatus, type Suggestion } from "../_components/AiTools";
 import { LOCALE_NAME, nm, PRODUCT_NAME, siteBase, STATUS, type PostDetail, type PostSummary, type Taxonomy } from "../_components/lib";
 
 type Rev = { id: string; number: number; createdAt: string; author: string | null; note: string | null; published: boolean; draft: boolean };
@@ -44,7 +45,7 @@ export default function PostEditor() {
   const tax = useApi<Taxonomy>("/v1/manage/blog/taxonomy");
   const others = useApi<PostSummary[]>("/v1/manage/blog/posts?status=published");
   const revs = useApi<Rev[]>(`/v1/manage/blog/posts/${id}/revisions`);
-  const blogEnv = useApi<{ env: { ai: boolean } }>("/v1/manage/blog/settings");
+  const aiSt = useApi<AiStatus>("/v1/manage/ai/status");
   const act = useAction();
   const [data, setData] = useState<BlogPostData | null>(null);
   const [base, setBase] = useState<string | null>(null);
@@ -53,6 +54,8 @@ export default function PostEditor() {
   const [at, setAt] = useState(() => toLocalInput(new Date(Date.now() + 86_400_000)));
   const [newTag, setNewTag] = useState("");
   const [newCat, setNewCat] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const [sugg, setSugg] = useState<Suggestion | null>(null);
   const slugTouched = useRef<Partial<Record<Locale, boolean>>>({});
 
   useEffect(() => {
@@ -152,7 +155,54 @@ export default function PostEditor() {
       tax.reload();
       update((d) => ({ ...d, categoryId: r.id }));
     }, "دسته ساخته شد. نام و نشانی آن در زبان‌های دیگر را در «تنظیمات بلاگ» کامل کنید.");
-  const ai = !!blogEnv.data?.env.ai;
+  const ai = !!aiSt.data?.text;
+  /** AI suggestions for this language: slug, keyphrase, keywords, tags, SEO title and description. */
+  const suggest = () =>
+    act.run(async () => {
+      await thenSave();
+      const t = data!.translations[loc]!;
+      setSugg(
+        await api<Suggestion>("/v1/manage/blog/ai/suggest", {
+          body: { locale: loc, title: t.title, excerpt: t.excerpt, text: bodyText(t.body).slice(0, 60_000), tags: (tax.data?.tags ?? []).map((x) => nm(x.name)) },
+        }),
+      );
+    });
+  const applySuggestion = (part: keyof Suggestion | "all") =>
+    act.run(async () => {
+      if (!sugg || !tr) return;
+      const all = part === "all";
+      const patch: Partial<BlogTranslation> = {};
+      if ((all || part === "slug") && sugg.slug) {
+        patch.slug = sugg.slug;
+        slugTouched.current[loc] = true;
+      }
+      if (all || part === "keywords") patch.keywords = [...new Set([...(tr.keywords ?? []), ...sugg.keywords])].slice(0, 15);
+      if ((all && !tr.excerpt.trim()) || part === "excerpt") patch.excerpt = sugg.excerpt;
+      const seo = { ...tr.seo };
+      if (all || part === "keyphrase") seo.keyphrase = sugg.keyphrase;
+      if (all || part === "seoTitle") seo.title = sugg.seoTitle;
+      if (all || part === "seoDescription") seo.description = sugg.seoDescription;
+      setTr({ ...patch, seo });
+      if (all || part === "tags") {
+        // Existing tags are ticked; new ones are created (authors may add tags).
+        const ids: string[] = [];
+        for (const name of sugg.tags) {
+          const found = tax.data?.tags.find((x) => Object.values(x.name).some((n) => n?.trim() === name));
+          if (found) ids.push(found.id);
+          else ids.push((await api<{ id: string }>("/v1/manage/blog/tags", { body: { name: { [loc]: name }, slug: latinSlug(name) || slugify(name) } }).catch(() => ({ id: "" }))).id);
+        }
+        tax.reload();
+        update((d) => ({ ...d, tagIds: [...new Set([...d.tagIds, ...ids.filter(Boolean)])].slice(0, 20) }));
+      }
+      if (all) setSugg(null);
+    });
+  const makeCover = () =>
+    act.run(async () => {
+      const t = data!.translations[loc] ?? data!.translations.fa ?? data!.translations.en;
+      if (!t?.title.trim()) throw new Error("اول عنوان مقاله را بنویسید.");
+      const r = await api<{ image: NonNullable<BlogPostData["cover"]> }>("/v1/manage/blog/ai/cover", { body: { title: t.title, topic: t.excerpt.slice(0, 1000) } });
+      update((d) => ({ ...d, cover: r.image }));
+    }, "تصویر شاخص ساخته و در رسانه ذخیره شد. اگر نپسندیدید، دوباره بسازید یا عوض کنید؛ با «ذخیره» روی مقاله می‌ماند.");
   /** AI draft of this language from another one: fills the fields; nothing is saved until "ذخیره". */
   const translate = (from: Locale) =>
     (!tr?.title || confirm(`متن فعلی ${LOCALE_NAME[loc]} با ترجمهٔ ماشینی جایگزین شود؟`)) &&
@@ -256,9 +306,36 @@ export default function PostEditor() {
                 ))}
               </div>
             )}
-            {!ai && editable && blogEnv.data && LOCALES.some((l) => l !== loc && data.translations[l]?.title) && (
+            {ai && editable && (
+              <div className="row" style={{ gap: 6 }}>
+                <button type="button" className="btn sm" onClick={() => setDrafting(true)} disabled={act.busy}>
+                  ✨ نوشتن مقاله با هوش مصنوعی
+                </button>
+                {tr?.title.trim() && (
+                  <button type="button" className="btn sm" onClick={suggest} disabled={act.busy}>
+                    ✨ پیشنهاد کلمات کلیدی، برچسب و نشانی
+                  </button>
+                )}
+              </div>
+            )}
+            {aiSt.data && (
+              <AiDraftDialog
+                open={drafting}
+                onClose={() => setDrafting(false)}
+                locale={loc}
+                status={aiSt.data}
+                onDraft={(d) => {
+                  if (tr?.body.length && !confirm(`متن فعلی ${LOCALE_NAME[loc]} با پیش‌نویس هوش مصنوعی جایگزین شود؟`)) return;
+                  setTr({ ...d.translation, enabled: tr?.enabled ?? true });
+                  slugTouched.current[loc] = true;
+                  if (d.warnings.length) alert(`این لینک‌ها خوانده نشدند:\n${d.warnings.join("\n")}`);
+                }}
+              />
+            )}
+            {sugg && <SuggestionPanel s={sugg} onApply={applySuggestion} onClose={() => setSugg(null)} />}
+            {!ai && editable && aiSt.data && LOCALES.some((l) => l !== loc && data.translations[l]?.title) && (
               <div className="note warn" role="note">
-                <strong>ترجمهٔ خودکار خاموش است.</strong> برای ترجمهٔ خودکار با هوش مصنوعی باید کلید API یک سرویس هوش مصنوعی وصل و فعال باشد. تا آن موقع می‌توانید دستی ترجمه کنید:
+                <strong>ترجمهٔ خودکار خاموش است.</strong> برای ترجمهٔ خودکار با هوش مصنوعی باید کلید API یک سرویس هوش مصنوعی (مثل DeepSeek یا Claude) در صفحهٔ <Link href="/ai">هوش مصنوعی</Link> وصل و فعال باشد. تا آن موقع می‌توانید دستی ترجمه کنید:
                 <div className="row" style={{ gap: 6, marginBlockStart: 6 }}>
                   {LOCALES.filter((l) => l !== loc && data.translations[l]?.title).map((l) => (
                     <button key={l} type="button" className="btn sm" onClick={() => copyFrom(l)}>
@@ -538,6 +615,13 @@ export default function PostEditor() {
               </div>
               <div className="card-body stack">
                 <ImagePick label="تصویر شاخص" value={data.cover} onChange={(cover) => update((d) => ({ ...d, cover }))} />
+                {aiSt.data?.image ? (
+                  <button type="button" className="btn sm" style={{ justifySelf: "start" }} onClick={makeCover} disabled={act.busy}>
+                    {act.busy ? "…" : "✨ ساخت تصویر شاخص با هوش مصنوعی"}
+                  </button>
+                ) : (
+                  aiSt.data && <span className="small muted">برای ساخت تصویر شاخص با هوش مصنوعی، کلید تصویر را در صفحهٔ <Link href="/ai">هوش مصنوعی</Link> وارد کنید.</span>
+                )}
                 <label className="f">
                   <span>دسته</span>
                   <select value={data.categoryId ?? ""} onChange={(e) => update((d) => ({ ...d, categoryId: e.target.value || null }))}>

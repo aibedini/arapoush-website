@@ -485,7 +485,7 @@ export const BLOG_EXTRA = {
     method: "POST",
     path: "/v1/manage/blog/posts/:id/translate",
     summary: "AI draft of one translation from another (Claude), not saved",
-    description: "Needs ANTHROPIC_API_KEY on the server. The editor reviews the draft and saves it like any other edit.",
+    description: "Needs an AI service (Settings → AI, or ANTHROPIC_API_KEY on the server). The editor reviews the draft and saves it like any other edit.",
     role: "operator",
     params: Params,
     body: z.strictObject({ from: LocaleKey, to: LocaleKey }),
@@ -494,7 +494,7 @@ export const BLOG_EXTRA = {
     errors: [
       { status: 404, code: "NOT_FOUND", when: "No such post or source translation." },
       { status: 403, code: "NOT_YOUR_POST", when: "Someone else's post and you lack blog.edit_others." },
-      { status: 503, code: "AI_OFF", when: "ANTHROPIC_API_KEY is not set on the server." },
+      { status: 503, code: "AI_OFF", when: "No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server)." },
       { status: 502, code: "AI_FAILED", when: "The AI service failed or declined; try again." },
     ],
     audit: ["blog.post.translate"],

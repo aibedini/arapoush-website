@@ -245,8 +245,10 @@ category, and overlap of title and keyword words.
 - The editor can draft one language from another with Claude (`claude-opus-5-5`, structured
   output, server-side refusal fallback).
 - The draft fills the form; nothing is saved until the editor saves.
-- It needs `ANTHROPIC_API_KEY` on the server, and is off without it.
-- The article text is sent to Anthropic's API, so leave the key unset if that is not acceptable.
+- It needs an AI service (Console → هوش مصنوعی: Claude, DeepSeek or OpenAI; or `ANTHROPIC_API_KEY`
+  on the server), and is off without it. The editor also drafts articles, suggests keywords, tags
+  and slugs, and generates cover images (see `docs/opex/ai-translation.md`).
+- The article text is sent to the chosen AI service, so set none if that is not acceptable.
 
 **Reserved slugs:** `page`, `category`, `author`, `preview`, `feed`, `search`,
 `newsletter`.

@@ -111,6 +111,116 @@
       ]
     },
     {
+      "name": "AI",
+      "item": [
+        {
+          "name": "AI services (text and images); keys masked",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/ai/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "ai",
+                "settings"
+              ]
+            },
+            "description": "Source: ai/routes.ts"
+          }
+        },
+        {
+          "name": "Choose the AI services and their keys (Claude, DeepSeek, OpenAI; OpenAI images)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/ai/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "ai",
+                "settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Keys are stored encrypted. Send `••••••` to keep a stored key, an empty value or null to remove it.\n\nSource: ai/routes.ts"
+          }
+        },
+        {
+          "name": "Which AI tools the editors can use",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/ai/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "ai",
+                "status"
+              ]
+            },
+            "description": "Source: ai/routes.ts"
+          }
+        },
+        {
+          "name": "Send one short request to the text service to check the key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/ai/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "ai",
+                "test"
+              ]
+            },
+            "description": "Source: ai/routes.ts"
+          }
+        }
+      ]
+    },
+    {
       "name": "Approval policies",
       "item": [
         {
@@ -722,6 +832,126 @@
     {
       "name": "Blog",
       "item": [
+        {
+          "name": "Generate a featured image for a post and add it to the media library",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/blog/ai/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "blog",
+                "ai",
+                "cover"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Source: ai/routes.ts"
+          }
+        },
+        {
+          "name": "AI writes an article draft from links, or researches a topic on the web and writes it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/blog/ai/draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "blog",
+                "ai",
+                "draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locale\": \"fa\",\n  \"mode\": \"links\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`links`: the pages are read on the server and the article is written from them (they become its sources). `topic`: the AI searches the web first (needs Claude as the service). Nothing is saved; the editor reviews and edits the draft.\n\nSource: ai/routes.ts"
+          }
+        },
+        {
+          "name": "AI suggestions for a post: English slug, focus keyphrase, keywords, tags, SEO title and description",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/blog/ai/suggest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "blog",
+                "ai",
+                "suggest"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locale\": \"fa\",\n  \"title\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Nothing is saved; the editor picks what to keep.\n\nSource: ai/routes.ts"
+          }
+        },
         {
           "name": "Create a author",
           "request": {
@@ -1579,7 +1809,7 @@
                 }
               }
             },
-            "description": "Needs ANTHROPIC_API_KEY on the server. The editor reviews the draft and saves it like any other edit.\n\nSource: blog/routes.ts"
+            "description": "Needs an AI service (Settings → AI, or ANTHROPIC_API_KEY on the server). The editor reviews the draft and saves it like any other edit.\n\nSource: blog/routes.ts"
           }
         },
         {
