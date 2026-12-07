@@ -686,3 +686,18 @@ body *:lang(fa) {
   text-decoration: none;
   cursor: pointer;
 }
+
+/* animate-ui SlidingNumber (stat counters, tube volume). Its digit columns are 1ch wide, and ch is
+   measured in the first font of the stack: in Persian that is Vazirmatn, an Arabic-only subset whose
+   fallbacks put the Latin digits in Tahoma, wider and taller than the column. The digits then ran
+   into each other and the next digit showed under each column (2026-12-07). Counters are set in
+   the Latin face, each column takes its digit's real width, and clip-path cuts the column exactly
+   (overflow-y: clip alone is missing in older Safari) without moving its baseline. */
+[data-slot="sliding-number"] {
+  font-family: var(--font-helvetica), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+[data-slot="sliding-number-roller"] {
+  width: auto !important;
+  clip-path: inset(0);
+}
