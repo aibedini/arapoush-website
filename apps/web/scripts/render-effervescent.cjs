@@ -1,15 +1,18 @@
 /**
  * Renders the effervescent page's static images from the live 3D model (run against `npm run dev`):
  *   - size-<d>x<h>.webp   every standard size at one shared px-per-mm, so the line-up is to scale
- *   - hero-tube-{wide,tall}-{ltr,rtl}.webp   posters shown until (or instead of) WebGL
+ *   - hero-tube-{wide,tall}-{ltr,rtl}-<hash>.webp   posters shown until (or instead of) WebGL; the
+ *     content hash in the name matters because /images is cached for a year (immutable)
  *   - cap-{spiral,plain}.webp   exploded views of each cap
  *   - uses-tablets.webp   the tube lying with its tablets poured out
  * and writes the render sizes and dimension marks back into content/products/effervescent-tube.json.
  *
  *   node scripts/render-effervescent.cjs [http://localhost:3210] [path/to/chrome]
+ *   (works against `next dev` or a production build: the page exposes its scene with ?render)
  *   ONLY=posters|uses node scripts/render-effervescent.cjs   (just the hero posters, or the uses image)
  */
 const fs = require("fs");
+const crypto = require("crypto");
 const path = require("path");
 const sharp = require("sharp");
 const puppeteer = require("puppeteer-core");
@@ -23,7 +26,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function ready(page, url, viewport) {
   await page.setViewport(viewport);
-  await page.goto(base + url, { waitUntil: "load" });
+  await page.goto(base + url + (url.includes("?") ? "&render" : ""), { waitUntil: "load" });
   await page.mouse.move(10, 10);
   await page.keyboard.press("Shift");
   await page.waitForFunction(() => window.__effScene, { timeout: 60000 });
@@ -34,7 +37,7 @@ const png = (dataUrl) => Buffer.from(dataUrl.split(",")[1], "base64");
 
 (async () => {
   const product = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
-  const browser = await puppeteer.launch({ executablePath: chrome, headless: "new", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const browser = await puppeteer.launch({ executablePath: chrome, headless: "new", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", ...(process.getuid?.() === 0 ? ["--no-sandbox"] : [])] });
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.error("pageerror", e.message));
 
@@ -118,8 +121,12 @@ const png = (dataUrl) => Buffer.from(dataUrl.split(",")[1], "base64");
         hero.d,
         hero.h,
       );
-      await sharp(png(shot)).resize(vp.width, vp.height).webp({ quality: 82, alphaQuality: 85 }).toFile(path.join(out, `hero-tube-${kind}-${dir}.webp`));
-      console.log("poster", kind, dir);
+      const webp = await sharp(png(shot)).resize(vp.width, vp.height).webp({ quality: 82, alphaQuality: 85 }).toBuffer();
+      const name = `hero-tube-${kind}-${dir}-${crypto.createHash("sha256").update(webp).digest("hex").slice(0, 8)}.webp`;
+      // Older posters stay: a published page in OPEX may still point at them until it is updated.
+      fs.writeFileSync(path.join(out, name), webp);
+      product.images.posters = { ...product.images.posters, [`${kind}-${dir}`]: { src: `/images/eff/${name}`, width: vp.width, height: vp.height } };
+      console.log("poster", kind, dir, name);
     }
   }
   product.images.poster = { src: "/images/eff/hero-tube.webp", width: 1600, height: 1000 };

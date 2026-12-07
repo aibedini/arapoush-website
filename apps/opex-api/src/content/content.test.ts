@@ -374,3 +374,29 @@ test("backfill: rewritten seed copy replaces the old seed text, never an operato
     await t.close();
   }
 });
+
+test("backfill: hero posters rendered before the real cap move to the new renders", async () => {
+  const { backfillContent } = await import("./seed.ts");
+  const { getEntry, getRevision, publish, saveDraft } = await import("./service.ts");
+  const { SYSTEM_REQUEST } = await import("../audit/audit.ts");
+  const { setAt } = await import("@arapoush/schema");
+  const type = "product.effervescent.page";
+  const path = "/data/images/posters/wide-rtl/src";
+  const t = await testApp({}, { seed: true });
+  try {
+    const actor = { kind: "system" as const, id: "system:test", display: "test" };
+    const live = async () => t.db.tx(async (q) => (await getRevision(q, (await getEntry(q, t.config.TENANT, type)).published_revision_id!)).data);
+    const fresh = getAt(await live(), path);
+    assert.match(String(fresh), /^\/images\/eff\/hero-tube-wide-rtl-[0-9a-f]{8}\.webp$/);
+    await t.db.tx(async (q) => {
+      const e = await getEntry(q, t.config.TENANT, type);
+      const data = setAt((await getRevision(q, e.draft_revision_id!)).data, path, "/images/eff/hero-tube-wide-rtl.webp");
+      await saveDraft(q, t.config.TENANT, { typeKey: type, data, baseRevisionId: e.draft_revision_id, actor, request: SYSTEM_REQUEST });
+      await publish(q, t.config.TENANT, { typeKey: type, actor, request: SYSTEM_REQUEST, trigger: "seed" });
+    });
+    assert.ok((await backfillContent({ config: t.config, db: t.db })).includes(type));
+    assert.equal(getAt(await live(), path), fresh);
+  } finally {
+    await t.close();
+  }
+});
