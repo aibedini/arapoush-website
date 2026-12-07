@@ -159,4 +159,6 @@ export const REFRESH: { type: string; path: string; was: string }[] = [
   { type: "product.effervescent.page", path: "/productEff/meta/title@en", was: "Effervescent Tablet Tubes with Silica-Gel Caps | Arapoush Gostar" },
   { type: "product.effervescent.page", path: "/productEff/meta/description@en", was: "Effervescent tablet tubes in five standard sizes (Ø22×78, Ø27×86, Ø27×138, Ø27×175, Ø36×96 mm) with silica-gel caps, with or without spiral. 100,000 tubes a day." },
   { type: "product.effervescent.page", path: "/productEff/meta/title@tr", was: "Silika Jel Kapaklı Efervesan Tablet Tüpleri | Arapoush Gostar" },
+  // 2026-12-07: hero posters rendered again with the real cap (E5); new names, as /images is cached immutable.
+  ...(["wide-ltr", "tall-ltr", "wide-rtl", "tall-rtl"] as const).map((k) => ({ type: "product.effervescent.page", path: `/data/images/posters/${k}/src`, was: `/images/eff/hero-tube-${k}.webp` })),
 ];

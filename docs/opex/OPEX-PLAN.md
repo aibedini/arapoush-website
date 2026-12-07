@@ -765,6 +765,10 @@ How the import works:
   scaled by `d / diameter`. To update it, convert the new STEP the same way (occt-import-js →
   gltf-transform weld, quantize, meshopt), replace the file and run `pnpm assets:models`; a web test
   fails while a model in `public/models` is not compressed that way.
+  The live stage waits for the cap model before its first frame (no drawn cap first), and the hero
+  posters show the real cap: `ONLY=posters node scripts/render-effervescent.cjs <site> <chrome>` writes
+  them under content-hashed names (`/images` is cached immutable) and the seed backfill moves pages
+  still on the old poster paths to them.
 - Draft previews show new uploads before publishing: the preview delivery adds a signed `?pv=` (1–2 h,
   key derived from `SESSION_SECRET`) to `/media/…` paths of clean, unpublished assets, and
   `/media/:file` serves them private and `no-store` with it.

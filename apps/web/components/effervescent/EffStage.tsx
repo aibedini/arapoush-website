@@ -43,6 +43,7 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const sticky = useRef<HTMLDivElement>(null);
+  const meter = useRef<HTMLDivElement>(null);
   const scene = useRef<EffScene | null>(null);
   /** The editor's latest stage values (E6), kept for a scene that is still starting. */
   const liveStage = useRef<unknown>(null);
@@ -64,6 +65,30 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
     let idle = 0;
     let kill: (() => void) | null = null;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pct = new Intl.NumberFormat(locale, { style: "percent" });
+
+    // Loading meter: each step of the start sets how far it has really got (`reached`) and how far the
+    // step it is waiting on can take it (`until`). The bar eases to `reached` and creeps towards
+    // `until` meanwhile, so it always moves but never runs ahead of the work.
+    let reached = 0;
+    let until = 0;
+    let shown = 0;
+    let meterRaf = 0;
+    const step = (at: number, next: number) => {
+      reached = Math.max(reached, at);
+      until = Math.max(until, next);
+    };
+    const drawMeter = () => {
+      reached += (until - reached) * 0.012;
+      shown += (reached - shown) * 0.2;
+      const m = meter.current;
+      if (m) {
+        m.style.setProperty("--p", shown.toFixed(4));
+        const label = m.lastElementChild;
+        if (label) label.textContent = pct.format(Math.floor(shown * 100) / 100);
+      }
+      meterRaf = shown < 0.999 ? requestAnimationFrame(drawMeter) : 0;
+    };
 
     const start = async () => {
       // Without a GPU (software WebGL), a live studio would stall the page: keep the rendered poster.
@@ -75,10 +100,16 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
       // eff:start → code → built → warm (live), and eff:content when the cap model is on: read them with
       // performance.getEntriesByType("mark") to measure how long the 3D takes on a real device.
       performance.mark("eff:start");
+      step(0.04, 0.6);
+      meterRaf = requestAnimationFrame(drawMeter);
+      // The real cap is in the first live frame, so its model downloads alongside the 3D code; the
+      // scene's loader then reads it from the HTTP cache.
+      if (content?.capModel?.src) void fetch(content.capModel.src).then((r) => r.arrayBuffer()).catch(() => null);
       try {
         const [{ EffScene }, { ScrollTrigger, registerGsap }] = await Promise.all([import("./EffScene"), import("@/lib/animations/motion")]);
         if (cancelled) return;
         performance.mark("eff:code");
+        step(0.6, 0.8);
         s = new EffScene({
           canvas: canvas.current!,
           reducedMotion: reduced,
@@ -92,8 +123,15 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
         });
         s.setSize(size.d, size.h);
         performance.mark("eff:built");
-        await s.warm();
+        // The live tube appears with its real cap and print, never with the drawn cap first: shaders
+        // compile once the content is on (they would otherwise compile again, synchronously, on the
+        // first frame after it). A slow model gives up after 8 s and arrives later.
+        await Promise.race([s.loaded, new Promise((r) => setTimeout(r, 8000))]);
+        if (cancelled) return;
+        step(0.8, 0.97);
+        await s.warm((done) => step(0.8 + 0.19 * done, 0.97));
         performance.mark("eff:warm");
+        step(1, 1);
         if (cancelled) return;
         scene.current = s;
         if (liveStage.current) s.setStage(liveStage.current);
@@ -141,13 +179,14 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
       clearTimeout(later);
       removeEventListener("load", onLoad);
       intents.forEach((e) => removeEventListener(e, onIntent));
+      cancelAnimationFrame(meterRaf);
       if (typeof cancelIdleCallback === "function") cancelIdleCallback(idle);
       clearTimeout(idle);
       kill?.();
       s?.dispose();
       scene.current = null;
     };
-  }, [side, size.d, size.h, content]);
+  }, [side, size.d, size.h, content, locale]);
 
   // The visual editor and the studio move sizes and positions live (E6); only their edit-mode bridge
   // sends this event, so visitors never see it.
@@ -196,7 +235,12 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
               e.preventDefault();
             }}
           />
-          {status === "loading" && <span className={styles.loader} aria-hidden="true" />}
+          {status === "loading" && (
+            <div ref={meter} className={styles.loader} aria-hidden="true">
+              <span className={styles.loaderBar} />
+              <span className={styles.loaderPct} />
+            </div>
+          )}
         </div>
         {/* Poured tablets react to taps; this button is the same action for keyboards and screen readers. */}
         <button type="button" className={styles.scatter} data-show={poured || undefined} tabIndex={poured ? 0 : -1} aria-hidden={!poured} onClick={() => scene.current?.scatter()}>

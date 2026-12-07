@@ -112,32 +112,43 @@
 .layer[data-ready] .poster img {
   opacity: 0;
 }
+/* Loading meter: a bar filled to --p (0..1, set per frame by EffStage) and the percentage. */
 .loader {
   position: absolute;
   inset-inline: 50% auto;
   bottom: max(24px, calc(48 * var(--u)));
-  width: 120px;
-  height: 2px;
-  margin-inline-start: -60px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: rgba(14, 43, 70, 0.1);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 160px;
+  margin-inline-start: -80px;
+  --p: 0;
 }
-.loader::after {
+.loaderBar {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(14, 43, 70, 0.12);
+}
+.loaderBar::after {
   content: "";
   position: absolute;
   inset: 0;
-  width: 40%;
   background: var(--accent);
-  animation: load 1.1s ease-in-out infinite;
+  transform: scaleX(var(--p));
+  transform-origin: left;
 }
-@keyframes load {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(250%);
-  }
+:global([dir="rtl"]) .loaderBar::after {
+  transform-origin: right;
+}
+.loaderPct {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #0e2b46;
+  min-height: 1.2em;
 }
 
 /* Copy layers scroll over the sticky stage; only the copy itself takes the pointer. */
@@ -1208,9 +1219,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dragIcon::after,
-  .loader::after {
-    animation: none;
-  }
   .size,
   .veil,
   .canvas,

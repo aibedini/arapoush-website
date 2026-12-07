@@ -102,6 +102,10 @@ export class EffScene {
   /** Keep poured tablets off the copy's half of the frame (off for static renders without copy). */
   copyWall = true;
   private warmed = false;
+  /** Shaders are compiling: a rebuild now would dispose materials the compiler waits on. */
+  private warming = false;
+  /** Resolves when the first content (cap model, print images) is on the tube. */
+  readonly loaded: Promise<void>;
 
   constructor(private o: EffSceneOptions) {
     const mobile = matchMedia("(max-width: 767px)").matches;
@@ -113,6 +117,9 @@ export class EffScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1;
+    // Reading each program's info log right after linking waits for the driver to finish compiling,
+    // which turned the parallel compile into seconds of frozen main thread. Development keeps it.
+    this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
 
     // Studio reflections: the room plus a warm champagne softbox on the glass side and a cool one
     // opposite, so glossy plastic picks up both. Generated locally: no HDR download.
@@ -159,7 +166,7 @@ export class EffScene {
     this.content = o.content;
     this.stage = o.content?.stage;
     this.build();
-    void this.setContent(o.content);
+    this.loaded = this.setContent(o.content);
 
     o.canvas.style.touchAction = "pan-y";
     o.canvas.addEventListener("pointerdown", this.down);
@@ -209,7 +216,7 @@ export class EffScene {
     }
     if (rebuild) {
       this.size = this.staged();
-      if (this.warmed) this.build();
+      if (!this.warming) this.build();
       else this.stale = true;
     }
     this.invalidate();
@@ -266,7 +273,7 @@ export class EffScene {
     this.art = { word: c?.word || DRAWN_ART.word, logo, sleeve, tablet, crown, ...(c?.stage ? { tabletColor: c.stage.tabletColor, speckleColor: c.stage.speckleColor } : {}) };
     this.glass.setArt(this.art);
     this.size = this.staged();
-    if (this.warmed) this.build();
+    if (!this.warming) this.build();
     else this.stale = true;
     this.invalidate();
   }
@@ -466,7 +473,8 @@ export class EffScene {
    * Compile every shader in the background (parallel compile where the GPU supports it) before the
    * first frame, so the page never stalls on one long synchronous compile.
    */
-  async warm() {
+  async warm(onProgress?: (done: number) => void) {
+    this.warming = true;
     this.camera.position.set(0, 10, 50);
     this.camera.lookAt(0, 8, 0);
     // Upload textures one per task, so no single frame carries them all.
@@ -487,10 +495,23 @@ export class EffScene {
       const reflection = this.renderer.compileAsync(this.scene, this.camera);
       this.renderer.setRenderTarget(null);
       await Promise.all([reflection, this.renderer.compileAsync(this.scene, this.camera)]);
+      // Each program's uniform table is read on first use, and reading it waits for its compile to
+      // finish. Without parallel compile (KHR_parallel_shader_compile) that put every program's wait
+      // into the first frame (seconds of frozen page on a slow device); one program per task keeps
+      // the page responsive and lets the loading meter count them.
+      const programs = (this.renderer.info.programs ?? []) as unknown as { getUniforms(): unknown; getAttributes(): unknown }[];
+      for (let i = 0; i < programs.length; i++) {
+        programs[i]!.getUniforms();
+        programs[i]!.getAttributes();
+        onProgress?.((i + 1) / programs.length);
+        await new Promise((r) => setTimeout(r, 0));
+        if (this.disposed) return;
+      }
     } catch {
       // Older drivers: fall back to compiling on the first frame.
     }
     this.warmed = true;
+    this.warming = false;
     // Content arrived while compiling: put it on now (same shaders, already compiled).
     if (this.stale) this.build();
     this.stale = false;

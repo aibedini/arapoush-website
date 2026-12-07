@@ -4385,22 +4385,22 @@
     },
     "posters": {
      "wide-ltr": {
-      "src": "/images/eff/hero-tube-wide-ltr.webp",
+      "src": "/images/eff/hero-tube-wide-ltr-68dbac58.webp",
       "width": 1600,
       "height": 1000
      },
      "tall-ltr": {
-      "src": "/images/eff/hero-tube-tall-ltr.webp",
+      "src": "/images/eff/hero-tube-tall-ltr-7e534a34.webp",
       "width": 780,
       "height": 1688
      },
      "wide-rtl": {
-      "src": "/images/eff/hero-tube-wide-rtl.webp",
+      "src": "/images/eff/hero-tube-wide-rtl-485368d3.webp",
       "width": 1600,
       "height": 1000
      },
      "tall-rtl": {
-      "src": "/images/eff/hero-tube-tall-rtl.webp",
+      "src": "/images/eff/hero-tube-tall-rtl-5e94fea6.webp",
       "width": 780,
       "height": 1688
      }
