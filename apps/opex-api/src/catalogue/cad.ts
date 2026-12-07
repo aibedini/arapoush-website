@@ -1,7 +1,7 @@
 /**
  * Factory CAD → web model (T2). STEP/STP is tessellated by OpenCascade (occt-import-js, LGPL-2.1,
  * used unmodified as a library); GLB uploads are read as they are. Both become one GLB in
- * millimetres, cleaned and compressed with glTF Transform (meshopt), plus the facts the console
+ * millimetres, cleaned and compressed with glTF Transform (meshopt, WebP textures), plus the facts the console
  * needs to review it: bounding box, triangle count, parts.
  *
  * Runs inside a worker thread (cadWorker.ts) so a heavy file never blocks the API.
@@ -11,7 +11,8 @@
 import { createRequire } from "node:module";
 import { Document, Logger, NodeIO, type Mesh } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { dedup, meshopt, prune, simplify, weld } from "@gltf-transform/functions";
+import { dedup, meshopt, prune, simplify, textureCompress, weld } from "@gltf-transform/functions";
+import sharp from "sharp";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import { suggestMounting, type MountingSuggestion } from "./mounting.ts";
 
@@ -134,7 +135,11 @@ export async function convertCad(bytes: Uint8Array, o: { unit?: "mm" | "m" } = {
     }
   }
   const suggested = suggestMounting(new Float32Array(tris), min, max);
-  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+  // "high" adds meshopt's filters (octahedral normals) on top of the same 14-bit positions: the cap27
+  // model went from 161 to 113 KB (117 → 80 KB gzipped) with renders that differ by at most 6/255 per
+  // pixel. Textures a GLB brings along become WebP (quality 90, at most 2048 px).
+  if (doc.getRoot().listTextures().length) await doc.transform(textureCompress({ encoder: sharp, targetFormat: "webp", quality: 90, resize: [2048, 2048] }));
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "high" }));
   const round = (n: number) => Math.round(n * 100) / 100;
   const glb = await io().writeBinary(doc);
   return {

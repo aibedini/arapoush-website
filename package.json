@@ -24,7 +24,8 @@
     "prepare": "node scripts/hooks/install.mjs",
     "docs:check": "pnpm docs:api:check && node scripts/docs/check.mjs && pnpm docs:lint",
     "docs:impact": "node scripts/docs/impact.mjs",
-    "changelog": "node scripts/docs/changelog.mjs"
+    "changelog": "node scripts/docs/changelog.mjs",
+    "assets:models": "node scripts/assets/compress-models.mjs"
   },
   "devDependencies": {
     "turbo": "2.11.10"

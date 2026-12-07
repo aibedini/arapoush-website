@@ -186,9 +186,10 @@ export class EffScene {
    */
   async setContent(c: EffSceneContent | undefined) {
     this.content = c;
-    const image = (src?: string) =>
+    const image = (src?: string, width = 768) =>
       new Promise<HTMLImageElement | null>((resolve) => {
         if (!src) return resolve(null);
+        src = textureSrc(src, width);
         const img = new Image();
         img.decoding = "async";
         img.onload = () => resolve(img);
@@ -204,7 +205,7 @@ export class EffScene {
     const [cap, logo, sleeve, tablet, crown, ...models] = await Promise.all([
       capModel,
       image(c?.logo),
-      image(c?.sleeve),
+      image(c?.sleeve, 1920),
       image(c?.tablet),
       image(c?.crown),
       ...mounts.map(async (p) => {
@@ -220,6 +221,7 @@ export class EffScene {
       }),
     ]);
     if (this.disposed || c !== this.content) return;
+    performance.mark("eff:content");
     for (const m of this.models.values()) disposeTree(m);
     this.models = new Map(models.filter((m): m is readonly [string, THREE.Group] => !!m));
     if (this.capModel) disposeTree(this.capModel);
@@ -980,4 +982,14 @@ function disposeTree(root: THREE.Object3D) {
       mat.dispose();
     }
   });
+}
+
+/**
+ * Print and mark images go through the site's image optimizer, at the size the scene draws them
+ * (the sleeve canvas is 1024 px round the tube, marks under 512 px): an original upload of several
+ * megapixels arrives as a small AVIF or WebP instead. SVG, data and signed preview URLs load as they are.
+ */
+export function textureSrc(src: string, width: number) {
+  if (!src.startsWith("/") || src.startsWith("//") || src.startsWith("/_next/") || src.includes("?") || /\.svg$/i.test(src)) return src;
+  return `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=90`;
 }
