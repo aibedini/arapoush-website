@@ -25,7 +25,7 @@ export type Op = {
 };
 export type Perm = { key: string; group: string; label: { en: string; fa: string }; danger?: boolean };
 export type Catalogue = { permissions: Perm[]; builtin: { key: string; name: { en: string; fa: string }; permissions: string[] }[] };
-export type Role = { key: string; name: string; description: string; permissions: string[]; builtin: boolean; members: number };
+export type Role = { key: string; name: string; description: string; permissions: string[]; builtin: boolean; editable: boolean; customized: boolean; members: number };
 
 export const GROUPS: Record<string, string> = {
   dashboard: "داشبورد",
@@ -256,12 +256,13 @@ export function RoleEditor({ role, cat, readOnly, onClose, onSaved }: { role: Pa
         )}
         <label className="f">
           <span>نام</span>
-          <input required minLength={2} disabled={readOnly} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input required minLength={2} disabled={readOnly || !!role.builtin} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </label>
         <label className="f">
           <span>توضیح</span>
-          <input disabled={readOnly} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+          <input disabled={readOnly || !!role.builtin} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         </label>
+        {role.builtin && !readOnly && <p className="small muted">این نقش پیش‌فرض است: نام آن ثابت می‌ماند و فقط دسترسی‌هایش عوض می‌شود. با «بازگردانی پیش‌فرض» در فهرست نقش‌ها به حالت اول برمی‌گردد.</p>}
         <p className="small muted">{f.permissions.size} دسترسی انتخاب شده. فقط دسترسی‌هایی را می‌توانید در نقش بگذارید که خودتان دارید.</p>
         {grouped(cat).map(([group, perms]) => (
           <fieldset key={group} className="card" style={{ padding: 12 }}>

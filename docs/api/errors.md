@@ -61,7 +61,8 @@ Generated from the route contracts by `pnpm docs:api`; do not edit.
 | `RATE_LIMITED` | 429 | More than 600 requests per minute from one IP. / More than 10 per minute per IP. / More than 6 per hour. | 212 routes |
 | `ROLE_DENIED` | 403 | The caller lacks the `audit.read` permission (role + own additions − removals). / The caller lacks the `audit.export` permission (role + own additions − removals). / The caller lacks the `dashboard.read` permission (role + own additions − removals). | 154 routes |
 | `ROLE_EXISTS` | 409 | The key is taken (or is a built-in role). | `POST /v1/manage/roles` |
-| `ROLE_IN_USE` | 409 | Operators still have this role. | `DELETE /v1/manage/roles/:key` |
+| `ROLE_IN_USE` | 409 | Operators still have this custom role. | `DELETE /v1/manage/roles/:key` |
+| `ROLE_LOCKED` | 403 | The super_admin role always has every permission. | `PUT /v1/manage/roles/:key` |
 | `SAME_LANGUAGE` | 400 | A target is the source language. | `POST /v1/manage/translate/blog-taxonomy`<br>`POST /v1/manage/translate/blog/:id`<br>`POST /v1/manage/translate/entries/:type` |
 | `SAME_PASSWORD` | 400 | The new password is the current one. | `POST /v1/manage/auth/password` |
 | `SCANNER_UNAVAILABLE` | 503 | A file could not be virus-scanned; try again. | `POST /v1/delivery/forms/:slug` |
