@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blogChecks, checkScore, emptyPost, emptyTranslation, headings, isLive, parseInline, readingMinutes, safeHref, slugify, validSlug, wordCount, type BlogPostData } from "./blog.ts";
+import { blogChecks, checkScore, emptyPost, emptyTranslation, headings, isLive, parseInline, latinSlug, readingMinutes, safeHref, slugify, validSlug, wordCount, type BlogPostData } from "./blog.ts";
 
 test("slugs keep Persian letters, turn ZWNJ and spaces into hyphens, reserve blog paths", () => {
   assert.equal(slugify("تیوب‌های چندلایه: راهنمای کامل!"), "تیوب-های-چندلایه-راهنمای-کامل");
@@ -64,4 +64,11 @@ test("a translation is live only when enabled with title, slug and body; checks 
   };
   assert.ok(checkScore(blogChecks(strong, "fa")) > checkScore(blogChecks(weak, "fa")) + 30);
   assert.equal(blogChecks(weak, "en")[0]!.key, "missing");
+});
+
+test("latinSlug gives ASCII slugs (transliterated Persian, unaccented Turkish)", () => {
+  assert.equal(latinSlug("Çok Katmanlı Tüp"), "cok-katmanli-tup");
+  assert.equal(latinSlug("Multi-layer tubes: a guide!"), "multi-layer-tubes-a-guide");
+  assert.equal(latinSlug("تیوب ۲۰۲۶"), "tivb-2026");
+  assert.match(latinSlug("تیوب‌های چندلایه"), /^[a-z0-9-]+$/);
 });

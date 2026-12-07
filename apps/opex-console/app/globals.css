@@ -773,6 +773,11 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
 .wb-compare figure { margin: 0; display: grid; gap: 4px; }
 .wb-compare img, .wb-shot-empty { inline-size: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); }
 .wb-compare figcaption { font-size: 0.78rem; color: var(--muted); text-align: center; }
+/* Block editor: the text shows the alignment it will have on the site. */
+.be-format { gap: 2px; flex-wrap: wrap; }
+.be-block [data-align="justify"] :is(textarea, input:not([type])) { text-align: justify; text-align-last: start; }
+.be-block [data-align="center"] :is(textarea, input:not([type])) { text-align: center; }
+.be-block [data-align="end"] :is(textarea, input:not([type])) { text-align: end; }
 
 /* 3D studio: the effervescent stage beside its live preview (E6). */
 .eff-studio { display: grid; gap: 12px; }

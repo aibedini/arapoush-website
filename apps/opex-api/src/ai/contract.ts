@@ -1,0 +1,140 @@
+import { z } from "zod";
+import { LOCALES } from "@arapoush/schema";
+import { route } from "../openapi/contract.ts";
+import { BlogImage, Translation } from "../blog/contract.ts";
+import { AiConfig } from "./settings.ts";
+
+const S = "ai/routes.ts";
+const manage = { audience: "manage" as const, auth: "session" as const, source: S, role: "operator" as const };
+const settingsTags = ["AI"];
+const blogTags = ["Blog"];
+
+const Lang = z.enum(LOCALES);
+const Failures = [
+  { status: 503, code: "AI_OFF", when: "No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server)." },
+  { status: 502, code: "AI_FAILED", when: "The AI service failed or declined; try again." },
+];
+const Status = z.object({
+  text: z.boolean().describe("A text service is set up (translation, drafting, suggestions)."),
+  provider: z.enum(["anthropic", "deepseek", "openai"]).nullable(),
+  search: z.boolean().describe("Web research is available (Claude's web search)."),
+  image: z.boolean().describe("Cover images can be generated."),
+});
+const Masked = z.object({
+  text: z.object({ provider: z.string(), apiKey: z.string().nullable(), model: z.string() }),
+  image: z.object({ provider: z.string(), apiKey: z.string().nullable(), model: z.string() }),
+});
+
+export const AI = {
+  status: route({
+    ...manage,
+    tags: settingsTags,
+    id: "aiStatus",
+    method: "GET",
+    path: "/v1/manage/ai/status",
+    summary: "Which AI tools the editors can use",
+    role: "viewer",
+    responses: { 200: { description: "What is switched on.", schema: Status } },
+  }),
+  getSettings: route({
+    ...manage,
+    tags: settingsTags,
+    id: "aiSettingsGet",
+    method: "GET",
+    path: "/v1/manage/ai/settings",
+    summary: "AI services (text and images); keys masked",
+    role: "viewer",
+    responses: { 200: { description: "Settings; `env.anthropicKey` says the server's ANTHROPIC_API_KEY is set (used while no text service is chosen).", schema: z.object({ config: Masked, env: z.object({ anthropicKey: z.boolean() }) }) } },
+  }),
+  putSettings: route({
+    ...manage,
+    tags: settingsTags,
+    id: "aiSettingsPut",
+    method: "PUT",
+    path: "/v1/manage/ai/settings",
+    summary: "Choose the AI services and their keys (Claude, DeepSeek, OpenAI; OpenAI images)",
+    description: "Keys are stored encrypted. Send `••••••` to keep a stored key, an empty value or null to remove it.",
+    body: AiConfig,
+    responses: { 200: { description: "Saved (keys masked).", schema: Masked } },
+    audit: ["ai.settings"],
+  }),
+  test: route({
+    ...manage,
+    tags: settingsTags,
+    id: "aiSettingsTest",
+    method: "POST",
+    path: "/v1/manage/ai/test",
+    summary: "Send one short request to the text service to check the key",
+    rateLimit: "10 per minute",
+    responses: { 200: { description: "`ok` false carries the reason.", schema: z.object({ ok: z.boolean(), provider: z.string().nullable(), model: z.string().nullable(), error: z.string().nullable() }) } },
+  }),
+  suggest: route({
+    ...manage,
+    tags: blogTags,
+    id: "blogAiSuggest",
+    method: "POST",
+    path: "/v1/manage/blog/ai/suggest",
+    summary: "AI suggestions for a post: English slug, focus keyphrase, keywords, tags, SEO title and description",
+    description: "Nothing is saved; the editor picks what to keep.",
+    body: z.strictObject({
+      locale: Lang,
+      title: z.string().min(1).max(200),
+      excerpt: z.string().max(600).default(""),
+      text: z.string().max(60_000).default("").describe("The article's plain text."),
+      tags: z.array(z.string().max(60)).max(300).default([]).describe("Existing tag names, so the AI reuses them."),
+    }),
+    rateLimit: "20 per minute",
+    responses: {
+      200: {
+        description: "Suggestions.",
+        schema: z.object({ slug: z.string(), keyphrase: z.string(), keywords: z.array(z.string()), tags: z.array(z.string()), seoTitle: z.string(), seoDescription: z.string(), excerpt: z.string() }),
+      },
+    },
+    errors: Failures,
+    audit: ["blog.ai.suggest"],
+  }),
+  draft: route({
+    ...manage,
+    tags: blogTags,
+    id: "blogAiDraft",
+    method: "POST",
+    path: "/v1/manage/blog/ai/draft",
+    summary: "AI writes an article draft from links, or researches a topic on the web and writes it",
+    description:
+      "`links`: the pages are read on the server and the article is written from them (they become its sources). `topic`: the AI searches the web first (needs Claude as the service). Nothing is saved; the editor reviews and edits the draft.",
+    body: z.strictObject({
+      locale: Lang,
+      mode: z.enum(["links", "topic"]),
+      links: z.array(z.string().url().max(1000)).max(8).default([]),
+      topic: z.string().max(3000).default(""),
+      notes: z.string().max(3000).default("").describe("Extra instructions: angle, audience, products to mention."),
+      length: z.enum(["short", "medium", "long"]).default("medium"),
+    }),
+    rateLimit: "6 per minute",
+    responses: {
+      200: {
+        description: "The draft (one translation) and anything the editor should know (pages that could not be read).",
+        schema: z.object({ translation: Translation.omit({ enabled: true }), warnings: z.array(z.string()) }),
+      },
+    },
+    errors: [
+      { status: 400, code: "AI_NO_INPUT", when: "No links (links mode) or no topic (topic mode), or none of the links could be read." },
+      { status: 400, code: "AI_NO_SEARCH", when: "Topic mode needs Claude (Anthropic) as the AI service." },
+      ...Failures,
+    ],
+    audit: ["blog.ai.draft"],
+  }),
+  cover: route({
+    ...manage,
+    tags: blogTags,
+    id: "blogAiCover",
+    method: "POST",
+    path: "/v1/manage/blog/ai/cover",
+    summary: "Generate a featured image for a post and add it to the media library",
+    body: z.strictObject({ title: z.string().min(1).max(200), topic: z.string().max(1000).default(""), style: z.string().max(300).default("") }),
+    rateLimit: "6 per minute",
+    responses: { 200: { description: "The new image (a media asset).", schema: z.object({ image: BlogImage }) } },
+    errors: [{ status: 503, code: "AI_IMAGE_OFF", when: "No image service is set up (Settings → AI)." }, ...Failures, { status: 400, code: "MEDIA_REJECTED", when: "The generated file was refused by the media checks." }],
+    audit: ["blog.ai.cover", "media.upload"],
+  }),
+};

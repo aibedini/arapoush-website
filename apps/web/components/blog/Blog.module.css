@@ -421,6 +421,27 @@
 .prose > * + * {
   margin-block-start: 1.15em;
 }
+/* Alignment from OPEX: the article's default for paragraphs and list items (تراز = justify, last
+   line at the start), and a block's own choice over it. Logical values, so start is right in Persian. */
+.prose[data-text-align="justify"] > p:not([data-align]),
+.prose[data-text-align="justify"] > :is(ul, ol):not([data-align]) li {
+  text-align: justify;
+  text-align-last: start;
+}
+.prose [data-align="start"] {
+  text-align: start;
+}
+.prose [data-align="center"] {
+  text-align: center;
+}
+.prose [data-align="end"] {
+  text-align: end;
+}
+.prose [data-align="justify"],
+.prose [data-align="justify"] li {
+  text-align: justify;
+  text-align-last: start;
+}
 .prose p {
   margin: 0;
 }

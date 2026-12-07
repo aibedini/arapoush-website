@@ -97,7 +97,7 @@ export default function Products({ t, locale }: SectionProps) {
 
         <div className={`at ${styles.tablets}`} style={{ "--x": 1701, "--y": 84, "--w": 243 } as React.CSSProperties} aria-hidden="true">
           <div data-parallax="70">
-            <Image src={t.media.products.tablets.src} alt="" width={t.media.products.tablets.width} height={t.media.products.tablets.height} sizes="13vw" style={{ width: "100%", height: "auto" }} />
+            <Image src={t.media.products.tablets.src} alt="" width={t.media.products.tablets.width} height={t.media.products.tablets.height} sizes="13vw" style={{ width: "100%", height: "auto" }} data-mirror />
           </div>
         </div>
       </div>

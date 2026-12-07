@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { bodyText, commentsOpen, isLive, LOCALES, parseInline, type BlogPostData, type Locale } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
+import { aiStatus } from "../ai/settings.ts";
 import type { Config } from "../config.ts";
 import { audit, auditNow } from "../audit/audit.ts";
 import { requireOperator } from "../auth/guards.ts";
@@ -299,7 +300,7 @@ export async function blogCommunityModule(app: FastifyInstance, deps: Deps) {
   });
 
   // ── Blog switches (console) ──
-  app.get("/v1/manage/blog/settings", { preHandler: op }, async () => ({ settings: await blogSettings(db.q, tenant), env: { mail: !!config.SMTP_URL, ai: !!config.ANTHROPIC_API_KEY } }));
+  app.get("/v1/manage/blog/settings", { preHandler: op }, async () => ({ settings: await blogSettings(db.q, tenant), env: { mail: !!config.SMTP_URL, ai: (await aiStatus(deps)).text } }));
   app.put("/v1/manage/blog/settings", { preHandler: op }, async (req) => {
     const data = BlogSettings.parse(req.body ?? {});
     await db.tx(async (q) => {
@@ -319,14 +320,14 @@ export async function blogCommunityModule(app: FastifyInstance, deps: Deps) {
   app.post("/v1/manage/blog/posts/:id/translate", { preHandler: op, config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
     const { id } = BLOG_EXTRA.translate.params.parse(req.params);
     const { from, to } = BLOG_EXTRA.translate.body.parse(req.body);
-    assertAi(config);
+    await assertAi(deps);
     const post = await loadPost(db.q, tenant, id);
     if (post.created_by !== req.principal!.id && !has(req, "blog.edit_others")) throw forbidden("NOT_YOUR_POST", "This post was written by someone else");
     const rev = post.draft_revision_id ? await loadRevision(db.q, id, post.draft_revision_id) : null;
     const src = rev?.data.translations[from];
     if (!src || !src.title) throw notFound("Source translation");
     const segs = toSegments(src);
-    const out = await translate(config, req.log, { from, targets: [{ to, segments: segs }] });
+    const out = await translate(deps, req.log, { from, targets: [{ to, segments: segs }] });
     await auditNow(db, tenant, { action: "blog.post.translate", actor: actorOf(req), request: req.info, resource: { type: "blog_post", id, from, to, segments: segs.length } });
     return fromSegments(src, out.get(to)!);
   });

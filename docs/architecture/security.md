@@ -71,8 +71,10 @@ Each denial is audited.
       Each mailing rotates the subscriber's token.
     - **Site forms:** they only send visitors back to `/{locale}/blog/…` paths (no open
       redirect).
-  - AI translation sends the post's text to Anthropic's API. It is off unless `ANTHROPIC_API_KEY`
-    is set.
+  - AI tools (translation, drafting, suggestions) send the post's text to the AI service chosen in
+    Console → هوش مصنوعی (Anthropic, DeepSeek or OpenAI), or Anthropic when `ANTHROPIC_API_KEY` is
+    set. Keys are stored encrypted (AES-256-GCM, inquiry key ring). Drafting from links fetches
+    only public addresses (`assertPublicUrl`, redirects re-checked). Off unless a service is set up.
 - **Account lifecycle.**
   - New accounts and admin resets get a *temporary* password. OPEX can generate it (16 characters,
     about 80 bits): it is returned once, with `Cache-Control: no-store`, and never logged or

@@ -522,9 +522,12 @@ body *:lang(fa) {
   unicode-bidi: isolate;
 }
 
-/* Persian layout: photos mirror with the page; logos and seals (data-no-mirror) stay readable.
+/* Persian layout: images never mirror by default. Uploaded and content images (articles, page blocks,
+   product photos) often carry text, logos or products, and a flipped copy reads wrong. Only decorative
+   art drawn for a left-to-right composition opts in with data-mirror; a language that needs another
+   picture gets its own image (per-locale media, article translations, the slider's RTL image).
    `scale` composes with GSAP's transform, so image animations keep working. */
-[dir="rtl"] img:not([data-no-mirror]) {
+[dir="rtl"] img[data-mirror] {
   scale: -1 1;
 }
 

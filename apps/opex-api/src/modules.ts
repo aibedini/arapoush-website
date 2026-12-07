@@ -24,6 +24,7 @@ import { blogModule } from "./blog/routes.ts";
 import { blogDeliveryModule } from "./blog/delivery.ts";
 import { blogCommunityModule } from "./blog/community.ts";
 import { translateModule } from "./translate/routes.ts";
+import { aiModule } from "./ai/routes.ts";
 
 /** Route modules, in registration order. Each phase adds its module here. */
-export const MODULES: Module[] = [authModule, oauthModule, partnerAdminModule, partnerModule, contentModule, deliveryModule, mediaModule, auditModule, previewModule, crManageModule, openApiModule, formsModule, ticketsModule, metricsModule, renderModule, docsModule, catalogueModule, authzModule, settingsModule, backupsModule, seoModule, blogModule, blogDeliveryModule, blogCommunityModule, translateModule];
+export const MODULES: Module[] = [authModule, oauthModule, partnerAdminModule, partnerModule, contentModule, deliveryModule, mediaModule, auditModule, previewModule, crManageModule, openApiModule, formsModule, ticketsModule, metricsModule, renderModule, docsModule, catalogueModule, authzModule, settingsModule, backupsModule, seoModule, blogModule, blogDeliveryModule, blogCommunityModule, translateModule, aiModule];

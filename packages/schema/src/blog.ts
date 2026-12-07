@@ -7,13 +7,16 @@ import { LOCALES, type ImageValue, type Locale } from "./fields.ts";
 
 export type BlogImage = ImageValue & { alt?: string };
 
+/** Text alignment of one block (logical: start = right in Persian). Missing = the article's default. */
+export const BLOG_ALIGNS = ["start", "center", "end", "justify"] as const;
+export type BlogAlign = (typeof BLOG_ALIGNS)[number];
 export type BlogBlock =
-  | { id: string; kind: "p"; text: string }
-  | { id: string; kind: "h"; level: 2 | 3; text: string }
-  | { id: string; kind: "list"; ordered: boolean; items: string[] }
+  | { id: string; kind: "p"; text: string; align?: BlogAlign }
+  | { id: string; kind: "h"; level: 2 | 3; text: string; align?: BlogAlign }
+  | { id: string; kind: "list"; ordered: boolean; items: string[]; align?: BlogAlign }
   | { id: string; kind: "image"; image: BlogImage; caption?: string }
-  | { id: string; kind: "quote"; text: string; cite?: string }
-  | { id: string; kind: "callout"; tone: "info" | "tip" | "warn"; title?: string; text: string }
+  | { id: string; kind: "quote"; text: string; cite?: string; align?: BlogAlign }
+  | { id: string; kind: "callout"; tone: "info" | "tip" | "warn"; title?: string; text: string; align?: BlogAlign }
   | { id: string; kind: "table"; head: string[]; rows: string[][]; caption?: string }
   | { id: string; kind: "cta"; text: string; button: string; href: string };
 export type BlogBlockKind = BlogBlock["kind"];
@@ -54,6 +57,8 @@ export type BlogPostData = {
   commentsOpen?: boolean;
   /** Email confirmed subscribers when this post is first published. */
   notifySubscribers?: boolean;
+  /** Paragraph alignment for this post (missing = the blog's default, BlogSettings.textAlign). */
+  textAlign?: "start" | "justify";
   translations: Partial<Record<Locale, BlogTranslation>>;
 };
 
@@ -65,12 +70,15 @@ export type BlogSettings = {
   perPage: number;
   sections: Record<BlogSection, boolean>;
   comments: { moderation: "all" | "known" | "none"; closeAfterDays: number; maxLinks: number; requireEmail: boolean };
+  /** Paragraph alignment of every article (a post or a block can override it). */
+  textAlign?: "start" | "justify";
 };
 export const DEFAULT_BLOG_SETTINGS: BlogSettings = {
   enabled: true,
   perPage: 12,
   sections: Object.fromEntries(BLOG_SECTIONS.map((k) => [k, true])) as Record<BlogSection, boolean>,
   comments: { moderation: "all", closeAfterDays: 0, maxLinks: 2, requireEmail: true },
+  textAlign: "start",
 };
 /** Whether comments are open on a post: blog switch, post switch and the auto-close age. */
 export function commentsOpen(s: BlogSettings, d: Pick<BlogPostData, "commentsOpen">, firstPublishedAt: string | Date | null, now = Date.now()) {
@@ -103,6 +111,25 @@ export function slugify(input: string) {
     .replace(/^-|-$/g, "")
     .slice(0, 90)
     .replace(/-$/, "");
+}
+/** Persian/Arabic letters in Latin (no short vowels are written, so it is a readable fallback only). */
+const FA_LATIN: Record<string, string> = {
+  "آ": "a", "ا": "a", "أ": "a", "إ": "e", "ب": "b", "پ": "p", "ت": "t", "ث": "s", "ج": "j", "چ": "ch", "ح": "h", "خ": "kh", "د": "d", "ذ": "z", "ر": "r", "ز": "z", "ژ": "zh",
+  "س": "s", "ش": "sh", "ص": "s", "ض": "z", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh", "ف": "f", "ق": "gh", "ک": "k", "گ": "g", "ل": "l", "م": "m", "ن": "n", "و": "v", "ؤ": "o",
+  "ه": "h", "ة": "h", "ی": "i", "ئ": "i", "ء": "",
+  "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+  "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+  "ı": "i", "ß": "ss", "æ": "ae", "ø": "o",
+};
+/**
+ * An ASCII slug (a-z, 0-9, hyphens): better in shared links and search results than a percent-encoded
+ * Persian one. Turkish and accented letters lose their marks; Persian is transliterated. An English
+ * title (or the AI's English slug) reads best; this is the fallback.
+ */
+export function latinSlug(input: string) {
+  const s = slugify(input);
+  const latin = [...s].map((c) => FA_LATIN[c] ?? c).join("").normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  return slugify(latin.replace(/[^a-z0-9-]+/g, "-"));
 }
 export const SLUG_RE = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u;
 /** Blog paths of their own (/blog/page/2, /blog/category/…): a post cannot use these as its slug. */

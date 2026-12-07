@@ -25,6 +25,9 @@ export async function blogModule(app: FastifyInstance, deps: Deps) {
     if (post.created_by !== req.principal!.id && !has(req, "blog.edit_others")) throw forbidden("NOT_YOUR_POST", "This post was written by someone else");
   };
   const idOf = (req: FastifyRequest) => BLOG.get.params.parse(req.params).id;
+  /** The article's address on the website per language (from its current slugs). */
+  const liveLinks = (slugs: { locale: string; slug: string }[]) =>
+    Object.fromEntries(slugs.map((s) => [s.locale, `${config.SITE_URL.replace(/\/$/, "")}/${s.locale}/blog/${encodeURIComponent(s.slug)}`]));
 
   // ── Posts ──
   app.get("/v1/manage/blog/posts", { preHandler: op }, async (req) => {
@@ -101,6 +104,7 @@ export async function blogModule(app: FastifyInstance, deps: Deps) {
       scheduledAt: iso(p.scheduled_at),
       slugs,
       can: { edit: has(req, "blog.write") && (own || has(req, "blog.edit_others")), publish: has(req, "blog.publish"), delete: has(req, "blog.delete") },
+      links: p.published_revision_id ? liveLinks(slugs.filter((s) => s.current)) : {},
     };
   });
 
@@ -146,11 +150,12 @@ export async function blogModule(app: FastifyInstance, deps: Deps) {
         await q(`UPDATE blog_posts SET scheduled_at = $2, status = CASE WHEN published_revision_id IS NULL THEN 'scheduled' ELSE status END, updated_at = clock_timestamp() WHERE id = $1`, [id, at]);
         await audit(q, tenant, { action: "blog.post.schedule", actor: actorOf(req), request: req.info, resource: { type: "blog_post", id, at } });
         const [p] = await q<{ status: PostRow["status"] }>(`SELECT status FROM blog_posts WHERE id = $1`, [id]);
-        return { status: p!.status, live: [] as string[], scheduledAt: new Date(at).toISOString() };
+        return { status: p!.status, live: [] as string[], links: {}, scheduledAt: new Date(at).toISOString() };
       });
     }
     const r = await db.tx((q) => publishPost(q, tenant, { id, actor: actorOf(req), request: req.info, trigger: "manual", config }));
-    return { status: "published" as const, live: r.live, scheduledAt: null };
+    const current = await db.q<{ locale: string; slug: string }>(`SELECT locale, slug FROM blog_slugs WHERE post_id = $1 AND current`, [id]);
+    return { status: "published" as const, live: r.live, links: liveLinks(current.filter((x) => (r.live as string[]).includes(x.locale))), scheduledAt: null };
   });
 
   app.post("/v1/manage/blog/posts/:id/unpublish", { preHandler: op }, async (req) => {

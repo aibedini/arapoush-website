@@ -158,6 +158,12 @@
   grid-column: 1;
   font: 400 max(15px, calc(18 * var(--u))) / 1.5 var(--font-ui);
   color: rgba(0, 0, 0, 0.6);
+  /* A teaser, not the article: three lines, the rest behind the link (long excerpts kept cards uneven). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 .arrow {
   grid-column: 2;

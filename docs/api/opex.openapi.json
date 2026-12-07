@@ -16,6 +16,10 @@
   ],
   "tags": [
     {
+      "name": "AI",
+      "description": "AI"
+    },
+    {
       "name": "Access",
       "description": "Partner grants: which partner roles, users or clients may read and propose which types, fields and locales."
     },
@@ -150,6 +154,7 @@
     {
       "name": "Management API (OPEX console)",
       "tags": [
+        "AI",
         "Access",
         "Approval policies",
         "Audit",
@@ -3764,6 +3769,607 @@
         "x-audience": "ops"
       }
     },
+    "/v1/manage/ai/settings": {
+      "get": {
+        "operationId": "aiSettingsGet",
+        "summary": "AI services (text and images); keys masked",
+        "description": "**Permission:** `settings.read`; built-in roles with it by default: super_admin, operator, auditor, viewer.\n\n**Source:** `apps/opex-api/src/ai/routes.ts`",
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Settings; `env.anthropicKey` says the server's ANTHROPIC_API_KEY is set (used while no text service is chosen).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string"
+                            },
+                            "apiKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "model": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "apiKey",
+                            "model"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "image": {
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string"
+                            },
+                            "apiKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "model": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "apiKey",
+                            "model"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "image"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "env": {
+                      "type": "object",
+                      "properties": {
+                        "anthropicKey": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "anthropicKey"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "config",
+                    "env"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`ROLE_DENIED`: The caller lacks the `settings.read` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 600 requests per minute from one IP.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      },
+      "put": {
+        "operationId": "aiSettingsPut",
+        "summary": "Choose the AI services and their keys (Claude, DeepSeek, OpenAI; OpenAI images)",
+        "description": "Keys are stored encrypted. Send `••••••` to keep a stored key, an empty value or null to remove it.\n\n**Permission:** `settings.write`; built-in roles with it by default: super_admin.\n\n**Audit:** records `ai.settings`.\n\n**Source:** `apps/opex-api/src/ai/routes.ts`",
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "default": {
+                      "provider": "none",
+                      "apiKey": null,
+                      "model": ""
+                    },
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "default": "none",
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "anthropic",
+                          "deepseek",
+                          "openai"
+                        ]
+                      },
+                      "apiKey": {
+                        "default": null,
+                        "description": "Stored encrypted; answered as •••••• when set.",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 400
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "model": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "image": {
+                    "default": {
+                      "provider": "none",
+                      "apiKey": null,
+                      "model": ""
+                    },
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "default": "none",
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "openai"
+                        ]
+                      },
+                      "apiKey": {
+                        "default": null,
+                        "description": "Stored encrypted; answered as •••••• when set.",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 400
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "model": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved (keys masked).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string"
+                        },
+                        "apiKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "model": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "apiKey",
+                        "model"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "image": {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string"
+                        },
+                        "apiKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "model": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "apiKey",
+                        "model"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "image"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "VALIDATION_FAILED",
+                  "status": 400,
+                  "code": "VALIDATION_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `settings.write` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 600 requests per minute from one IP.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      }
+    },
+    "/v1/manage/ai/status": {
+      "get": {
+        "operationId": "aiStatus",
+        "summary": "Which AI tools the editors can use",
+        "description": "**Permission:** `blog.read`; built-in roles with it by default: super_admin, operator, auditor, viewer, blog_author.\n\n**Source:** `apps/opex-api/src/ai/routes.ts`",
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What is switched on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "boolean",
+                      "description": "A text service is set up (translation, drafting, suggestions)."
+                    },
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "anthropic",
+                            "deepseek",
+                            "openai"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "search": {
+                      "type": "boolean",
+                      "description": "Web research is available (Claude's web search)."
+                    },
+                    "image": {
+                      "type": "boolean",
+                      "description": "Cover images can be generated."
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "provider",
+                    "search",
+                    "image"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`ROLE_DENIED`: The caller lacks the `blog.read` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 600 requests per minute from one IP.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      }
+    },
+    "/v1/manage/ai/test": {
+      "post": {
+        "operationId": "aiSettingsTest",
+        "summary": "Send one short request to the text service to check the key",
+        "description": "**Permission:** `settings.write`; built-in roles with it by default: super_admin.\n\n**Rate limit:** 10 per minute.\n\n**Source:** `apps/opex-api/src/ai/routes.ts`",
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`ok` false carries the reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "provider": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "model": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "error": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "provider",
+                    "model",
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `settings.write` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 10 per minute.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      }
+    },
     "/v1/manage/audit": {
       "get": {
         "operationId": "searchAudit",
@@ -6690,6 +7296,1106 @@
         "x-audience": "manage"
       }
     },
+    "/v1/manage/blog/ai/cover": {
+      "post": {
+        "operationId": "blogAiCover",
+        "summary": "Generate a featured image for a post and add it to the media library",
+        "description": "**Permission:** `media.upload`; built-in roles with it by default: super_admin, operator, blog_author.\n\n**Rate limit:** 6 per minute.\n\n**Audit:** records `blog.ai.cover`, `media.upload`.\n\n**Source:** `apps/opex-api/src/ai/routes.ts`",
+        "tags": [
+          "Blog"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "topic": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "style": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new image (a media asset).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "image": {
+                      "type": "object",
+                      "properties": {
+                        "src": {
+                          "type": "string",
+                          "maxLength": 300,
+                          "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                        },
+                        "width": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20000
+                        },
+                        "height": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20000
+                        },
+                        "alt": {
+                          "type": "string",
+                          "maxLength": 300
+                        }
+                      },
+                      "required": [
+                        "src"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "image"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field.\n\n`MEDIA_REJECTED`: The generated file was refused by the media checks.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "VALIDATION_FAILED",
+                  "status": 400,
+                  "code": "VALIDATION_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `media.upload` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 6 per minute.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`AI_FAILED`: The AI service failed or declined; try again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "AI_FAILED",
+                  "status": 502,
+                  "code": "AI_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AI_IMAGE_OFF`: No image service is set up (Settings → AI).\n\n`AI_OFF`: No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "AI_IMAGE_OFF",
+                  "status": 503,
+                  "code": "AI_IMAGE_OFF",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      }
+    },
+    "/v1/manage/blog/ai/draft": {
+      "post": {
+        "operationId": "blogAiDraft",
+        "summary": "AI writes an article draft from links, or researches a topic on the web and writes it",
+        "description": "`links`: the pages are read on the server and the article is written from them (they become its sources). `topic`: the AI searches the web first (needs Claude as the service). Nothing is saved; the editor reviews and edits the draft.\n\n**Permission:** `blog.write`; built-in roles with it by default: super_admin, operator, blog_author.\n\n**Rate limit:** 6 per minute.\n\n**Audit:** records `blog.ai.draft`.\n\n**Source:** `apps/opex-api/src/ai/routes.ts`",
+        "tags": [
+          "Blog"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "fa",
+                      "en",
+                      "tr"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "links",
+                      "topic"
+                    ]
+                  },
+                  "links": {
+                    "default": [],
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 1000,
+                      "format": "uri"
+                    }
+                  },
+                  "topic": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 3000
+                  },
+                  "notes": {
+                    "default": "",
+                    "description": "Extra instructions: angle, audience, products to mention.",
+                    "type": "string",
+                    "maxLength": 3000
+                  },
+                  "length": {
+                    "default": "medium",
+                    "type": "string",
+                    "enum": [
+                      "short",
+                      "medium",
+                      "long"
+                    ]
+                  }
+                },
+                "required": [
+                  "locale",
+                  "mode"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The draft (one translation) and anything the editor should know (pages that could not be read).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "translation": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "slug": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "excerpt": {
+                          "type": "string",
+                          "maxLength": 600
+                        },
+                        "body": {
+                          "maxItems": 400,
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "p"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "h"
+                                  },
+                                  "level": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "const": 2
+                                      },
+                                      {
+                                        "type": "number",
+                                        "const": 3
+                                      }
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "level",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "list"
+                                  },
+                                  "ordered": {
+                                    "type": "boolean"
+                                  },
+                                  "items": {
+                                    "maxItems": 50,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 1000
+                                    }
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "ordered",
+                                  "items"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "image"
+                                  },
+                                  "image": {
+                                    "type": "object",
+                                    "properties": {
+                                      "src": {
+                                        "type": "string",
+                                        "maxLength": 300,
+                                        "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "alt": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "required": [
+                                      "src"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "caption": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "image"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "quote"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "cite": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "callout"
+                                  },
+                                  "tone": {
+                                    "type": "string",
+                                    "enum": [
+                                      "info",
+                                      "tip",
+                                      "warn"
+                                    ]
+                                  },
+                                  "title": {
+                                    "type": "string",
+                                    "maxLength": 150
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "tone",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "table"
+                                  },
+                                  "head": {
+                                    "maxItems": 10,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 200
+                                    }
+                                  },
+                                  "rows": {
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                      "maxItems": 10,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                      }
+                                    }
+                                  },
+                                  "caption": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "head",
+                                  "rows"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "cta"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  "button": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                  },
+                                  "href": {
+                                    "type": "string",
+                                    "maxLength": 500,
+                                    "pattern": "^(\\/(?!\\/)[^\\s]*|https:\\/\\/[^\\s]+|#[^\\s]+)$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "text",
+                                  "button",
+                                  "href"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "keyTakeaways": {
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 300
+                          }
+                        },
+                        "faq": {
+                          "maxItems": 20,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "q": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "a": {
+                                "type": "string",
+                                "maxLength": 2000
+                              }
+                            },
+                            "required": [
+                              "q",
+                              "a"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "sources": {
+                          "maxItems": 30,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 500,
+                                "pattern": "^https:\\/\\/"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "url"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "seo": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 320
+                            },
+                            "keyphrase": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "canonical": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 500,
+                                  "pattern": "^https:\\/\\/"
+                                },
+                                {
+                                  "type": "string",
+                                  "const": ""
+                                }
+                              ]
+                            },
+                            "noindex": {
+                              "type": "boolean"
+                            },
+                            "ogImage": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "src": {
+                                      "type": "string",
+                                      "maxLength": 300,
+                                      "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 20000
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 20000
+                                    },
+                                    "alt": {
+                                      "type": "string",
+                                      "maxLength": 300
+                                    }
+                                  },
+                                  "required": [
+                                    "src"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "keywords": {
+                          "maxItems": 15,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 80
+                          }
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "slug",
+                        "excerpt",
+                        "body",
+                        "keyTakeaways",
+                        "faq",
+                        "sources",
+                        "seo"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "translation",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field.\n\n`AI_NO_INPUT`: No links (links mode) or no topic (topic mode), or none of the links could be read.\n\n`AI_NO_SEARCH`: Topic mode needs Claude (Anthropic) as the AI service.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "VALIDATION_FAILED",
+                  "status": 400,
+                  "code": "VALIDATION_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `blog.write` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 6 per minute.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`AI_FAILED`: The AI service failed or declined; try again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "AI_FAILED",
+                  "status": 502,
+                  "code": "AI_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AI_OFF`: No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "AI_OFF",
+                  "status": 503,
+                  "code": "AI_OFF",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      }
+    },
+    "/v1/manage/blog/ai/suggest": {
+      "post": {
+        "operationId": "blogAiSuggest",
+        "summary": "AI suggestions for a post: English slug, focus keyphrase, keywords, tags, SEO title and description",
+        "description": "Nothing is saved; the editor picks what to keep.\n\n**Permission:** `blog.write`; built-in roles with it by default: super_admin, operator, blog_author.\n\n**Rate limit:** 20 per minute.\n\n**Audit:** records `blog.ai.suggest`.\n\n**Source:** `apps/opex-api/src/ai/routes.ts`",
+        "tags": [
+          "Blog"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "fa",
+                      "en",
+                      "tr"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "excerpt": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "text": {
+                    "default": "",
+                    "description": "The article's plain text.",
+                    "type": "string",
+                    "maxLength": 60000
+                  },
+                  "tags": {
+                    "default": [],
+                    "description": "Existing tag names, so the AI reuses them.",
+                    "maxItems": 300,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  }
+                },
+                "required": [
+                  "locale",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggestions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string"
+                    },
+                    "keyphrase": {
+                      "type": "string"
+                    },
+                    "keywords": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "seoTitle": {
+                      "type": "string"
+                    },
+                    "seoDescription": {
+                      "type": "string"
+                    },
+                    "excerpt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "keyphrase",
+                    "keywords",
+                    "tags",
+                    "seoTitle",
+                    "seoDescription",
+                    "excerpt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "VALIDATION_FAILED",
+                  "status": 400,
+                  "code": "VALIDATION_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `blog.write` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 20 per minute.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`AI_FAILED`: The AI service failed or declined; try again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "AI_FAILED",
+                  "status": 502,
+                  "code": "AI_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AI_OFF`: No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "AI_OFF",
+                  "status": 503,
+                  "code": "AI_OFF",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      }
+    },
     "/v1/manage/blog/authors": {
       "post": {
         "operationId": "blogCreateAuthor",
@@ -8956,6 +10662,14 @@
                       "notifySubscribers": {
                         "type": "boolean"
                       },
+                      "textAlign": {
+                        "description": "Paragraph alignment of this post; missing = the blog's default.",
+                        "type": "string",
+                        "enum": [
+                          "start",
+                          "justify"
+                        ]
+                      },
                       "translations": {
                         "type": "object",
                         "properties": {
@@ -8996,6 +10710,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9031,6 +10755,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9062,6 +10796,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9141,6 +10885,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9176,6 +10930,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9448,6 +11212,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9483,6 +11257,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9514,6 +11298,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9593,6 +11387,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9628,6 +11432,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9900,6 +11714,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9935,6 +11759,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -9966,6 +11800,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -10045,6 +11889,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -10080,6 +11934,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -10721,6 +12585,16 @@
                         "delete"
                       ],
                       "additionalProperties": false
+                    },
+                    "links": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Live address on the website per published language (empty while unpublished)."
                     }
                   },
                   "required": [
@@ -10737,7 +12611,8 @@
                     "publishedAt",
                     "scheduledAt",
                     "slugs",
-                    "can"
+                    "can",
+                    "links"
                   ],
                   "additionalProperties": false
                 }
@@ -10966,6 +12841,14 @@
                       "notifySubscribers": {
                         "type": "boolean"
                       },
+                      "textAlign": {
+                        "description": "Paragraph alignment of this post; missing = the blog's default.",
+                        "type": "string",
+                        "enum": [
+                          "start",
+                          "justify"
+                        ]
+                      },
                       "translations": {
                         "type": "object",
                         "properties": {
@@ -11006,6 +12889,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11041,6 +12934,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11072,6 +12975,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11151,6 +13064,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11186,6 +13109,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11458,6 +13391,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11493,6 +13436,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11524,6 +13477,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11603,6 +13566,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11638,6 +13611,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11910,6 +13893,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11945,6 +13938,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11976,6 +13979,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -12055,6 +14068,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -12090,6 +14113,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -12738,6 +14771,16 @@
                         "type": "string"
                       }
                     },
+                    "links": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Live address per published language."
+                    },
                     "scheduledAt": {
                       "anyOf": [
                         {
@@ -12755,6 +14798,7 @@
                   "required": [
                     "status",
                     "live",
+                    "links",
                     "scheduledAt"
                   ],
                   "additionalProperties": false
@@ -13483,7 +15527,7 @@
       "post": {
         "operationId": "blogTranslate",
         "summary": "AI draft of one translation from another (Claude), not saved",
-        "description": "Needs ANTHROPIC_API_KEY on the server. The editor reviews the draft and saves it like any other edit.\n\n**Permission:** `blog.write`; built-in roles with it by default: super_admin, operator, blog_author.\n\n**Rate limit:** 10 per minute.\n\n**Audit:** records `blog.post.translate`.\n\n**Source:** `apps/opex-api/src/blog/routes.ts`",
+        "description": "Needs an AI service (Settings → AI, or ANTHROPIC_API_KEY on the server). The editor reviews the draft and saves it like any other edit.\n\n**Permission:** `blog.write`; built-in roles with it by default: super_admin, operator, blog_author.\n\n**Rate limit:** 10 per minute.\n\n**Audit:** records `blog.post.translate`.\n\n**Source:** `apps/opex-api/src/blog/routes.ts`",
         "tags": [
           "Blog"
         ],
@@ -13712,7 +15756,7 @@
             }
           },
           "503": {
-            "description": "`AI_OFF`: ANTHROPIC_API_KEY is not set on the server.",
+            "description": "`AI_OFF`: No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -35298,7 +37342,7 @@
             }
           },
           "503": {
-            "description": "`AI_OFF`: ANTHROPIC_API_KEY is not set on the server.",
+            "description": "`AI_OFF`: No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -35552,7 +37596,7 @@
             }
           },
           "503": {
-            "description": "`AI_OFF`: ANTHROPIC_API_KEY is not set on the server.",
+            "description": "`AI_OFF`: No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -35825,7 +37869,7 @@
             }
           },
           "503": {
-            "description": "`AI_OFF`: ANTHROPIC_API_KEY is not set on the server.",
+            "description": "`AI_OFF`: No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server).",
             "content": {
               "application/problem+json": {
                 "schema": {

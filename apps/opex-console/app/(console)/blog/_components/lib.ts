@@ -43,6 +43,8 @@ export type PostDetail = {
   scheduledAt: string | null;
   slugs: { locale: string; slug: string; current: boolean }[];
   can: { edit: boolean; publish: boolean; delete: boolean };
+  /** Live address on the website per published language. */
+  links: Partial<Record<string, string>>;
 };
 type Loc = Partial<Record<Locale, string>>;
 export type Category = { id: string; name: Loc; slug: Loc; description: Loc; position: number; posts: number };

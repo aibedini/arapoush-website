@@ -19,7 +19,7 @@ export default function ContactCTA({ t, locale, blend, footerOnly }: SectionProp
       <div className={`${styles.closing} ${styles.footerOnly}`}>
         <div className={styles.bg} aria-hidden="true">
           <div className={styles.bgFooter}>
-            <Image src={t.media.site.footerBg.src} alt="" fill sizes="100vw" />
+            <Image src={t.media.site.footerBg.src} alt="" fill sizes="100vw" data-mirror />
           </div>
         </div>
         <Footer t={t} locale={locale} />
@@ -29,10 +29,10 @@ export default function ContactCTA({ t, locale, blend, footerOnly }: SectionProp
     <div className={styles.closing} data-blend={blend}>
       <div className={styles.bg} aria-hidden="true">
         <div className={styles.bgTop} data-parallax="24">
-          <Image src={t.media.site.ctaBg.src} alt="" fill sizes="100vw" />
+          <Image src={t.media.site.ctaBg.src} alt="" fill sizes="100vw" data-mirror />
         </div>
         <div className={styles.bgBottom}>
-          <Image src={t.media.site.footerBg.src} alt="" fill sizes="100vw" />
+          <Image src={t.media.site.footerBg.src} alt="" fill sizes="100vw" data-mirror />
         </div>
       </div>
 

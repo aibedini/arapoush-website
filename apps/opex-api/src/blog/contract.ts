@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BLOG_PRODUCTS, SLUG_RE, validSlug } from "@arapoush/schema";
+import { BLOG_ALIGNS, BLOG_PRODUCTS, SLUG_RE, validSlug } from "@arapoush/schema";
 import { Iso, IsoOrNull, Ok, route } from "../openapi/contract.ts";
 
 const S = "blog/routes.ts";
@@ -17,13 +17,14 @@ export const BlogImage = z.strictObject({
   alt: Text(300).optional(),
 });
 const Href = z.string().max(500).regex(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+|#[^\s]+)$/, "A site path (/fa/…) or an https:// link");
+const Align = z.enum(BLOG_ALIGNS).optional().describe("Text alignment (logical: start = right in Persian); missing = the article's default.");
 const Block = z.discriminatedUnion("kind", [
-  z.strictObject({ id: BlockId, kind: z.literal("p"), text: Text(5000) }),
-  z.strictObject({ id: BlockId, kind: z.literal("h"), level: z.union([z.literal(2), z.literal(3)]), text: Text(200) }),
-  z.strictObject({ id: BlockId, kind: z.literal("list"), ordered: z.boolean(), items: z.array(Text(1000)).max(50) }),
+  z.strictObject({ id: BlockId, kind: z.literal("p"), text: Text(5000), align: Align }),
+  z.strictObject({ id: BlockId, kind: z.literal("h"), level: z.union([z.literal(2), z.literal(3)]), text: Text(200), align: Align }),
+  z.strictObject({ id: BlockId, kind: z.literal("list"), ordered: z.boolean(), items: z.array(Text(1000)).max(50), align: Align }),
   z.strictObject({ id: BlockId, kind: z.literal("image"), image: BlogImage, caption: Text(300).optional() }),
-  z.strictObject({ id: BlockId, kind: z.literal("quote"), text: Text(2000), cite: Text(200).optional() }),
-  z.strictObject({ id: BlockId, kind: z.literal("callout"), tone: z.enum(["info", "tip", "warn"]), title: Text(150).optional(), text: Text(2000) }),
+  z.strictObject({ id: BlockId, kind: z.literal("quote"), text: Text(2000), cite: Text(200).optional(), align: Align }),
+  z.strictObject({ id: BlockId, kind: z.literal("callout"), tone: z.enum(["info", "tip", "warn"]), title: Text(150).optional(), text: Text(2000), align: Align }),
   z.strictObject({ id: BlockId, kind: z.literal("table"), head: z.array(Text(200)).max(10), rows: z.array(z.array(Text(500)).max(10)).max(100), caption: Text(300).optional() }),
   z.strictObject({ id: BlockId, kind: z.literal("cta"), text: Text(300), button: Text(60), href: Href }),
 ]);
@@ -60,6 +61,7 @@ export const PostData = z.strictObject({
   relatedIds: z.array(Id).max(6),
   commentsOpen: z.boolean().optional(),
   notifySubscribers: z.boolean().optional(),
+  textAlign: z.enum(["start", "justify"]).optional().describe("Paragraph alignment of this post; missing = the blog's default."),
   translations: z.strictObject({ fa: Translation.optional(), en: Translation.optional(), tr: Translation.optional() }),
 });
 
@@ -98,6 +100,7 @@ const PostDetail = z.object({
   scheduledAt: IsoOrNull,
   slugs: z.array(z.object({ locale: z.string(), slug: z.string(), current: z.boolean() })),
   can: z.object({ edit: z.boolean(), publish: z.boolean(), delete: z.boolean() }),
+  links: z.record(z.string(), z.string()).describe("Live address on the website per published language (empty while unpublished)."),
 });
 const Category = z.object({ id: z.string(), name: z.record(z.string(), z.string()), slug: z.record(z.string(), z.string()), description: z.record(z.string(), z.string()), position: z.number().int(), posts: z.number().int() });
 const Tag = z.object({ id: z.string(), name: z.record(z.string(), z.string()), slug: z.string(), posts: z.number().int() });
@@ -190,7 +193,7 @@ export const BLOG = {
     role: "operator",
     params: Params,
     body: z.strictObject({ at: Iso.optional().describe("Publish at this time instead of now.") }),
-    responses: { 200: { description: "Published or scheduled.", schema: z.object({ status: Status, live: z.array(z.string()), scheduledAt: IsoOrNull }) } },
+    responses: { 200: { description: "Published or scheduled.", schema: z.object({ status: Status, live: z.array(z.string()), links: z.record(z.string(), z.string()).describe("Live address per published language."), scheduledAt: IsoOrNull }) } },
     errors: [NotFound, { status: 400, code: "NOTHING_LIVE", when: "No translation is enabled and complete (title, slug, body)." }, { status: 409, code: "SLUG_TAKEN", when: "Another post uses this slug." }, { status: 400, code: "MEDIA_NOT_CLEAN", when: "A referenced image is not scanned clean yet." }, { status: 409, code: "ARCHIVED", when: "The post is archived." }],
     audit: ["blog.post.publish", "blog.post.schedule"],
   }),
@@ -484,7 +487,7 @@ export const BLOG_EXTRA = {
     method: "POST",
     path: "/v1/manage/blog/posts/:id/translate",
     summary: "AI draft of one translation from another (Claude), not saved",
-    description: "Needs ANTHROPIC_API_KEY on the server. The editor reviews the draft and saves it like any other edit.",
+    description: "Needs an AI service (Settings → AI, or ANTHROPIC_API_KEY on the server). The editor reviews the draft and saves it like any other edit.",
     role: "operator",
     params: Params,
     body: z.strictObject({ from: LocaleKey, to: LocaleKey }),
@@ -493,7 +496,7 @@ export const BLOG_EXTRA = {
     errors: [
       { status: 404, code: "NOT_FOUND", when: "No such post or source translation." },
       { status: 403, code: "NOT_YOUR_POST", when: "Someone else's post and you lack blog.edit_others." },
-      { status: 503, code: "AI_OFF", when: "ANTHROPIC_API_KEY is not set on the server." },
+      { status: 503, code: "AI_OFF", when: "No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server)." },
       { status: 502, code: "AI_FAILED", when: "The AI service failed or declined; try again." },
     ],
     audit: ["blog.post.translate"],

@@ -19,7 +19,7 @@ const Job = {
 };
 const Refusals = [
   { status: 400, code: "SAME_LANGUAGE", when: "A target is the source language." },
-  { status: 503, code: "AI_OFF", when: "ANTHROPIC_API_KEY is not set on the server." },
+  { status: 503, code: "AI_OFF", when: "No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server)." },
   { status: 502, code: "AI_FAILED", when: "The AI service failed or declined; try again (nothing was saved)." },
 ];
 const Result = z.object({

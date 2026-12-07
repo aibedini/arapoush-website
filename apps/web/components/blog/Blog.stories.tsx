@@ -104,6 +104,24 @@ export const ArticlePage: Story = {
   },
 };
 
+/** Justified paragraphs (the post's تراز setting), with one centred block that overrides it. */
+export const ArticleJustified: Story = {
+  render: () => (
+    <div className={styles.page}>
+      <Article
+        post={{ ...post, textAlign: "justify", body: [{ id: "p1", kind: "p", text: "پاراگراف تراز: تیوب چندلایه از چند لایهٔ پلاستیک و یک لایهٔ سد ساخته می‌شود که محصول را از اکسیژن، نور و رطوبت دور نگه می‌دارد و ماندگاری آن را بیشتر می‌کند." }, { id: "p2", kind: "p", text: "یک جملهٔ وسط‌چین", align: "center" }] }}
+        page={page}
+        locale="fa"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(getComputedStyle(c.getByText(/^پاراگراف تراز:/)).textAlign).toBe("justify");
+    await expect(getComputedStyle(c.getByText("یک جملهٔ وسط‌چین")).textAlign).toBe("center");
+  },
+};
+
 /** English article: left-to-right, the same structure. */
 export const ArticleEnglish: Story = {
   render: () => (

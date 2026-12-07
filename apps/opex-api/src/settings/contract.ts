@@ -48,6 +48,7 @@ export const BlogSettings = z.strictObject({
       requireEmail: z.boolean().default(true),
     })
     .default({ moderation: "all", closeAfterDays: 0, maxLinks: 2, requireEmail: true }),
+  textAlign: z.enum(["start", "justify"]).default("start").describe("Paragraph alignment of every article (justify = تراز); posts and blocks can override it."),
 });
 export const SECTIONS = { analytics: AnalyticsSettings, seo: SeoSettings, security: SecuritySettings, blog: BlogSettings } as const;
 export type Section = keyof typeof SECTIONS;

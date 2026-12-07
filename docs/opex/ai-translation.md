@@ -45,14 +45,38 @@ the AI. Permissions: `content.write`, `blog.write`, `blog.manage`. Audit: `conte
 
 ## Setup
 
-Set `ANTHROPIC_API_KEY` in the opex-api environment (`infra/.env`), then restart the service:
+Open **Console → هوش مصنوعی (کلیدها)** (`/ai`, needs `settings.write`) and choose the services:
 
-```bash
-docker compose -f infra/docker-compose.prod.yml --env-file infra/.env up -d opex-api
-```
+| Part | Services | Used for |
+|---|---|---|
+| Text | Claude (Anthropic), DeepSeek, OpenAI | Translation, article drafts, keyword/tag/slug suggestions. Only Claude can research a topic on the web (web search tool). |
+| Image | OpenAI (`gpt-image-1` by default) | Featured images for blog posts |
 
-Without the key the console shows a notice and the buttons answer `AI_OFF`. Requests run three at
-a time in chunks of about 6,000 characters; a full-site run of a few dozen pages takes a few minutes.
+Keys are stored encrypted in `site_settings` (section `ai`) and never returned (`••••••`).
+«آزمایش اتصال» sends one short request. `ANTHROPIC_API_KEY` in the opex-api environment still works
+and is used while no text service is chosen in the console.
+
+Without a text service the console shows a notice (with a manual-translation button in the blog
+editor) and the buttons answer `AI_OFF`. Requests run three at a time in chunks of about 6,000
+characters; a full-site run of a few dozen pages takes a few minutes.
+
+## Blog AI tools (blog editor)
+
+API in `apps/opex-api/src/ai/` (contracts in `ai/contract.ts`). Nothing is saved until the editor saves.
+
+- **Write with AI** (`POST /v1/manage/blog/ai/draft`): from up to 8 links (the server reads the
+  pages; private addresses are refused and redirects re-checked) or from a topic the AI researches
+  on the web (Claude only). Returns one translation: title, English slug, excerpt, blocks,
+  takeaways, FAQ, sources, keywords and SEO fields.
+- **Suggestions** (`POST /v1/manage/blog/ai/suggest`): English slug, focus keyphrase, keywords,
+  tags (existing ones reused, new ones created on apply), SEO title and description, excerpt.
+- **Cover image** (`POST /v1/manage/blog/ai/cover`): a generated image, stored as a media asset
+  through the usual checks, set as the post's featured image.
+- Status for the editor: `GET /v1/manage/ai/status`. Audit: `ai.settings`, `blog.ai.suggest`,
+  `blog.ai.draft`, `blog.ai.cover`.
+
+Privacy: the text sent to the chosen service (article text, page text from links) leaves the
+server. Choose no service if that is not acceptable.
 
 ## Adding a language
 

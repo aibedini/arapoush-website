@@ -2,8 +2,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { LOCALE_INFO, type Locale } from "@arapoush/schema";
-import type { Config } from "../config.ts";
+import type { Deps } from "../app.ts";
 import { Problem } from "../http/problem.ts";
+import { ai as engines } from "../ai/engine.ts";
+import { resolveAi, type TextAi } from "../ai/settings.ts";
 
 /** One string to translate. `max` is the field's length limit, passed to the model as a hint. */
 export type Seg = { key: string; text: string; max?: number };
@@ -38,9 +40,13 @@ const SYSTEM =
   "Return every segment with its key unchanged.";
 
 /** One model call: one chunk into one language. */
-async function callModel(client: Anthropic, from: Locale, to: Locale, segs: Seg[], note?: string) {
+async function callModel(ai: TextAi, client: Anthropic | null, log: Log, from: Locale, to: Locale, segs: Seg[], note?: string) {
+  const system = SYSTEM + (note ? `\n\nEditor's instructions for this job: ${note}` : "");
+  const user = `Translate from ${LOCALE_INFO[from].name} to ${LOCALE_INFO[to].name}.\n\n${JSON.stringify({ segments: segs })}`;
+  // DeepSeek / OpenAI: the shared JSON call (same schema, same prompt).
+  if (!client) return (await engines.json(ai, log, { system, user, schema: Out })).segments;
   const res = await client.beta.messages.parse({
-    model: "claude-opus-5-5",
+    model: ai.model,
     max_tokens: 16000,
     // A refused request is retried on a fallback model in the same call.
     betas: ["server-side-fallback-2026-07-01"],
@@ -74,12 +80,12 @@ export type TranslateJob = { from: Locale; targets: { to: Locale; segments: Seg[
 /** Per target: key → translated text (only keys that came back non-empty). */
 export type TranslateResult = Map<Locale, Map<string, string>>;
 
-async function claude(config: Config, log: Log, job: TranslateJob): Promise<TranslateResult> {
-  const client = new Anthropic({ apiKey: config.ANTHROPIC_API_KEY, timeout: 180_000, maxRetries: 2 });
+async function run(ai: TextAi, log: Log, job: TranslateJob): Promise<TranslateResult> {
+  const client = ai.provider === "anthropic" ? new Anthropic({ apiKey: ai.apiKey, timeout: 180_000, maxRetries: 2 }) : null;
   const tasks = job.targets.flatMap(({ to, segments }) => chunks(segments).map((p) => ({ to, p })));
   try {
     const answers = await pool(
-      tasks.map(({ to, p }) => () => callModel(client, job.from, to, p, job.note)),
+      tasks.map(({ to, p }) => () => callModel(ai, client, log, job.from, to, p, job.note)),
       PARALLEL,
     );
     const out: TranslateResult = new Map(job.targets.map((t) => [t.to, new Map()]));
@@ -89,23 +95,27 @@ async function claude(config: Config, log: Log, job: TranslateJob): Promise<Tran
     });
     return out;
   } catch (e) {
+    if (e instanceof Problem) throw e;
     log.warn({ err: e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : (e as Error).message }, "AI translation failed");
     throw new Problem(502, "AI_FAILED", "The translation service did not answer; try again");
   }
 }
 
-/** The engine: Claude in production; tests swap `engine.translate` for a fake. */
-export const engine = { translate: claude };
+/** The engine: the configured AI service in production; tests swap `engine.translate` for a fake. */
+export const engine = { translate: run };
 
-export function assertAi(config: Config) {
-  if (!config.ANTHROPIC_API_KEY) throw new Problem(503, "AI_OFF", "AI translation is not configured (ANTHROPIC_API_KEY)");
+/** The text AI service, or 503 AI_OFF when none is set up (OPEX settings, or ANTHROPIC_API_KEY). */
+export async function assertAi(deps: Deps): Promise<TextAi> {
+  const ai = (await resolveAi(deps)).text;
+  if (!ai) throw new Problem(503, "AI_OFF", "No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server)");
+  return ai;
 }
 
-export async function translate(config: Config, log: Log, job: TranslateJob): Promise<TranslateResult> {
+export async function translate(deps: Deps, log: Log, job: TranslateJob): Promise<TranslateResult> {
   const targets = job.targets.filter((t) => t.segments.length);
   if (!targets.length) return new Map(job.targets.map((t) => [t.to, new Map()]));
-  assertAi(config);
-  const out = await engine.translate(config, log, { ...job, targets });
+  const ai = await assertAi(deps);
+  const out = await engine.translate(ai, log, { ...job, targets });
   for (const t of job.targets) if (!out.has(t.to)) out.set(t.to, new Map());
   return out;
 }

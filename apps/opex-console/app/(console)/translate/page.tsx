@@ -182,7 +182,7 @@ export default function TranslatePage() {
       <PageHead title="ترجمه با هوش مصنوعی" sub="یک زبان مبدأ و چند زبان مقصد انتخاب کنید؛ صفحه‌ها، بخش‌ها و مقاله‌ها یکجا ترجمه و در پیش‌نویس ذخیره می‌شوند. تا وقتی منتشر نکنید روی سایت نمی‌روند." />
       {!d.ai && (
         <div className="note warn" role="status" style={{ marginBlockEnd: 12 }}>
-          ترجمهٔ هوش مصنوعی روی سرور فعال نیست. کلید <code>ANTHROPIC_API_KEY</code> را در تنظیمات سرور (فایل env سرویس opex-api) بگذارید و سرویس را دوباره راه‌اندازی کنید.
+          ترجمهٔ خودکار خاموش است: هنوز کلید API هیچ سرویس هوش مصنوعی وصل نشده. در صفحهٔ <Link href="/ai">هوش مصنوعی</Link> یک سرویس (مثل DeepSeek یا Claude) و کلیدش را وارد کنید.
         </div>
       )}
       <div className="grid">

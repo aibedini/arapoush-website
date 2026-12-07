@@ -152,22 +152,22 @@ export function CategoryChips({ cats, current, page, locale }: { cats: { name: s
 }
 
 /** The post body: semantic HTML from blocks; headings get the anchors the table of contents links to. */
-export function ArticleBody({ body, locale }: { body: BlogBlock[]; locale: Locale }) {
+export function ArticleBody({ body, locale, textAlign = "start" }: { body: BlogBlock[]; locale: Locale; textAlign?: "start" | "justify" }) {
   const anchors = new Map(headings(body).map((h) => [h.blockId, h.anchor]));
   return (
-    <div className={styles.prose}>
+    <div className={styles.prose} data-text-align={textAlign}>
       {body.map((b) => {
         switch (b.kind) {
           case "p":
             return (
-              <p key={b.id}>
+              <p key={b.id} data-align={b.align}>
                 <Inline text={b.text} locale={locale} />
               </p>
             );
           case "h": {
             const H = b.level === 2 ? "h2" : "h3";
             return (
-              <H key={b.id} id={anchors.get(b.id)}>
+              <H key={b.id} id={anchors.get(b.id)} data-align={b.align}>
                 <Inline text={b.text} locale={locale} />
               </H>
             );
@@ -175,7 +175,7 @@ export function ArticleBody({ body, locale }: { body: BlogBlock[]; locale: Local
           case "list": {
             const List = b.ordered ? "ol" : "ul";
             return (
-              <List key={b.id}>
+              <List key={b.id} data-align={b.align}>
                 {b.items.map((it, i) => (
                   <li key={i}>
                     <Inline text={it} locale={locale} />
@@ -193,7 +193,7 @@ export function ArticleBody({ body, locale }: { body: BlogBlock[]; locale: Local
             );
           case "quote":
             return (
-              <blockquote key={b.id}>
+              <blockquote key={b.id} data-align={b.align}>
                 <p>
                   <Inline text={b.text} locale={locale} />
                 </p>
@@ -202,7 +202,7 @@ export function ArticleBody({ body, locale }: { body: BlogBlock[]; locale: Local
             );
           case "callout":
             return (
-              <aside key={b.id} className={styles.callout} data-tone={b.tone}>
+              <aside key={b.id} className={styles.callout} data-tone={b.tone} data-align={b.align}>
                 {b.title && <strong>{b.title}</strong>}
                 <Inline text={b.text} locale={locale} />
               </aside>
