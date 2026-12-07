@@ -5125,7 +5125,7 @@
       },
       "stage": {
        "kind": "group",
-       "label": "Hero: glass and tablets",
+       "label": "Hero: glass, tube and tablets",
        "fields": {
         "glass": {
          "kind": "boolean",
@@ -5135,13 +5135,119 @@
          "kind": "number",
          "min": 50,
          "max": 160,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
          "label": "Glass size (% of the drawn glass)"
+        },
+        "glassHeight": {
+         "kind": "number",
+         "min": 60,
+         "max": 160,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Glass height (%)"
+        },
+        "glassWidth": {
+         "kind": "number",
+         "min": 60,
+         "max": 160,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Glass diameter (%)"
+        },
+        "glassX": {
+         "kind": "number",
+         "min": -60,
+         "max": 60,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Glass position, sideways (% of the tube height)"
+        },
+        "glassZ": {
+         "kind": "number",
+         "min": -40,
+         "max": 40,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Glass position, front and back (% of the tube height)"
+        },
+        "tubeScale": {
+         "kind": "number",
+         "min": 60,
+         "max": 150,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Tube size on stage (%)"
+        },
+        "tubeHeight": {
+         "kind": "number",
+         "min": 70,
+         "max": 140,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Tube height on stage (% of the real height)"
+        },
+        "tubeDiameter": {
+         "kind": "number",
+         "min": 70,
+         "max": 140,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Tube diameter on stage (% of the real diameter)"
+        },
+        "tubeX": {
+         "kind": "number",
+         "min": -40,
+         "max": 40,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Tube position in the hero, sideways (% of its height)"
+        },
+        "tubeY": {
+         "kind": "number",
+         "min": -40,
+         "max": 40,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Tube position in the hero, up and down (% of its height)"
         },
         "tabletThickness": {
          "kind": "number",
          "min": 8,
          "max": 45,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
          "label": "Tablet thickness (% of the tube diameter)"
+        },
+        "tabletDiameter": {
+         "kind": "number",
+         "min": 50,
+         "max": 100,
+         "step": 1,
+         "unit": "%",
+         "slider": true,
+         "label": "Tablet diameter (% of the tube's bore)"
+        },
+        "tabletCount": {
+         "kind": "number",
+         "min": 0,
+         "max": 22,
+         "step": 1,
+         "unit": "",
+         "slider": true,
+         "integer": true,
+         "label": "Tablets in the tube (0: as many as fit)"
         },
         "tabletColor": {
          "kind": "text",

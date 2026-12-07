@@ -20,7 +20,9 @@ type Leaves = { texts: [string, string][]; numbers: [string, number][]; images: 
 type Msg =
   | { source: "opex-console"; type: "content"; locale: string; entries: Entries; fields?: Record<string, Leaves> }
   | { source: "opex-console"; type: "select"; section: string | null }
-  | { source: "opex-console"; type: "text"; entry: string; path: string; value: string };
+  | { source: "opex-console"; type: "text"; entry: string; path: string; value: string }
+  /** Live 3D stage values while a slider moves (E6); the page's 3D scene picks them up. */
+  | { source: "opex-console"; type: "stage"; stage: Record<string, unknown> };
 
 const FA = "۰۱۲۳۴۵۶۷۸۹";
 const AR = "٠١٢٣٤٥٦٧٨٩";
@@ -326,6 +328,8 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
           hovered = el;
           place(el);
         }
+      } else if (m.type === "stage") {
+        window.dispatchEvent(new CustomEvent("opex:stage", { detail: m.stage }));
       } else if (m.type === "text") {
         for (const el of document.querySelectorAll<HTMLElement>(`[data-opex-owner="${CSS.escape(m.entry)}"][data-opex-path="${CSS.escape(m.path)}"]`)) if (!el.isContentEditable) setText(el, m.value);
       }

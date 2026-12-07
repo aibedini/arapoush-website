@@ -1,6 +1,6 @@
 import { RENDER, RenderResult, Shot } from "./contract.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { effSceneContent, getAt, setAt, type EffMount, type EffSceneContent } from "@arapoush/schema";
+import { EFF_STAGE_RANGES, effSceneContent, getAt, setAt, type EffMount, type EffSceneContent } from "@arapoush/schema";
 import { z } from "zod";
 import type { Deps } from "../app.ts";
 import { audit, type Actor, type RequestInfo } from "../audit/audit.ts";
@@ -39,7 +39,27 @@ const ScenePart = z.object({
   color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
   mount: z.object({ kind: z.enum(["body", "closure", "insert"]), src: SitePath, axis: z.enum(["+Y", "-Y", "+X", "-X", "+Z", "-Z"]), anchorMm: z.tuple([z.number(), z.number(), z.number()]), look: z.unknown().optional() }).optional(),
 });
-const Stage = z.object({ glass: z.boolean(), glassSize: z.number().min(50).max(160), tabletThickness: z.number().min(8).max(45), tabletColor: z.string().regex(/^#[0-9a-f]{6}$/i), speckleColor: z.string().regex(/^#[0-9a-f]{6}$/i) });
+const Hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+const pct = (k: keyof typeof EFF_STAGE_RANGES) => z.number().min(EFF_STAGE_RANGES[k].min).max(EFF_STAGE_RANGES[k].max);
+/** E4 fields are required; the E6 sizes and positions are optional, so jobs queued before them still parse. */
+const Stage = z.object({
+  glass: z.boolean(),
+  glassSize: pct("glassSize"),
+  glassHeight: pct("glassHeight").optional(),
+  glassWidth: pct("glassWidth").optional(),
+  glassX: pct("glassX").optional(),
+  glassZ: pct("glassZ").optional(),
+  tubeScale: pct("tubeScale").optional(),
+  tubeHeight: pct("tubeHeight").optional(),
+  tubeDiameter: pct("tubeDiameter").optional(),
+  tubeX: pct("tubeX").optional(),
+  tubeY: pct("tubeY").optional(),
+  tabletThickness: pct("tabletThickness"),
+  tabletDiameter: pct("tabletDiameter").optional(),
+  tabletCount: pct("tabletCount").int().optional(),
+  tabletColor: Hex,
+  speckleColor: Hex,
+});
 const SceneInput = z.object({
   word: z.string().min(1).max(24),
   logo: SitePath.optional(),

@@ -43,6 +43,8 @@ const WIDTHS = [
 /** Persian and Arabic digits as Latin ones. */
 const toLatin = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 const sameDoc = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** Section paths the page updates live (the effervescent 3D stage, E6): saving them does not reload the frame. */
+const LIVE_PATHS = ["/data/stage"];
 
 /**
  * Visual editor (P12): the real page in a frame. Click text to edit it in place, click an image to
@@ -176,14 +178,15 @@ export default function Visual() {
     setPast((p) => [...p.slice(-49), docs]);
     setFuture([]);
   };
-  const change = (key: string, data: Record<string, unknown>, how: "text" | "whole", path?: string, value?: unknown) => {
+  /** `live`: the page already shows the change (3D stage sliders, E6), so the frame is not reloaded. */
+  const change = (key: string, data: Record<string, unknown>, how: "text" | "whole" | "live", path?: string, value?: unknown) => {
     if (docs && sameDoc(docs[key]?.data, data)) return;
     const step = how === "text" ? `${key}${path}` : null;
     if (!step || step !== lastText.current) snapshot();
     lastText.current = step;
     setDocs((s) => (s ? { ...s, [key]: { ...s[key]!, data } } : s));
     if (how === "text") queue(key, path!, value);
-    else saveWhole(key, data);
+    else saveWhole(key, data, how === "whole");
   };
   // Undo / redo restore whole entries (saved as drafts).
   const restore = async (target: Record<string, Doc>, from: Record<string, Doc>) => {
@@ -323,7 +326,11 @@ export default function Visual() {
       const paths = def.paths.filter((p) => fieldAt(d.schema, p));
       const schema: GroupField = { kind: "group", fields: Object.fromEntries(paths.map((p) => [p, fieldAt(d.schema, p) as Field])) };
       const value = Object.fromEntries(paths.map((p) => [p, getAt(d.data, p)]));
-      const onChange = (v: Record<string, unknown>) => change(key, paths.reduce<Record<string, unknown>>((acc, p) => (v[p] === undefined ? acc : setAt(acc, p, v[p])), d.data), "whole");
+      const onChange = (v: Record<string, unknown>) => {
+        const changed = paths.filter((p) => !sameDoc(v[p], getAt(d.data, p)));
+        const live = changed.length > 0 && changed.every((p) => LIVE_PATHS.includes(p));
+        change(key, paths.reduce<Record<string, unknown>>((acc, p) => (v[p] === undefined ? acc : setAt(acc, p, v[p])), d.data), live ? "live" : "whole");
+      };
       return { title: def.label, schema, value, onChange };
     }
     return { title: def?.label ?? (key === "global.site" ? "سربرگ و پانویس" : "محتوای صفحه"), schema: d.schema, value: d.data, onChange: (v: Record<string, unknown>) => change(key, v, "whole") };
@@ -338,6 +345,11 @@ export default function Visual() {
   })();
   // Inspector edits save after a pause (typing in a field is many changes).
   const [draftInspector, setDraftInspector] = useState<Record<string, unknown> | null>(null);
+  // 3D stage sliders show on the page at once (E6): the scene takes the values while they move.
+  const liveStage = draftInspector?.["/data/stage"];
+  useEffect(() => {
+    if (liveStage && typeof liveStage === "object") send({ type: "stage", stage: liveStage });
+  }, [liveStage, send]);
   useEffect(() => setDraftInspector(null), [selected?.section, selected?.entry]);
   useEffect(() => {
     if (!draftInspector || !inspector) return;
