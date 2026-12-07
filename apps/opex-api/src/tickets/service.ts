@@ -4,6 +4,7 @@ import type { Q } from "../db/index.ts";
 import { ulid } from "../ids.ts";
 import { inquiryKeys } from "../inquiries/crypto.ts";
 import type { FormValue, Priority } from "@arapoush/schema";
+import { CHAT_CHANNELS, CHAT_PREF, configuredChannels, enqueueChat } from "./chat.ts";
 
 /**
  * Helpdesk core (P11): tickets, their timeline, routing, SLA, notifications and the email outbox.
@@ -68,14 +69,29 @@ export async function addEvent(q: Q, keys: Pii, tenant: string, e: { ticketId: s
   return id;
 }
 
-/** In-console notifications (and an email when the operator wants one). The text holds no PII. */
-export async function notify(q: Q, keys: Pii, config: Config, who: (string | null | undefined)[], o: { kind: string; ticketId: string; number: number; text: string; except?: string | null }) {
+/** Operator preferences (principals.prefs). */
+export type Prefs = { emailNotifications?: boolean; telegramChatId?: string | null; baleChatId?: string | null };
+
+/**
+ * In-console notifications, plus each person's own channels: email (unless turned off), Telegram
+ * and Bale (when they have a chat id and the bot is set up). The text holds no PII; `fa` is the
+ * Persian line used in chat messages.
+ */
+export async function notify(q: Q, keys: Pii, config: Config, who: (string | null | undefined)[], o: { kind: string; ticketId: string; number: number; text: string; fa?: string; except?: string | null }) {
   const ids = [...new Set(who.filter((x): x is string => !!x && x !== o.except))];
+  if (!ids.length) return;
+  const bots = await configuredChannels(q, config.TENANT);
+  const link = `${config.CONSOLE_URL}/tickets/${o.number}`;
   for (const pid of ids) {
     await q(`INSERT INTO notifications (id, tenant_id, principal_id, kind, ticket_id, text) VALUES ($1,$2,$3,$4,$5,$6)`, [ulid("ntf_"), config.TENANT, pid, o.kind, o.ticketId, o.text]);
-    const [p] = await q<{ email: string | null; prefs: { emailNotifications?: boolean }; status: string }>(`SELECT email, prefs, status FROM principals WHERE id = $1`, [pid]);
-    if (p?.email && p.status === "active" && p.prefs?.emailNotifications !== false)
-      await enqueueEmail(q, keys, config.TENANT, { kind: "notification", ticketId: o.ticketId, to: p.email, subject: `[OPEX #${o.number}] ${o.text}`.slice(0, 200), text: `${o.text}\n\n${config.CONSOLE_URL}/tickets/${o.number}\n` });
+    const [p] = await q<{ email: string | null; prefs: Prefs | null; status: string }>(`SELECT email, prefs, status FROM principals WHERE id = $1`, [pid]);
+    if (!p || p.status !== "active") continue;
+    if (p.email && p.prefs?.emailNotifications !== false)
+      await enqueueEmail(q, keys, config.TENANT, { kind: "notification", ticketId: o.ticketId, to: p.email, subject: `[OPEX #${o.number}] ${o.text}`.slice(0, 200), text: `${o.fa ? `${o.fa}\n` : ""}${o.text}\n\n${link}\n` });
+    for (const channel of CHAT_CHANNELS) {
+      const chatId = p.prefs?.[CHAT_PREF[channel]];
+      if (chatId && bots.has(channel)) await enqueueChat(q, keys, config.TENANT, { channel, chatId, ticketId: o.ticketId, text: `OPEX · ${o.fa ?? o.text}\n${link}` });
+    }
   }
 }
 
@@ -148,9 +164,14 @@ export async function createTicket(q: Q, keys: Pii, config: Config, t: NewTicket
   const customer: EventActor = { kind: "customer", id: null, display: t.data.requester.name || t.data.requester.email || "Customer" };
   const eventId = await addEvent(q, keys, tenant, { ticketId: id, kind: t.first.kind, actor: customer, body: t.first.body, messageId: t.first.messageId, at: t.first.at });
   if (team || assignee) await addEvent(q, keys, tenant, { ticketId: id, kind: "routed", actor: SYSTEM, meta: { team: team?.id ?? null, assignee, priority, auto: !t.assignee && !!assignee } });
-  // The assignee hears about it; with nobody assigned, the whole team does.
-  const who = t.silent ? [] : assignee ? [assignee] : await teamMembers(q, team?.id ?? null);
-  await notify(q, keys, config, who, { kind: "ticket.new", ticketId: id, number, text: `New ticket #${number}${assignee ? " assigned to you" : ""}` });
+  // Everyone in the team (the department the visitor picked) hears about it, the assignee included.
+  if (!t.silent) {
+    const [tn] = team ? await q<{ name: string }>(`SELECT name FROM teams WHERE id = $1`, [team.id]) : [];
+    const members = (await teamMembers(q, team?.id ?? null)).filter((m) => m !== assignee);
+    const fa = `تیکت تازه #${number}${tn ? ` برای ${tn.name}` : ""}`;
+    if (assignee) await notify(q, keys, config, [assignee], { kind: "ticket.new", ticketId: id, number, text: `New ticket #${number} assigned to you`, fa: `${fa} (مسئول: شما)` });
+    await notify(q, keys, config, members, { kind: "ticket.new", ticketId: id, number, text: `New ticket #${number}${tn ? ` for ${tn.name}` : ""}`, fa });
+  }
   return { id, number, eventId };
 }
 

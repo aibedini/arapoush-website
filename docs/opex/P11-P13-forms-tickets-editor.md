@@ -86,6 +86,17 @@ P13 content-editor UX. One commit per phase.
   (24/7 for now). A worker flags breaches and notifies the team leads.
 - **Notifications:** an in-console notification center (`notifications` table, bell with unread
   count); email to the operator is optional per user.
+  - A new ticket notifies **every member** of its team (the assignee too), not only the assignee.
+  - **Telegram and Bale** (migration 016, `src/tickets/chat.ts`): a super admin stores one bot token
+    per messenger in Helpdesk (checked with `getMe`, encrypted in `notify_bots`, never returned).
+    Each operator has `telegramChatId` / `baleChatId` in `principals.prefs` (set by themselves, or
+    by a super admin for anyone; «گفتگوهای اخیر» lists chats that wrote to the bot). Messages go
+    through `chat_outbox` (worker `chat-outbox`, retries with backoff; an unknown chat is dropped at
+    once) and carry only the ticket number, the team and a console link. `TELEGRAM_API_URL` and
+    `BALE_API_URL` point at a Bot API proxy if needed.
+- **Departments:** a form answer `department` that names a team with members routes the ticket to
+  that team (the contact form's sales, design, lab and qc; migration 016 creates the last three).
+  Otherwise the form's own routing stands.
 - **Saved replies:** per team, localized, with `{{name}}` and `{{number}}` placeholders.
 - **Email:**
   - **Outbound:** the reply is sent from `SUPPORT_FROM`.
@@ -132,6 +143,12 @@ P13 content-editor UX. One commit per phase.
   - `/[locale]/forms/[slug]` for forms with `page.enabled`;
   - added to the sitemap and `llms.txt` only when `page.indexable`.
 - The quote sheet and contact keep their UI and post through the generic route.
+- **Request dialog:** every "request a quote" link (header, hero, closing call to action, printing,
+  effervescent tube) is a real link to the contact page's form with `data-inquiry`
+  (`inquiryHref()` in `lib/site.ts`). `components/forms/InquiryLauncher` (mounted once in the locale
+  layout) takes those clicks and opens `InquiryDialog` with the `request` form; the dialog code loads
+  on hover, focus or click. `data-inquiry-department` preselects a department and
+  `data-inquiry-subject` sets the ticket subject.
 
 ## P12 — Visual on-page editor
 

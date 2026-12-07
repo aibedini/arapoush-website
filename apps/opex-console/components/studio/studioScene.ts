@@ -307,6 +307,20 @@ export class StudioScene {
     this.invalidate();
   }
 
+  /**
+   * Looks at the model straight from one side (orthogonal views show a crooked or off-centre part
+   * at once), keeping the current distance. Auto-turn stops so the view stays put.
+   */
+  viewFrom(side: "front" | "back" | "left" | "right" | "top" | "bottom") {
+    const t = this.controls.target;
+    const d = this.camera.position.distanceTo(t);
+    const dir = { front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], top: [0, 1, 0.0001], bottom: [0, -1, 0.0001] }[side];
+    this.camera.position.set(t.x + dir[0]! * d, t.y + dir[1]! * d, t.z + dir[2]! * d);
+    this.controls.autoRotate = false;
+    this.controls.update();
+    this.invalidate();
+  }
+
   reset() {
     if (!this.start) return this.frame();
     this.camera.position.copy(this.start.p);

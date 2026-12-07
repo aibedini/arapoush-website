@@ -8,6 +8,7 @@ import type { EffProduct, EffSizeDef } from "@/lib/products";
 import type { EffScene } from "./EffScene";
 import type { EffSceneContent } from "@/lib/effScene";
 import styles from "./Effervescent.module.css";
+import { inquiryHref } from "@/lib/site";
 
 type Props = {
   t: Dictionary["productEff"];
@@ -206,7 +207,7 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
           </h1>
           <p className={styles.heroLead}>{t.lead}</p>
           <div className={styles.heroCtas}>
-            <a href="#contact" className="btn">
+            <a href={inquiryHref(locale)} data-inquiry data-inquiry-subject={t.quote} className="btn">
               <RollText text={t.quote} />
             </a>
             <a href="#sizes" className="btn btn--ghost">

@@ -38,6 +38,9 @@ const Env = z.object({
   IMAP_URL: z.string().optional(),
   /** Console origin, for links in operator notification emails. */
   CONSOLE_URL: z.string().url().default("http://localhost:3300"),
+  /** Bot API origins for helpdesk notifications (bot tokens are set in the console: Helpdesk). */
+  TELEGRAM_API_URL: z.string().url().default("https://api.telegram.org"),
+  BALE_API_URL: z.string().url().default("https://tapi.bale.ai"),
   /** Optional Cloudflare Turnstile secret: when set, forms must carry a valid token. */
   TURNSTILE_SECRET: z.string().optional(),
   /** AI translation (Claude): pages, sections, blog posts and lists (docs/opex/ai-translation.md). Unset: the feature is off. */

@@ -24,6 +24,9 @@ import { checkSla, deliverOutbox, pollMailbox, purgeTickets } from "../tickets/m
 export const emailOutbox: Job = { name: "email-outbox", everyMs: 15_000, run: (deps, log) => deliverOutbox(deps, log) };
 export const mailboxPoll: Job = { name: "mailbox-poll", everyMs: 60_000, run: (deps, log) => pollMailbox(deps, log) };
 export const slaCheck: Job = { name: "sla-check", everyMs: 60_000, run: (deps) => checkSla(deps) };
+import { deliverChats } from "../tickets/chat.ts";
+/** Telegram and Bale notifications (src/tickets/chat.ts). */
+export const chatOutbox: Job = { name: "chat-outbox", everyMs: 10_000, run: (deps, log) => deliverChats(deps, log) };
 export const ticketRetention: Job = { name: "ticket-retention", everyMs: 6 * 3_600_000, run: (deps) => purgeTickets(deps) };
 
 import { exportArchive } from "../audit/archive.ts";

@@ -368,6 +368,9 @@ const fa: Dictionary = {
     contact: "تماس با ما",
   },
   forms: {
+    close: "بستن",
+    inquiryTitle: "درخواست استعلام قیمت",
+    inquiryLead: "بخش مرتبط را انتخاب کنید؛ درخواست شما مستقیم به همکاران همان بخش می‌رسد.",
     required: "الزامی",
     optional: "اختیاری",
     choose: "انتخاب کنید…",
