@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { commentsOpen, FALLBACK, isLive, LOCALES, readingMinutes, wordCount, bodyText, type BlogPostData, type Locale } from "@arapoush/schema";
+import { commentsOpen, FALLBACK, isLive, LOCALES, readingMinutes, wordCount, bodyText, type BlogBlock, type BlogPostData, type Locale } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
 import type { Q } from "../db/index.ts";
 import { forbidden, notFound, unauthorized } from "../http/problem.ts";
@@ -35,6 +35,11 @@ const authorOut = (a: AuthorRow | undefined, l: Locale) =>
   a ? { id: a.id, slug: a.slug, name: pick(a.name, l), role: pick(a.role, l), bio: pick(a.bio, l), expertise: a.expertise ?? [], photo: a.photo ?? null, sameAs: a.same_as ?? [] } : null;
 const categoryOut = (c: CategoryRow | undefined, l: Locale) => (c ? { id: c.id, name: pick(c.name, l), slug: c.slug?.[l] ?? "" } : null);
 
+const firstImage = (body: BlogBlock[]) => {
+  for (const b of body) if (b.kind === "image" && b.image.src) return { ...b.image, alt: b.image.alt || b.caption || undefined };
+  return null;
+};
+
 /** A list card for one translation. */
 export function card(p: LivePost, l: Locale, tax: Tax) {
   const t = p.data.translations[l]!;
@@ -45,7 +50,8 @@ export function card(p: LivePost, l: Locale, tax: Tax) {
     slug: t.slug,
     title: t.title,
     excerpt: t.excerpt,
-    cover: p.data.cover ?? null,
+    // No featured image: the article's first image stands in, so cards and shares are never blank.
+    cover: p.data.cover ?? firstImage(t.body),
     category: categoryOut(tax.cat.get(p.data.categoryId ?? ""), l),
     author: a ? { id: a.id, name: pick(a.name, l), slug: a.slug } : null,
     publishedAt: iso(p.first_published_at),
@@ -79,12 +85,15 @@ export function fullPost(p: LivePost, l: Locale, tax: Tax, all: LivePost[]) {
     .map((x) => card(x, l, tax));
   return {
     ...card(p, l, tax),
+    // The article page shows its body images in place; only a chosen featured image heads it.
+    cover: p.data.cover ?? null,
     body: t.body,
     keyTakeaways: t.keyTakeaways.filter((x) => x.trim()),
     faq: t.faq.filter((f) => f.q.trim() && f.a.trim()),
     sources: t.sources,
     seo: t.seo,
     keywords: (t.keywords ?? []).filter((x) => x.trim()),
+    textAlign: p.data.textAlign ?? null,
     products: p.data.products,
     tags: p.data.tagIds.map((id) => tax.tag.get(id)).filter((x): x is TagRow => !!x).map((x) => ({ name: pick(x.name, l), slug: x.slug })),
     author: authorOut(tax.author.get(p.data.authorId ?? ""), l),

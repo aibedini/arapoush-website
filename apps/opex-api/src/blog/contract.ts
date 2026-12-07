@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BLOG_PRODUCTS, SLUG_RE, validSlug } from "@arapoush/schema";
+import { BLOG_ALIGNS, BLOG_PRODUCTS, SLUG_RE, validSlug } from "@arapoush/schema";
 import { Iso, IsoOrNull, Ok, route } from "../openapi/contract.ts";
 
 const S = "blog/routes.ts";
@@ -17,13 +17,14 @@ export const BlogImage = z.strictObject({
   alt: Text(300).optional(),
 });
 const Href = z.string().max(500).regex(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+|#[^\s]+)$/, "A site path (/fa/…) or an https:// link");
+const Align = z.enum(BLOG_ALIGNS).optional().describe("Text alignment (logical: start = right in Persian); missing = the article's default.");
 const Block = z.discriminatedUnion("kind", [
-  z.strictObject({ id: BlockId, kind: z.literal("p"), text: Text(5000) }),
-  z.strictObject({ id: BlockId, kind: z.literal("h"), level: z.union([z.literal(2), z.literal(3)]), text: Text(200) }),
-  z.strictObject({ id: BlockId, kind: z.literal("list"), ordered: z.boolean(), items: z.array(Text(1000)).max(50) }),
+  z.strictObject({ id: BlockId, kind: z.literal("p"), text: Text(5000), align: Align }),
+  z.strictObject({ id: BlockId, kind: z.literal("h"), level: z.union([z.literal(2), z.literal(3)]), text: Text(200), align: Align }),
+  z.strictObject({ id: BlockId, kind: z.literal("list"), ordered: z.boolean(), items: z.array(Text(1000)).max(50), align: Align }),
   z.strictObject({ id: BlockId, kind: z.literal("image"), image: BlogImage, caption: Text(300).optional() }),
-  z.strictObject({ id: BlockId, kind: z.literal("quote"), text: Text(2000), cite: Text(200).optional() }),
-  z.strictObject({ id: BlockId, kind: z.literal("callout"), tone: z.enum(["info", "tip", "warn"]), title: Text(150).optional(), text: Text(2000) }),
+  z.strictObject({ id: BlockId, kind: z.literal("quote"), text: Text(2000), cite: Text(200).optional(), align: Align }),
+  z.strictObject({ id: BlockId, kind: z.literal("callout"), tone: z.enum(["info", "tip", "warn"]), title: Text(150).optional(), text: Text(2000), align: Align }),
   z.strictObject({ id: BlockId, kind: z.literal("table"), head: z.array(Text(200)).max(10), rows: z.array(z.array(Text(500)).max(10)).max(100), caption: Text(300).optional() }),
   z.strictObject({ id: BlockId, kind: z.literal("cta"), text: Text(300), button: Text(60), href: Href }),
 ]);
@@ -60,6 +61,7 @@ export const PostData = z.strictObject({
   relatedIds: z.array(Id).max(6),
   commentsOpen: z.boolean().optional(),
   notifySubscribers: z.boolean().optional(),
+  textAlign: z.enum(["start", "justify"]).optional().describe("Paragraph alignment of this post; missing = the blog's default."),
   translations: z.strictObject({ fa: Translation.optional(), en: Translation.optional(), tr: Translation.optional() }),
 });
 

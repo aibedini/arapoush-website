@@ -115,6 +115,11 @@ test("blog: authors draft, editors publish; slugs redirect; delivery, preview an
     const pv = (await site(`/v1/delivery/blog/preview/${id}?locale=fa`, { "opex-preview": token })).json().post;
     const img = pv.body.find((b: { kind: string }) => b.kind === "image");
     assert.match(img.image.src, new RegExp(`^${asset.url.replace(/\./g, "\\.")}\\?pv=\\d{10}\\.[\\w-]{32}$`));
+    // Without a featured image, list cards use the article's first image (the article page does not).
+    assert.equal((await req(admin, "POST", `/v1/manage/blog/posts/${id}/publish`, {})).statusCode, 200);
+    const cards = (await site("/v1/delivery/blog/posts?locale=fa")).json().items;
+    assert.equal(cards.find((c: { id: string }) => c.id === id).cover.src, asset.url);
+    assert.equal((await site(`/v1/delivery/blog/post?locale=fa&slug=${encodeURIComponent("تیوب-چندلایه")}`)).json().post.cover, null);
     // The editor shows the live address of each published language.
     assert.match(postNow.links.fa, new RegExp(`/fa/blog/${encodeURIComponent("تیوب-چندلایه")}$`));
 

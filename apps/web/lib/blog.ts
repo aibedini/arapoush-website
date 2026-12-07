@@ -73,6 +73,8 @@ export type BlogPost = BlogCard & {
   alternates: Partial<Record<Locale, string>>;
   related: BlogCard[];
   keywords: string[];
+  /** The post's paragraph alignment; null = the blog's default. */
+  textAlign?: "start" | "justify" | null;
   comments: BlogComment[];
   commentsOpen: boolean;
 };

@@ -91,6 +91,22 @@ export default function BlogConfig() {
           {s.sections.newsletter && !res.data.env.mail && <div className="card-body note warn">ایمیل سرور (SMTP_URL) تنظیم نشده؛ ایمیل‌های تأیید و خبرنامه فرستاده نمی‌شوند.</div>}
         </fieldset>
 
+        <section className="card">
+          <div className="card-head">
+            <h2>چینش متن مقاله‌ها</h2>
+          </div>
+          <div className="card-body stack">
+            <label className="f" style={{ maxInlineSize: 420 }}>
+              <span>چینش پیش‌فرض پاراگراف‌ها و فهرست‌ها</span>
+              <select disabled={!editable} value={s.textAlign ?? "start"} onChange={(e) => setS({ ...s, textAlign: e.target.value as "start" | "justify" })}>
+                <option value="start">راست‌چین (در انگلیسی: چپ‌چین)</option>
+                <option value="justify">همهٔ مقاله‌ها تراز دو طرف (justify)</option>
+              </select>
+              <span className="small muted">مقاله‌ای که چینش خودش را دارد، و بلوکی که چینش جدا دارد، از این پیروی نمی‌کند.</span>
+            </label>
+          </div>
+        </section>
+
         <fieldset disabled={!editable || !s.enabled || !s.sections.comments} className="card" style={{ padding: 0, margin: 0 }}>
           <legend className="sr-only">قواعد دیدگاه</legend>
           <div className="card-head">

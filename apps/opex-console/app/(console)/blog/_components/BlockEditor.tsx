@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import type { BlogBlock, BlogBlockKind, BlogImage } from "@arapoush/schema";
+import { useRef, useState } from "react";
+import type { BlogAlign, BlogBlock, BlogBlockKind, BlogImage } from "@arapoush/schema";
 import { previewSrc } from "@/lib/api";
 import { Dialog } from "@/components/ui";
 import { MediaLibrary, assetUrl } from "@/components/MediaLibrary";
@@ -84,7 +84,67 @@ export function ImagePick({ value, onChange, label, alt = true }: { value: BlogI
 }
 
 /** Body editor: a column of typed blocks (no HTML), each with its own fields and order controls. */
-export function BlockEditor({ blocks, onChange, readOnly }: { blocks: BlogBlock[]; onChange: (b: BlogBlock[]) => void; readOnly: boolean }) {
+/** Blocks whose text can be aligned and formatted (schema/blog.ts: align on p, h, list, quote, callout). */
+const TEXT_KINDS = new Set<BlogBlockKind>(["p", "h", "list", "quote", "callout"]);
+const ALIGN_LABEL: Record<BlogAlign, string> = { start: "راست‌چین", center: "وسط‌چین", end: "چپ‌چین", justify: "تراز دو طرف" };
+type Aligned = Extract<BlogBlock, { kind: "p" | "h" | "list" | "quote" | "callout" }>;
+
+/**
+ * Sets a field's value the way typing does, so React's onChange runs and the
+ * block updates through its own handler (text, list item, title or cite).
+ */
+function typeInto(el: HTMLInputElement | HTMLTextAreaElement, value: string, selStart: number, selEnd: number) {
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.focus();
+  el.setSelectionRange(selStart, selEnd);
+}
+
+/** Bold, italic and link buttons for the field that has focus, plus the block's alignment. */
+function FormatBar({ b, onChange, scope }: { b: Aligned; onChange: (b: BlogBlock) => void; scope: React.RefObject<HTMLDivElement | null> }) {
+  const wrap = (before: string, after: string, empty: string) => {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) || !scope.current?.contains(el) || el.type === "checkbox") return;
+    const { value, selectionStart: a = 0, selectionEnd: z = 0 } = el;
+    const inner = value.slice(a ?? 0, z ?? 0) || empty;
+    typeInto(el, value.slice(0, a ?? 0) + before + inner + after + value.slice(z ?? 0), (a ?? 0) + before.length, (a ?? 0) + before.length + inner.length);
+  };
+  // Keep the caret in the text field while a button is pressed.
+  const keep = (e: React.MouseEvent) => e.preventDefault();
+  return (
+    <div className="be-format row" role="toolbar" aria-label="قالب متن">
+      <button type="button" className="btn sm ghost" onMouseDown={keep} onClick={() => wrap("**", "**", "متن پررنگ")} style={{ fontWeight: 800 }}>
+        پررنگ
+      </button>
+      <button type="button" className="btn sm ghost" onMouseDown={keep} onClick={() => wrap("*", "*", "متن کج")} style={{ fontStyle: "italic" }}>
+        کج
+      </button>
+      <button type="button" className="btn sm ghost" onMouseDown={keep} onClick={() => wrap("[", "](/products/multi-layer-tube)", "متن پیوند")}>
+        پیوند
+      </button>
+      <label className="row small" style={{ gap: 4, marginInlineStart: "auto" }}>
+        <span className="muted">چینش</span>
+        <select
+          value={b.align ?? ""}
+          onChange={(e) => {
+            onChange({ ...b, align: (e.target.value || undefined) as BlogAlign | undefined });
+          }}
+          style={{ inlineSize: "auto", minBlockSize: 30, padding: "2px 6px" }}
+        >
+          <option value="">مثل کل مقاله</option>
+          {(Object.keys(ALIGN_LABEL) as BlogAlign[]).map((a) => (
+            <option key={a} value={a}>
+              {ALIGN_LABEL[a]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+export function BlockEditor({ blocks, onChange, readOnly, textAlign = "start" }: { blocks: BlogBlock[]; onChange: (b: BlogBlock[]) => void; readOnly: boolean; textAlign?: "start" | "justify" }) {
   const set = (i: number, b: BlogBlock) => onChange(blocks.map((x, j) => (j === i ? b : x)));
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
@@ -100,7 +160,7 @@ export function BlockEditor({ blocks, onChange, readOnly }: { blocks: BlogBlock[
     <div className="be">
       {blocks.length === 0 && <p className="small muted">متن مقاله را با «پاراگراف» شروع کنید و با «سرتیتر» بخش‌بندی کنید.</p>}
       {blocks.map((b, i) => (
-        <div key={b.id} className="be-block" data-kind={b.kind}>
+        <Block key={b.id} b={b}>
           <div className="be-tools">
             <span className="small muted">{KIND_LABEL[b.kind]}</span>
             {!readOnly && (
@@ -118,19 +178,33 @@ export function BlockEditor({ blocks, onChange, readOnly }: { blocks: BlogBlock[
               </span>
             )}
           </div>
-          <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }}>
-            <BlockFields b={b} onChange={(x) => set(i, x)} />
-          </fieldset>
-        </div>
+          {(scope) => (
+            <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }} className="stack" data-align={"align" in b && b.align ? b.align : textAlign}>
+              {TEXT_KINDS.has(b.kind) && !readOnly && <FormatBar b={b as Aligned} onChange={(x) => set(i, x)} scope={scope} />}
+              <BlockFields b={b} onChange={(x) => set(i, x)} />
+            </fieldset>
+          )}
+        </Block>
       ))}
       {!readOnly && (
         <div className="row" style={{ marginBlockStart: 8 }}>
           <AddMenu label="افزودن بلوک" onAdd={(k) => insert(blocks.length, k)} />
           <span className="small muted">
-            قالب متن: <code>**پررنگ**</code> · <code>*کج*</code> · <code>[متن پیوند](/products/multi-layer-tube)</code>
+            دکمه‌های «پررنگ»، «کج» و «پیوند» روی متن انتخاب‌شده کار می‌کنند؛ قالب: <code>**پررنگ**</code> · <code>*کج*</code> · <code>[متن پیوند](/products/multi-layer-tube)</code>
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+/** One block's frame; gives the format bar a handle on the block's own fields. */
+function Block({ b, children }: { b: BlogBlock; children: [React.ReactNode, (scope: React.RefObject<HTMLDivElement | null>) => React.ReactNode] }) {
+  const scope = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={scope} className="be-block" data-kind={b.kind}>
+      {children[0]}
+      {children[1](scope)}
     </div>
   );
 }

@@ -7602,6 +7602,16 @@
                                   "text": {
                                     "type": "string",
                                     "maxLength": 5000
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7637,6 +7647,16 @@
                                   "text": {
                                     "type": "string",
                                     "maxLength": 200
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7668,6 +7688,16 @@
                                       "type": "string",
                                       "maxLength": 1000
                                     }
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7747,6 +7777,16 @@
                                   "cite": {
                                     "type": "string",
                                     "maxLength": 200
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -7782,6 +7822,16 @@
                                   "text": {
                                     "type": "string",
                                     "maxLength": 2000
+                                  },
+                                  "align": {
+                                    "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                    "type": "string",
+                                    "enum": [
+                                      "start",
+                                      "center",
+                                      "end",
+                                      "justify"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -10612,6 +10662,14 @@
                       "notifySubscribers": {
                         "type": "boolean"
                       },
+                      "textAlign": {
+                        "description": "Paragraph alignment of this post; missing = the blog's default.",
+                        "type": "string",
+                        "enum": [
+                          "start",
+                          "justify"
+                        ]
+                      },
                       "translations": {
                         "type": "object",
                         "properties": {
@@ -10652,6 +10710,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -10687,6 +10755,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -10718,6 +10796,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -10797,6 +10885,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -10832,6 +10930,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11104,6 +11212,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11139,6 +11257,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11170,6 +11298,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11249,6 +11387,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11284,6 +11432,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11556,6 +11714,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11591,6 +11759,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11622,6 +11800,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11701,6 +11889,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -11736,6 +11934,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -12633,6 +12841,14 @@
                       "notifySubscribers": {
                         "type": "boolean"
                       },
+                      "textAlign": {
+                        "description": "Paragraph alignment of this post; missing = the blog's default.",
+                        "type": "string",
+                        "enum": [
+                          "start",
+                          "justify"
+                        ]
+                      },
                       "translations": {
                         "type": "object",
                         "properties": {
@@ -12673,6 +12889,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -12708,6 +12934,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -12739,6 +12975,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -12818,6 +13064,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -12853,6 +13109,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13125,6 +13391,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13160,6 +13436,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13191,6 +13477,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13270,6 +13566,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13305,6 +13611,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13577,6 +13893,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 5000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13612,6 +13938,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13643,6 +13979,16 @@
                                             "type": "string",
                                             "maxLength": 1000
                                           }
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13722,6 +14068,16 @@
                                         "cite": {
                                           "type": "string",
                                           "maxLength": 200
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -13757,6 +14113,16 @@
                                         "text": {
                                           "type": "string",
                                           "maxLength": 2000
+                                        },
+                                        "align": {
+                                          "description": "Text alignment (logical: start = right in Persian); missing = the article's default.",
+                                          "type": "string",
+                                          "enum": [
+                                            "start",
+                                            "center",
+                                            "end",
+                                            "justify"
+                                          ]
                                         }
                                       },
                                       "required": [

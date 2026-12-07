@@ -110,6 +110,12 @@ Draft → *Send for review* (authors) → an editor publishes now or at a date �
   are completed in the blog settings.
 - **Manual translation.** Without an AI key, a language tab explains that automatic translation needs
   one and offers "translate manually": the source text is copied in, switched off until translated.
+- **Text alignment.** Paragraphs, headings, lists, quotes and callouts carry an optional `align`
+  (`start`, `center`, `end`, `justify`). A post's `textAlign` (`start` or `justify`) sets its paragraphs
+  and list items; without one, the blog setting `textAlign` applies. Justified text keeps
+  `text-align-last: start`. The block editor has a format bar (bold, italic, link, alignment).
+- **Cards.** Home and list cards clamp the excerpt to three lines, and use the first body image
+  when a post has no cover.
 - **Images never mirror in Persian.** Only decorative art that opts in with `data-mirror` does.
 
 ## 5. SEO and GEO, built in

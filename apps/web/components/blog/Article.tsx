@@ -95,7 +95,7 @@ export default function Article({ post, page, locale }: { post: BlogPost; page: 
             </section>
           )}
 
-          <ArticleBody body={post.body} locale={locale} />
+          <ArticleBody body={post.body} locale={locale} textAlign={post.textAlign ?? settings.textAlign ?? "start"} />
 
           {on.faq && post.faq.length > 0 && (
             <section className={styles.section} aria-labelledby="faq">

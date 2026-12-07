@@ -418,7 +418,7 @@ export default function PostEditor() {
                     <h2 id="body-h">متن مقاله</h2>
                   </div>
                   <div className="card-body">
-                    <BlockEditor blocks={tr.body} onChange={(body) => setTr({ body })} readOnly={!editable} />
+                    <BlockEditor blocks={tr.body} onChange={(body) => setTr({ body })} readOnly={!editable} textAlign={data.textAlign ?? "start"} />
                   </div>
                 </section>
 
@@ -622,6 +622,20 @@ export default function PostEditor() {
                 ) : (
                   aiSt.data && <span className="small muted">برای ساخت تصویر شاخص با هوش مصنوعی، کلید تصویر را در صفحهٔ <Link href="/ai">هوش مصنوعی</Link> وارد کنید.</span>
                 )}
+                <label className="f">
+                  <span>چینش متن این مقاله</span>
+                  <select
+                    value={data.textAlign ?? ""}
+                    onChange={(e) =>
+                      update((d) => ({ ...d, textAlign: (e.target.value || undefined) as "start" | "justify" | undefined }))
+                    }
+                  >
+                    <option value="">مثل تنظیم مجله</option>
+                    <option value="start">راست‌چین</option>
+                    <option value="justify">تراز دو طرف (justify)</option>
+                  </select>
+                  <span className="small muted">هر بلوک می‌تواند چینش خودش را داشته باشد (منوی «چینش» بالای بلوک).</span>
+                </label>
                 <label className="f">
                   <span>دسته</span>
                   <select value={data.categoryId ?? ""} onChange={(e) => update((d) => ({ ...d, categoryId: e.target.value || null }))}>

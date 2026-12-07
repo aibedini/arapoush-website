@@ -7,13 +7,16 @@ import { LOCALES, type ImageValue, type Locale } from "./fields.ts";
 
 export type BlogImage = ImageValue & { alt?: string };
 
+/** Text alignment of one block (logical: start = right in Persian). Missing = the article's default. */
+export const BLOG_ALIGNS = ["start", "center", "end", "justify"] as const;
+export type BlogAlign = (typeof BLOG_ALIGNS)[number];
 export type BlogBlock =
-  | { id: string; kind: "p"; text: string }
-  | { id: string; kind: "h"; level: 2 | 3; text: string }
-  | { id: string; kind: "list"; ordered: boolean; items: string[] }
+  | { id: string; kind: "p"; text: string; align?: BlogAlign }
+  | { id: string; kind: "h"; level: 2 | 3; text: string; align?: BlogAlign }
+  | { id: string; kind: "list"; ordered: boolean; items: string[]; align?: BlogAlign }
   | { id: string; kind: "image"; image: BlogImage; caption?: string }
-  | { id: string; kind: "quote"; text: string; cite?: string }
-  | { id: string; kind: "callout"; tone: "info" | "tip" | "warn"; title?: string; text: string }
+  | { id: string; kind: "quote"; text: string; cite?: string; align?: BlogAlign }
+  | { id: string; kind: "callout"; tone: "info" | "tip" | "warn"; title?: string; text: string; align?: BlogAlign }
   | { id: string; kind: "table"; head: string[]; rows: string[][]; caption?: string }
   | { id: string; kind: "cta"; text: string; button: string; href: string };
 export type BlogBlockKind = BlogBlock["kind"];
@@ -54,6 +57,8 @@ export type BlogPostData = {
   commentsOpen?: boolean;
   /** Email confirmed subscribers when this post is first published. */
   notifySubscribers?: boolean;
+  /** Paragraph alignment for this post (missing = the blog's default, BlogSettings.textAlign). */
+  textAlign?: "start" | "justify";
   translations: Partial<Record<Locale, BlogTranslation>>;
 };
 
@@ -65,12 +70,15 @@ export type BlogSettings = {
   perPage: number;
   sections: Record<BlogSection, boolean>;
   comments: { moderation: "all" | "known" | "none"; closeAfterDays: number; maxLinks: number; requireEmail: boolean };
+  /** Paragraph alignment of every article (a post or a block can override it). */
+  textAlign?: "start" | "justify";
 };
 export const DEFAULT_BLOG_SETTINGS: BlogSettings = {
   enabled: true,
   perPage: 12,
   sections: Object.fromEntries(BLOG_SECTIONS.map((k) => [k, true])) as Record<BlogSection, boolean>,
   comments: { moderation: "all", closeAfterDays: 0, maxLinks: 2, requireEmail: true },
+  textAlign: "start",
 };
 /** Whether comments are open on a post: blog switch, post switch and the auto-close age. */
 export function commentsOpen(s: BlogSettings, d: Pick<BlogPostData, "commentsOpen">, firstPublishedAt: string | Date | null, now = Date.now()) {
