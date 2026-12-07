@@ -289,12 +289,19 @@ export type PermissionRow = { role: string | null; perm_allow: unknown; perm_den
 
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && PERMISSION_KEYS.has(x)) : []);
 
-/** Permissions of a role key: built-in ones from code, custom ones from the roles table. */
+/** Built-in roles a super admin may re-shape. The super admin role always holds everything. */
+export const EDITABLE_BUILTIN = (key: string) => !!BUILTIN_ROLES[key] && key !== "super_admin";
+
+/**
+ * Permissions of a role key. Custom roles live in the roles table. Built-in roles come from code unless a
+ * super admin changed them: then a row with the same key in the roles table holds their permissions.
+ */
 export async function rolePermissions(q: Q, tenant: string, role: string | null): Promise<string[]> {
   if (!role) return [];
   const builtin = BUILTIN_ROLES[role];
-  if (builtin) return builtin.permissions;
+  if (role === "super_admin" && builtin) return builtin.permissions;
   const [r] = await q<{ permissions: unknown }>(`SELECT permissions FROM roles WHERE tenant_id = $1 AND key = $2`, [tenant, role]);
+  if (builtin && !r) return builtin.permissions;
   return list(r?.permissions);
 }
 

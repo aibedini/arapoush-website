@@ -62,6 +62,37 @@ test("custom roles and per-user allow/deny decide each function; no escalation (
   }
 });
 
+test("a super admin can change and reset a built-in role's permissions", async () => {
+  const t = await testApp();
+  try {
+    const admin = await signIn(t.app, t);
+    const viewer = await signIn(t.app, t, "viewer");
+    const req = (op: typeof admin, method: string, url: string, payload?: unknown) => t.app.inject({ method: method as "GET", url, headers: as(op), payload: payload as object });
+    const viewerRole = async () => (await req(admin, "GET", "/v1/manage/roles")).json().find((r: { key: string }) => r.key === "viewer");
+
+    assert.equal((await req(viewer, "GET", "/v1/manage/tickets")).statusCode, 403);
+    const perms = [...BUILTIN_ROLES.viewer!.permissions.filter((p) => p !== "content.read"), "tickets.read"];
+    const put = await req(admin, "PUT", "/v1/manage/roles/viewer", { name: "Viewer", description: "", permissions: perms });
+    assert.equal(put.statusCode, 200, put.body);
+    assert.equal((await req(viewer, "GET", "/v1/manage/tickets")).statusCode, 200);
+    assert.equal((await req(viewer, "GET", "/v1/manage/entries")).statusCode, 403);
+    const changed = await viewerRole();
+    assert.ok(changed.builtin && changed.editable && changed.customized && changed.permissions.includes("tickets.read"));
+    // It stays one built-in role in the list, not a second custom one.
+    assert.equal((await req(admin, "GET", "/v1/manage/roles")).json().filter((r: { key: string }) => r.key === "viewer").length, 1);
+
+    // Reset brings the defaults back; the role itself is never deleted.
+    assert.equal((await req(admin, "DELETE", "/v1/manage/roles/viewer")).statusCode, 200);
+    assert.equal((await req(viewer, "GET", "/v1/manage/tickets")).statusCode, 403);
+    assert.equal((await viewerRole()).customized, false);
+
+    // The super admin role always has everything.
+    assert.equal((await req(admin, "PUT", "/v1/manage/roles/super_admin", { name: "Super admin", description: "", permissions: [] })).json().code, "ROLE_LOCKED");
+  } finally {
+    await t.close();
+  }
+});
+
 test("settings are validated, audited and travel with the content bundle (S3)", async () => {
   const t = await testApp();
   try {
