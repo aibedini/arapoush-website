@@ -457,6 +457,52 @@
   color: var(--text);
   scroll-margin-top: calc(var(--header-h) + 20px);
 }
+.prose h4 {
+  margin: 1.4em 0 0.2em;
+  font: 700 clamp(16px, calc(19 * var(--u)), 19px) / 1.5 var(--font-sans);
+  color: var(--text);
+}
+.prose :is(ul, ol) :is(ul, ol) {
+  margin-block-start: 0.4em;
+}
+.prose ul ul {
+  list-style: circle;
+}
+.prose mark {
+  padding: 0 0.15em;
+  border-radius: 3px;
+  background: #fff1b8;
+  color: inherit;
+}
+.prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+  background: #eef1f4;
+  font: 0.9em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  unicode-bidi: isolate;
+}
+.prose sup,
+.prose sub {
+  font-size: 0.72em;
+  line-height: 0;
+}
+.code {
+  margin: 1.6em 0;
+  padding: 16px 20px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: #16202b;
+  color: #e6edf3;
+  font: 14px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: start;
+  white-space: pre;
+}
+.prose hr {
+  margin: 2.2em auto;
+  inline-size: 30%;
+  border: 0;
+  border-block-start: 1px solid #d6dce2;
+}
 .prose a {
   color: #1d4f7a;
   text-decoration: underline;

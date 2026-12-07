@@ -1,0 +1,46 @@
+/* Featured image placement (CoverImage.tsx): fills the positioned parent, sized in container units. */
+.frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  /* Crop coordinates are the picture's own (left to right): images never mirror. */
+  direction: ltr;
+}
+.crop {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  translate: -50% -50%;
+  overflow: hidden;
+}
+/* The crop box: as big as the frame allows (contain) or must (cover), in the crop's own shape. */
+.crop[data-fit="cover"] {
+  width: max(100cqw, calc(100cqh * var(--r)));
+  height: max(100cqh, calc(100cqw / var(--r)));
+}
+.crop[data-fit="contain"] {
+  width: min(100cqw, calc(100cqh * var(--r)));
+  height: min(100cqh, calc(100cqw / var(--r)));
+}
+.crop[data-fit="fill"] {
+  width: 100cqw;
+  height: 100cqh;
+}
+.inner {
+  position: absolute;
+}
+.tiles {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.tile {
+  position: relative;
+  flex: none;
+  width: var(--tw);
+  height: var(--th);
+  overflow: hidden;
+}

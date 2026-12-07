@@ -52,6 +52,7 @@ export function card(p: LivePost, l: Locale, tax: Tax) {
     excerpt: t.excerpt,
     // No featured image: the article's first image stands in, so cards and shares are never blank.
     cover: p.data.cover ?? firstImage(t.body),
+    ...(p.data.coverViews ? { coverViews: p.data.coverViews } : {}),
     category: categoryOut(tax.cat.get(p.data.categoryId ?? ""), l),
     author: a ? { id: a.id, name: pick(a.name, l), slug: a.slug } : null,
     publishedAt: iso(p.first_published_at),

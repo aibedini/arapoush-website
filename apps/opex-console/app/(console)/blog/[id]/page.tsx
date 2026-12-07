@@ -9,7 +9,9 @@ import { api, ApiError } from "@/lib/api";
 import { can, useAction, useApi, useMe } from "@/lib/hooks";
 import { ago, when } from "@/lib/fa";
 import { ErrorNote, Loading, PageHead } from "@/components/ui";
-import { BlockEditor, ImagePick, Lines } from "../_components/BlockEditor";
+import { ImagePick, Lines } from "../_components/BlockEditor";
+import { RichEditor } from "../_components/RichEditor";
+import { CoverEditor } from "../_components/CoverEditor";
 import { SeoPanel } from "../_components/SeoPanel";
 import { AiDraftDialog, SuggestionPanel, type AiStatus, type Suggestion } from "../_components/AiTools";
 import { LOCALE_NAME, nm, PRODUCT_NAME, siteBase, STATUS, type PostDetail, type PostSummary, type Taxonomy } from "../_components/lib";
@@ -418,7 +420,7 @@ export default function PostEditor() {
                     <h2 id="body-h">متن مقاله</h2>
                   </div>
                   <div className="card-body">
-                    <BlockEditor blocks={tr.body} onChange={(body) => setTr({ body })} readOnly={!editable} textAlign={data.textAlign ?? "start"} />
+                    <RichEditor key={loc} blocks={tr.body} onChange={(body) => setTr({ body })} readOnly={!editable} textAlign={data.textAlign ?? "start"} />
                   </div>
                 </section>
 
@@ -614,7 +616,7 @@ export default function PostEditor() {
                 <h2>دسته‌بندی و ارتباط‌ها</h2>
               </div>
               <div className="card-body stack">
-                <ImagePick label="تصویر شاخص" value={data.cover} onChange={(cover) => update((d) => ({ ...d, cover }))} />
+                <CoverEditor cover={data.cover} views={data.coverViews ?? {}} onChange={(cover, coverViews) => update((d) => ({ ...d, cover, coverViews }))} />
                 {aiSt.data?.image ? (
                   <button type="button" className="btn sm" style={{ justifySelf: "start" }} onClick={makeCover} disabled={act.busy}>
                     {act.busy ? "…" : "✨ ساخت تصویر شاخص با هوش مصنوعی"}

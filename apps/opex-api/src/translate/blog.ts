@@ -47,6 +47,9 @@ export function fromSegments(t: Tr, m: Map<string, string>) {
         return { ...b, items: b.items.map((x, i) => g(`${k}.items.${i}`, x)) };
       case "image":
         return { ...b, image: { ...b.image, alt: b.image.alt ? g(`${k}.alt`, b.image.alt) : b.image.alt }, caption: b.caption ? g(`${k}.caption`, b.caption) : b.caption };
+      case "code":
+      case "hr":
+        return b;
       case "table":
         return { ...b, head: b.head.map((x, i) => g(`${k}.head.${i}`, x)), rows: b.rows.map((r, i) => r.map((x, j) => g(`${k}.rows.${i}.${j}`, x))), caption: b.caption ? g(`${k}.caption`, b.caption) : b.caption };
     }

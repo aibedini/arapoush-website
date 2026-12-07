@@ -1,5 +1,5 @@
 import raw from "@/content/blog.json";
-import { DEFAULT_BLOG_SETTINGS, type BlogBlock, type BlogFaq, type BlogImage, type BlogProduct, type BlogSeo, type BlogSettings, type BlogSource } from "@arapoush/schema";
+import { DEFAULT_BLOG_SETTINGS, type BlogBlock, type BlogFaq, type BlogImage, type CoverViews, type BlogProduct, type BlogSeo, type BlogSettings, type BlogSource } from "@arapoush/schema";
 import type { Locale } from "@/lib/i18n";
 import { entry, opexEnabled } from "@/lib/content";
 import { overlay } from "@/lib/content/overlay";
@@ -51,6 +51,8 @@ export type BlogCard = {
   title: string;
   excerpt: string;
   cover: BlogImage | null;
+  /** Crop and fit of the featured image per place (schema coverFor). */
+  coverViews?: CoverViews;
   category: { id: string; name: string; slug: string } | null;
   author: { id: string; name: string; slug: string } | null;
   publishedAt: string;

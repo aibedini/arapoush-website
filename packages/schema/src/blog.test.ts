@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blogChecks, checkScore, emptyPost, emptyTranslation, headings, isLive, parseInline, latinSlug, readingMinutes, safeHref, slugify, validSlug, wordCount, type BlogPostData } from "./blog.ts";
+import { blogChecks, checkScore, coverFor, emptyPost, emptyTranslation, headings, inlineRuns, isLive, parseInline, runsToInline, stripInline, latinSlug, readingMinutes, safeHref, slugify, validSlug, wordCount, type BlogPostData } from "./blog.ts";
 
 test("slugs keep Persian letters, turn ZWNJ and spaces into hyphens, reserve blog paths", () => {
   assert.equal(slugify("تیوب‌های چندلایه: راهنمای کامل!"), "تیوب-های-چندلایه-راهنمای-کامل");
@@ -17,7 +17,8 @@ test("inline markup is a safe subset: no javascript: or data: links", () => {
     out.filter((x) => x.t !== "text").map((x) => x.t),
     ["b", "i", "a", "a"],
   );
-  assert.ok(out.some((x) => x.t === "text" && x.v === "f"), "unsafe link text stays as text");
+  assert.ok(stripInline("[f](javascript:alert(1))").startsWith("f"), "unsafe link text stays as text");
+  assert.ok(!out.some((x) => x.t === "a" && /javascript|data:/.test(x.href)));
   assert.equal(safeHref("//evil.com"), null);
   assert.equal(safeHref("http://insecure.com"), null);
   assert.deepEqual(safeHref("/products/x"), { href: "/products/x", external: false });
@@ -71,4 +72,26 @@ test("latinSlug gives ASCII slugs (transliterated Persian, unaccented Turkish)",
   assert.equal(latinSlug("Multi-layer tubes: a guide!"), "multi-layer-tubes-a-guide");
   assert.equal(latinSlug("تیوب ۲۰۲۶"), "tivb-2026");
   assert.match(latinSlug("تیوب‌های چندلایه"), /^[a-z0-9-]+$/);
+});
+
+test("rich inline markup nests, keeps lone markers as text and round-trips through editor runs", () => {
+  assert.deepEqual(parseInline("***x***"), [{ t: "b", c: [{ t: "i", c: [{ t: "text", v: "x" }] }] }]);
+  assert.equal(stripInline("C++ and a ~ b ~ c, x == y, ~20%"), "C++ and a ~ b ~ c, x == y, ~20%", "spaced markers are text");
+  assert.deepEqual(parseInline("H~2~O x^2^ ~~a~~ ==b== ++c++ `d*e`").filter((x) => x.t !== "text").map((x) => x.t), ["sub", "sup", "s", "mark", "u", "code"]);
+  assert.equal(stripInline("\\*not italic\\*"), "*not italic*");
+  for (const src of ["a **b** *c* [d](/fa/x)", "***both*** and *a**b***", "[**bold** link](https://x.com) `code` ^2^ H~2~O"]) assert.equal(runsToInline(inlineRuns(src)), src);
+  const typed = "5*3 = 15 * y [not a link]";
+  assert.equal(stripInline(runsToInline([{ text: typed, marks: [] }])), typed, "typed markers are escaped only where needed");
+  assert.equal(runsToInline([{ text: "hello ", marks: ["b"] }, { text: "world", marks: ["b", "i"] }]), "**hello *world***");
+});
+
+test("featured image placements fall back to the featured image and clamp crops", () => {
+  const cover = { src: "/media/a.webp", width: 1600, height: 900 };
+  assert.equal(coverFor(null, undefined, "card"), null);
+  assert.deepEqual(coverFor(cover, undefined, "card"), { image: cover, crop: null, fit: "cover", bg: null, tile: 50 });
+  const v = coverFor(cover, { home: { image: { src: "/media/b.webp" }, crop: { x: 0.9, y: -1, w: 0.5, h: 0.5 }, fit: "contain", bg: "#ffffff" } }, "home")!;
+  assert.equal(v.image.src, "/media/b.webp");
+  assert.deepEqual(v.crop, { x: 0.5, y: 0, w: 0.5, h: 0.5 });
+  assert.equal(v.fit, "contain");
+  assert.equal(coverFor(cover, { article: { crop: { x: 0, y: 0, w: 1, h: 1 } } }, "article")!.crop, null, "a full-picture crop is no crop");
 });

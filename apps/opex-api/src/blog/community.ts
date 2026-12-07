@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { bodyText, commentsOpen, isLive, LOCALES, parseInline, type BlogPostData, type Locale } from "@arapoush/schema";
+import { bodyText, commentsOpen, inlineLinks, isLive, LOCALES, parseInline, type BlogPostData, type Locale } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
 import { aiStatus } from "../ai/settings.ts";
 import type { Config } from "../config.ts";
@@ -117,7 +117,7 @@ export async function blogCommunityModule(app: FastifyInstance, deps: Deps) {
     );
     if (!p || !isLive(p.data.translations[b.locale])) throw notFound("Post");
     if (!commentsOpen(s, p.data, p.first_published_at)) throw forbidden("COMMENTS_CLOSED", "Comments are closed");
-    const links = parseInline(b.body).filter((x) => x.t === "a").length + (b.body.match(/https?:\/\/|www\./gi) ?? []).length;
+    const links = inlineLinks(parseInline(b.body)).length + (b.body.match(/https?:\/\/|www\./gi) ?? []).length;
     if (links > s.comments.maxLinks) throw badRequest("TOO_MANY_LINKS", "Too many links");
     if (s.comments.requireEmail && !b.email) throw badRequest("EMAIL_REQUIRED", "Email is required");
     const ih = ipHash(req);

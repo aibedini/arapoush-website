@@ -12,15 +12,59 @@ export const BLOG_ALIGNS = ["start", "center", "end", "justify"] as const;
 export type BlogAlign = (typeof BLOG_ALIGNS)[number];
 export type BlogBlock =
   | { id: string; kind: "p"; text: string; align?: BlogAlign }
-  | { id: string; kind: "h"; level: 2 | 3; text: string; align?: BlogAlign }
-  | { id: string; kind: "list"; ordered: boolean; items: string[]; align?: BlogAlign }
+  | { id: string; kind: "h"; level: 2 | 3 | 4; text: string; align?: BlogAlign }
+  /** `indent[i]` nests item i (0–3 levels under the one before it); missing = flat. */
+  | { id: string; kind: "list"; ordered: boolean; items: string[]; indent?: number[]; align?: BlogAlign }
   | { id: string; kind: "image"; image: BlogImage; caption?: string }
   | { id: string; kind: "quote"; text: string; cite?: string; align?: BlogAlign }
   | { id: string; kind: "callout"; tone: "info" | "tip" | "warn"; title?: string; text: string; align?: BlogAlign }
   | { id: string; kind: "table"; head: string[]; rows: string[][]; caption?: string }
-  | { id: string; kind: "cta"; text: string; button: string; href: string };
+  | { id: string; kind: "cta"; text: string; button: string; href: string }
+  /** Preformatted text (commands, formulas, specs): shown as typed, never translated. */
+  | { id: string; kind: "code"; text: string; lang?: string }
+  /** A divider between sections. */
+  | { id: string; kind: "hr" };
 export type BlogBlockKind = BlogBlock["kind"];
-export const BLOG_BLOCK_KINDS: BlogBlockKind[] = ["p", "h", "list", "image", "quote", "callout", "table", "cta"];
+export const BLOG_BLOCK_KINDS: BlogBlockKind[] = ["p", "h", "list", "image", "quote", "callout", "table", "cta", "code", "hr"];
+
+// ── Featured image placements: one picture, cropped and fitted per place it appears ──
+/** Where the featured image shows: blog list cards, the homepage journal strip, the article header. */
+export const COVER_PLACES = ["card", "home", "article"] as const;
+export type CoverPlace = (typeof COVER_PLACES)[number];
+/** cover = fill the frame and trim; contain = whole crop visible (bands in `bg`); fill = stretch; repeat = tile. */
+export const COVER_FITS = ["cover", "contain", "fill", "repeat"] as const;
+export type CoverFit = (typeof COVER_FITS)[number];
+/** Crop as fractions (0–1) of the picture, so it survives resizing and other renditions. */
+export type CoverCrop = { x: number; y: number; w: number; h: number };
+export type CoverView = {
+  /** Another picture for this place only (missing = the featured image). */
+  image?: BlogImage | null;
+  crop?: CoverCrop | null;
+  fit?: CoverFit;
+  /** Band/background colour for contain and repeat (#rrggbb). */
+  bg?: string;
+  /** repeat: height of one tile as a percentage of the frame (10–100). */
+  tile?: number;
+};
+export type CoverViews = Partial<Record<CoverPlace, CoverView>>;
+/** The frame each place usually has (width / height), for the console's preview. The site's frames flex. */
+export const COVER_ASPECT: Record<CoverPlace, number> = { card: 16 / 10, home: 467 / 472, article: 2 };
+/** One resolved placement: the picture to show and how. Null when the place has no picture. */
+export type CoverShow = { image: BlogImage; crop: CoverCrop | null; fit: CoverFit; bg: string | null; tile: number };
+export function coverFor(cover: BlogImage | null | undefined, views: CoverViews | null | undefined, place: CoverPlace): CoverShow | null {
+  const v = views?.[place] ?? {};
+  const image = v.image?.src ? v.image : cover?.src ? cover : null;
+  if (!image) return null;
+  const c = v.crop;
+  const crop = c && c.w > 0 && c.h > 0 && (c.w < 0.999 || c.h < 0.999) ? clampCrop(c) : null;
+  return { image, crop, fit: v.fit ?? "cover", bg: v.bg && /^#[0-9a-f]{6}$/i.test(v.bg) ? v.bg : null, tile: Math.min(100, Math.max(10, v.tile ?? 50)) };
+}
+export function clampCrop(c: CoverCrop): CoverCrop {
+  const w = Math.min(1, Math.max(0.02, c.w));
+  const h = Math.min(1, Math.max(0.02, c.h));
+  const r = (n: number) => Math.round(n * 10000) / 10000;
+  return { x: r(Math.min(1 - w, Math.max(0, c.x))), y: r(Math.min(1 - h, Math.max(0, c.y))), w: r(w), h: r(h) };
+}
 
 export type BlogFaq = { q: string; a: string };
 export type BlogSource = { title: string; url: string };
@@ -50,6 +94,8 @@ export type BlogPostData = {
   authorId: string | null;
   reviewerId: string | null;
   cover: BlogImage | null;
+  /** How the featured image is cropped and fitted per place (missing = cover-fit the whole picture). */
+  coverViews?: CoverViews;
   featured: boolean;
   products: BlogProduct[];
   relatedIds: string[];
@@ -136,8 +182,12 @@ export const SLUG_RE = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u;
 export const RESERVED_SLUGS = ["page", "category", "author", "preview", "feed", "search", "newsletter"];
 export const validSlug = (s: string) => SLUG_RE.test(s) && !RESERVED_SLUGS.includes(s);
 
-// ── Inline markup: **bold**, *italic*, [text](url). Everything else is plain text. ──
-export type Inline = { t: "text"; v: string } | { t: "b"; v: string } | { t: "i"; v: string } | { t: "a"; v: string; href: string; external: boolean };
+// ── Inline markup ──
+// **bold**, *italic*, ++underline++, ~~strike~~, ==highlight==, `code`, ^sup^, ~sub~ and [text](url),
+// nested freely ([**a** link](/x), ***both***). A backslash keeps a marker as text (\*). No raw HTML.
+export type InlineMark = "b" | "i" | "u" | "s" | "mark" | "code" | "sup" | "sub";
+export const INLINE_MARKS: InlineMark[] = ["b", "i", "u", "s", "mark", "code", "sup", "sub"];
+export type Inline = { t: "text"; v: string } | { t: Exclude<InlineMark, "code">; c: Inline[] } | { t: "code"; v: string } | { t: "a"; href: string; external: boolean; c: Inline[] };
 
 /** Only site paths, https links and mailto/tel are kept; anything else (javascript:, data:) becomes text. */
 export function safeHref(href: string): { href: string; external: boolean } | null {
@@ -149,24 +199,178 @@ export function safeHref(href: string): { href: string; external: boolean } | nu
   return null;
 }
 
+/** Markers, longest first; a marker opens only before a non-space and closes only after one. */
+const MARKERS: [string, Exclude<InlineMark, "code">][] = [
+  ["**", "b"],
+  ["++", "u"],
+  ["~~", "s"],
+  ["==", "mark"],
+  ["*", "i"],
+  ["^", "sup"],
+  ["~", "sub"],
+];
+const MARK_OF = Object.fromEntries(MARKERS.map(([k, v]) => [v, k])) as Record<Exclude<InlineMark, "code">, string>;
+const ESCAPABLE = "\\*+~=^`[]()_";
+const isSpace = (c: string | undefined) => c === undefined || /\s/.test(c);
+
 export function parseInline(text: string): Inline[] {
-  const out: Inline[] = [];
-  const re = /\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
-  let last = 0;
-  for (let m = re.exec(text); m; m = re.exec(text)) {
-    if (m.index > last) out.push({ t: "text", v: text.slice(last, m.index) });
-    if (m[1] !== undefined) out.push({ t: "b", v: m[1] });
-    else if (m[2] !== undefined) out.push({ t: "i", v: m[2] });
-    else {
-      const link = safeHref(m[4]!);
-      out.push(link ? { t: "a", v: m[3]!, ...link } : { t: "text", v: m[3]! });
+  let i = 0;
+  const push = (out: Inline[], v: string) => {
+    const last = out[out.length - 1];
+    if (last?.t === "text") last.v += v;
+    else out.push({ t: "text", v });
+  };
+  const markerAt = (p: number) => MARKERS.find(([m]) => text.startsWith(m, p));
+  /** Parses until `close` (or `]` for link text); null when the closer never comes (the opener is then text). */
+  const run = (close: string | null, depth: number): Inline[] | null => {
+    const out: Inline[] = [];
+    while (i < text.length) {
+      const ch = text[i]!;
+      if (ch === "\\" && i + 1 < text.length && ESCAPABLE.includes(text[i + 1]!)) {
+        push(out, text[i + 1]!);
+        i += 2;
+        continue;
+      }
+      if (close === "]" && ch === "]") return out;
+      const m = markerAt(i);
+      if (close && close !== "]" && text.startsWith(close, i) && out.length > 0 && !isSpace(text[i - 1]) && (!m || m[0] === close)) return out;
+      if (ch === "`") {
+        const end = text.indexOf("`", i + 1);
+        if (end > i + 1) {
+          out.push({ t: "code", v: text.slice(i + 1, end) });
+          i = end + 1;
+          continue;
+        }
+      }
+      if (ch === "[" && depth < 6) {
+        const save = i;
+        i++;
+        const label = run("]", depth + 1);
+        const tail = label && label.length ? /^\]\(([^)\s]+)\)/.exec(text.slice(i)) : null;
+        if (tail) {
+          i += tail[0].length;
+          const link = safeHref(tail[1]!);
+          if (link) out.push({ t: "a", ...link, c: label! });
+          else for (const n of label!) n.t === "text" ? push(out, n.v) : out.push(n);
+          continue;
+        }
+        i = save;
+      }
+      if (m && !isSpace(text[i + m[0].length]) && depth < 12) {
+        const save = i;
+        i += m[0].length;
+        const inner = run(m[0], depth + 1);
+        if (inner && text.startsWith(m[0], i)) {
+          i += m[0].length;
+          out.push({ t: m[1], c: inner });
+          continue;
+        }
+        i = save;
+        // Not a pair here: fall through and keep the marker as text.
+        if (close && close !== "]" && text.startsWith(close, i) && out.length > 0 && !isSpace(text[i - 1])) return out;
+        push(out, m[0]);
+        i += m[0].length;
+        continue;
+      }
+      push(out, ch);
+      i++;
     }
-    last = re.lastIndex;
+    return close ? null : out;
+  };
+  return run(null, 0) ?? [{ t: "text", v: text }];
+}
+
+/** The plain words of inline markup. */
+export const inlineText = (nodes: Inline[]): string => nodes.map((x) => ("c" in x ? inlineText(x.c) : x.v)).join("");
+export const stripInline = (text: string) => inlineText(parseInline(text));
+/** Every link in inline markup, nested ones included. */
+export const inlineLinks = (nodes: Inline[]): Extract<Inline, { t: "a" }>[] => nodes.flatMap((x) => (x.t === "a" ? [x, ...inlineLinks(x.c)] : "c" in x ? inlineLinks(x.c) : []));
+/** Escapes markers so text shows exactly as typed. */
+export const escapeInline = (text: string) => text.replace(/[\\*+~=^`[\]_]/g, (c) => `\\${c}`);
+
+/** A run of text with its marks and link, as a rich text editor holds it. */
+export type InlineRun = { text: string; marks: InlineMark[]; link?: string };
+/** Inline markup → flat runs (the console's rich text editor). */
+export function inlineRuns(text: string): InlineRun[] {
+  const out: InlineRun[] = [];
+  const walk = (nodes: Inline[], marks: InlineMark[], link?: string) => {
+    for (const n of nodes) {
+      if (n.t === "text") out.push({ text: n.v, marks, link });
+      else if (n.t === "code") out.push({ text: n.v, marks: [...marks, "code"], link });
+      else if (n.t === "a") walk(n.c, marks, n.href);
+      else walk(n.c, [...marks, n.t], link);
+    }
+  };
+  walk(parseInline(text), []);
+  return out.filter((r) => r.text);
+}
+/** Flat runs → inline markup, nesting marks over the longest stretch they share. */
+export function runsToInline(runs: InlineRun[]): string {
+  const rs = runs.filter((r) => r.text);
+  // Links first: consecutive runs with the same link become one [..](..).
+  let out = "";
+  for (let k = 0; k < rs.length; ) {
+    const link = rs[k]!.link;
+    let e = k;
+    while (e < rs.length && rs[e]!.link === link) e++;
+    const inner = wrapMarks(rs.slice(k, e).map((r) => ({ text: r.text, marks: [...new Set(r.marks)] })));
+    out += link ? `[${inner}](${link.replace(/[()\s]/g, encodeURIComponent)})` : inner;
+    k = e;
   }
-  if (last < text.length) out.push({ t: "text", v: text.slice(last) });
+  return dropNeedlessEscapes(out);
+}
+/** Keeps a backslash only where the marker would otherwise start markup (texts read cleaner, also for AI). */
+function dropNeedlessEscapes(src: string) {
+  if (!src.includes("\\")) return src;
+  const want = JSON.stringify(inlineRuns(src));
+  let s = src;
+  for (let p = s.indexOf("\\"); p !== -1; ) {
+    const next = s.slice(0, p) + s.slice(p + 1);
+    if (JSON.stringify(inlineRuns(next)) === want) {
+      s = next;
+      p = s.indexOf("\\", p + 1);
+    } else p = s.indexOf("\\", p + 2);
+  }
+  return s;
+}
+function wrapMarks(rs: { text: string; marks: InlineMark[] }[]): string {
+  let out = "";
+  let k = 0;
+  while (k < rs.length) {
+    const first = rs[k]!;
+    if (first.marks.includes("code")) {
+      // Code holds plain text; other marks wrap it from outside.
+      const rest = first.marks.filter((m) => m !== "code") as Exclude<InlineMark, "code">[];
+      const body = "`" + first.text.replace(/`/g, "'") + "`";
+      out += rest.reduceRight((acc, m) => MARK_OF[m] + acc + MARK_OF[m], body);
+      k++;
+      continue;
+    }
+    if (!first.marks.length) {
+      out += escapeInline(first.text);
+      k++;
+      continue;
+    }
+    // The mark that covers the longest stretch from here wraps outermost.
+    let best: InlineMark = first.marks[0]!;
+    let bestLen = 0;
+    for (const m of first.marks) {
+      let e = k;
+      while (e < rs.length && rs[e]!.marks.includes(m)) e++;
+      if (e - k > bestLen) [best, bestLen] = [m, e - k];
+    }
+    const seg = rs.slice(k, k + bestLen).map((r) => ({ text: r.text, marks: r.marks.filter((m) => m !== best) }));
+    let inner = wrapMarks(seg);
+    // A marker can't sit next to a space: move edge spaces outside it.
+    const lead = /^\s*/.exec(inner)![0];
+    const trail = /\s*$/.exec(inner.slice(lead.length))![0];
+    inner = inner.slice(lead.length, inner.length - trail.length);
+    const mk = MARK_OF[best as Exclude<InlineMark, "code">];
+    out += inner ? lead + mk + inner + mk + trail : lead + trail;
+    k += bestLen;
+  }
   return out;
 }
-export const stripInline = (text: string) => parseInline(text).map((x) => x.v).join("");
 
 /** All readable text of a body (for word counts, summaries and search). */
 export function bodyText(body: BlogBlock[]) {
@@ -187,6 +391,10 @@ export function bodyText(body: BlogBlock[]) {
           return b.caption ?? "";
         case "cta":
           return b.text;
+        case "code":
+          return b.text;
+        case "hr":
+          return "";
       }
     })
     .join("\n");
@@ -199,7 +407,7 @@ export const readingMinutes = (body: BlogBlock[]) => Math.max(1, Math.round(word
 export function headings(body: BlogBlock[]) {
   const used = new Map<string, number>();
   return body
-    .filter((b): b is Extract<BlogBlock, { kind: "h" }> => b.kind === "h")
+    .filter((b): b is Extract<BlogBlock, { kind: "h" }> & { level: 2 | 3 } => b.kind === "h" && b.level <= 3)
     .map((b) => {
       const base = slugify(stripInline(b.text)) || "section";
       const n = used.get(base) ?? 0;
@@ -210,7 +418,7 @@ export function headings(body: BlogBlock[]) {
 
 /** Internal site links in a body (product pages, other posts). */
 export const internalLinks = (body: BlogBlock[]) =>
-  body.flatMap((b) => (b.kind === "p" || b.kind === "quote" || b.kind === "callout" ? [b.text] : b.kind === "list" ? b.items : [])).flatMap((t) => parseInline(t).filter((x) => x.t === "a" && !x.external)).length + body.filter((b) => b.kind === "cta").length;
+  body.flatMap((b) => (b.kind === "p" || b.kind === "quote" || b.kind === "callout" ? [b.text] : b.kind === "list" ? b.items : [])).flatMap((t) => inlineLinks(parseInline(t)).filter((x) => !x.external)).length + body.filter((b) => b.kind === "cta").length;
 
 // ── SEO / GEO checklist (shown live in the console) ──
 export type BlogCheck = { key: string; area: "seo" | "geo" | "content"; level: "good" | "warn" | "bad"; text: string };
@@ -252,8 +460,9 @@ export function blogChecks(d: BlogPostData, locale: Locale): BlogCheck[] {
     add("kp-density", "seo", density >= 0.4 && density <= 3 ? true : "warn", `تکرار عبارت کلیدی مناسب است (${density.toFixed(1)}٪).`, density > 3 ? `عبارت کلیدی بیش از حد تکرار شده (${density.toFixed(1)}٪)؛ طبیعی بنویسید.` : `عبارت کلیدی کم تکرار شده (${density.toFixed(1)}٪).`);
   }
   const hs = t.body.filter((b) => b.kind === "h");
-  const order = hs.every((h, i) => h.kind === "h" && (h.level === 2 || hs.slice(0, i).some((x) => x.kind === "h" && x.level === 2)));
-  add("headings", "content", hs.length >= 2 && order ? true : hs.length ? "warn" : false, "ساختار سرتیترها درست است (H2 پیش از H3).", hs.length ? "پیش از هر H3 یک H2 بیاورید." : "متن را با سرتیترهای H2 بخش‌بندی کنید.");
+  // Each heading goes at most one level deeper than the one before it (H2 → H3 → H4).
+  const order = hs.every((h, i) => h.kind === "h" && h.level <= (i === 0 ? 2 : (hs[i - 1] as { level: number }).level + 1));
+  add("headings", "content", hs.length >= 2 && order ? true : hs.length ? "warn" : false, "ساختار سرتیترها درست است (H2 → H3 → H4).", hs.length ? "سرتیترها را به ترتیب بیاورید: پیش از H3 یک H2 و پیش از H4 یک H3." : "متن را با سرتیترهای H2 بخش‌بندی کنید.");
   const imgs = t.body.filter((b) => b.kind === "image");
   add("alts", "seo", imgs.every((b) => b.kind === "image" && !!b.image.alt?.trim()), "همهٔ تصویرها متن جایگزین دارند.", "برای همهٔ تصویرها متن جایگزین (alt) بنویسید.");
   add("words", "content", words >= 600 ? true : words >= 300 ? "warn" : false, `حجم متن خوب است (${words} واژه).`, `متن کوتاه است (${words} واژه)؛ برای مقالهٔ مرجع دست‌کم ۶۰۰ واژه پیشنهاد می‌شود.`);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BLOG_ALIGNS, BLOG_PRODUCTS, SLUG_RE, validSlug } from "@arapoush/schema";
+import { BLOG_ALIGNS, BLOG_PRODUCTS, COVER_FITS, SLUG_RE, validSlug } from "@arapoush/schema";
 import { Iso, IsoOrNull, Ok, route } from "../openapi/contract.ts";
 
 const S = "blog/routes.ts";
@@ -20,14 +20,33 @@ const Href = z.string().max(500).regex(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+|#[^\s]
 const Align = z.enum(BLOG_ALIGNS).optional().describe("Text alignment (logical: start = right in Persian); missing = the article's default.");
 const Block = z.discriminatedUnion("kind", [
   z.strictObject({ id: BlockId, kind: z.literal("p"), text: Text(5000), align: Align }),
-  z.strictObject({ id: BlockId, kind: z.literal("h"), level: z.union([z.literal(2), z.literal(3)]), text: Text(200), align: Align }),
-  z.strictObject({ id: BlockId, kind: z.literal("list"), ordered: z.boolean(), items: z.array(Text(1000)).max(50), align: Align }),
+  z.strictObject({ id: BlockId, kind: z.literal("h"), level: z.union([z.literal(2), z.literal(3), z.literal(4)]), text: Text(200), align: Align }),
+  z.strictObject({
+    id: BlockId,
+    kind: z.literal("list"),
+    ordered: z.boolean(),
+    items: z.array(Text(1000)).max(50),
+    indent: z.array(z.number().int().min(0).max(3)).max(50).optional().describe("Nesting level of each item (0 = top)."),
+    align: Align,
+  }),
   z.strictObject({ id: BlockId, kind: z.literal("image"), image: BlogImage, caption: Text(300).optional() }),
   z.strictObject({ id: BlockId, kind: z.literal("quote"), text: Text(2000), cite: Text(200).optional(), align: Align }),
   z.strictObject({ id: BlockId, kind: z.literal("callout"), tone: z.enum(["info", "tip", "warn"]), title: Text(150).optional(), text: Text(2000), align: Align }),
   z.strictObject({ id: BlockId, kind: z.literal("table"), head: z.array(Text(200)).max(10), rows: z.array(z.array(Text(500)).max(10)).max(100), caption: Text(300).optional() }),
   z.strictObject({ id: BlockId, kind: z.literal("cta"), text: Text(300), button: Text(60), href: Href }),
+  z.strictObject({ id: BlockId, kind: z.literal("code"), text: Text(10000), lang: z.string().regex(/^[\w+#.-]{0,30}$/).optional() }),
+  z.strictObject({ id: BlockId, kind: z.literal("hr") }),
 ]);
+const Frac = z.number().min(0).max(1);
+/** How the featured image is cropped and fitted in one place (blog card, homepage strip, article header). */
+const CoverView = z.strictObject({
+  image: BlogImage.nullable().optional().describe("Another picture for this place only."),
+  crop: z.strictObject({ x: Frac, y: Frac, w: Frac, h: Frac }).nullable().optional().describe("Crop as fractions of the picture."),
+  fit: z.enum(COVER_FITS).optional().describe("cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile)."),
+  bg: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe("Band or background colour for contain and repeat."),
+  tile: z.number().min(10).max(100).optional().describe("repeat: tile height in % of the frame."),
+});
+export const CoverViews = z.strictObject({ card: CoverView.optional(), home: CoverView.optional(), article: CoverView.optional() });
 const Slug = z.string().max(100).refine((s) => s === "" || SLUG_RE.test(s), "Lowercase letters, digits and hyphens");
 /** A post's slug: also not one of the blog's own paths (page, category, author, preview, feed). */
 const PostSlug = z.string().max(100).refine((s) => s === "" || validSlug(s), "Letters, digits and hyphens; not page, category, author, preview or feed");
@@ -56,6 +75,7 @@ export const PostData = z.strictObject({
   authorId: Id.nullable(),
   reviewerId: Id.nullable(),
   cover: BlogImage.nullable(),
+  coverViews: CoverViews.optional(),
   featured: z.boolean(),
   products: z.array(z.enum(BLOG_PRODUCTS)).max(4),
   relatedIds: z.array(Id).max(6),
@@ -323,6 +343,7 @@ const Card = z.object({
   title: z.string(),
   excerpt: z.string(),
   cover: ImageOut,
+  coverViews: CoverViews.optional().describe("Crop and fit of the featured image per place (card, home, article)."),
   category: z.object({ id: z.string(), name: z.string(), slug: z.string() }).nullable(),
   author: z.object({ id: z.string(), name: z.string(), slug: z.string() }).nullable(),
   publishedAt: Iso,
