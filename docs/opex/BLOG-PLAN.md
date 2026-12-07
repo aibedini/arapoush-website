@@ -99,7 +99,18 @@ Draft → *Send for review* (authors) → an editor publishes now or at a date �
   - sends the signed webhook, so the website refreshes the post, the lists, the sitemap, the RSS
     feeds and `llms.txt`.
 - **Unpublish** takes the post off the site. Its URLs then answer 404, and the post stays in OPEX.
-- **Preview** is a 30-minute signed link to the real article page, `noindex` and never cached.
+- **Preview** is a 30-minute signed link to the real article page, `noindex` and never cached. Images
+  uploaded for the draft are not public yet, so the preview gets signed `?pv=` URLs for them (as the
+  page preview does). The console opens the preview tab inside the click, so popup blockers allow it.
+- **Live links.** The post (`GET …/posts/:id`) and the publish result carry `links`: the article's
+  address per published language, which the editor shows with a copy button.
+- **Slugs** are generated in ASCII (`latinSlug`): from the English title when the post has one,
+  otherwise transliterated. The editor can always change them; old slugs redirect (301).
+- **Categories** can be created from the editor (editors with `blog.manage`); their other languages
+  are completed in the blog settings.
+- **Manual translation.** Without an AI key, a language tab explains that automatic translation needs
+  one and offers "translate manually": the source text is copied in, switched off until translated.
+- **Images never mirror in Persian.** Only decorative art that opts in with `data-mirror` does.
 
 ## 5. SEO and GEO, built in
 

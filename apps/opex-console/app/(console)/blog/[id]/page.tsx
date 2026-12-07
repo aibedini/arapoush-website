@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BLOG_PRODUCTS, emptyTranslation, isLive, LOCALES, slugify, type BlogFaq, type BlogPostData, type BlogSource, type BlogTranslation, type Locale } from "@arapoush/schema";
+import { BLOG_PRODUCTS, emptyTranslation, isLive, latinSlug, LOCALES, slugify, type BlogFaq, type BlogPostData, type BlogSource, type BlogTranslation, type Locale } from "@arapoush/schema";
 import { AiTranslateButton } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
 import { can, useAction, useApi, useMe } from "@/lib/hooks";
@@ -11,7 +11,7 @@ import { ago, when } from "@/lib/fa";
 import { ErrorNote, Loading, PageHead } from "@/components/ui";
 import { BlockEditor, ImagePick, Lines } from "../_components/BlockEditor";
 import { SeoPanel } from "../_components/SeoPanel";
-import { LOCALE_NAME, nm, PRODUCT_NAME, STATUS, type PostDetail, type PostSummary, type Taxonomy } from "../_components/lib";
+import { LOCALE_NAME, nm, PRODUCT_NAME, siteBase, STATUS, type PostDetail, type PostSummary, type Taxonomy } from "../_components/lib";
 
 type Rev = { id: string; number: number; createdAt: string; author: string | null; note: string | null; published: boolean; draft: boolean };
 
@@ -52,6 +52,7 @@ export default function PostEditor() {
   const [loc, setLoc] = useState<Locale>("fa");
   const [at, setAt] = useState(() => toLocalInput(new Date(Date.now() + 86_400_000)));
   const [newTag, setNewTag] = useState("");
+  const [newCat, setNewCat] = useState<string | null>(null);
   const slugTouched = useRef<Partial<Record<Locale, boolean>>>({});
 
   useEffect(() => {
@@ -111,12 +112,46 @@ export default function PostEditor() {
       post.reload();
       revs.reload();
     }, ok);
-  const preview = () =>
-    act.run(async () => {
-      await thenSave();
-      const r = await api<{ url: string }>(`/v1/manage/blog/posts/${id}/preview`, { body: { locale: loc } });
-      window.open(r.url, "_blank", "noopener");
+  const preview = () => {
+    // The tab opens inside the click: opened after the save and the request, browsers block it as a popup.
+    const tab = window.open("about:blank", "_blank");
+    return act.run(async () => {
+      try {
+        await thenSave();
+        const r = await api<{ url: string }>(`/v1/manage/blog/posts/${id}/preview`, { body: { locale: loc } });
+        if (tab) {
+          tab.opener = null;
+          tab.location.href = r.url;
+        } else window.location.assign(r.url);
+      } catch (e) {
+        tab?.close();
+        throw e;
+      }
     });
+  };
+  /** An ASCII slug: from the English title when there is one (it reads best), else transliterated. */
+  const autoSlug = (l: Locale, title: string) => {
+    const en = data?.translations.en?.title?.trim();
+    return latinSlug(l !== "en" && en ? en : title) || slugify(title);
+  };
+  /** Manual translation: the source text is copied in to translate in place; it stays off the site until switched on. */
+  const copyFrom = (from: Locale) =>
+    (!tr?.title || confirm(`متن فعلی ${LOCALE_NAME[loc]} با متن ${LOCALE_NAME[from]} جایگزین شود؟`)) &&
+    (() => {
+      const src = structuredClone(data!.translations[from]!);
+      setTr({ ...src, slug: "", enabled: false, seo: { ...src.seo, canonical: undefined } });
+      slugTouched.current[loc] = false;
+    })();
+  const addCategory = () =>
+    act.run(async () => {
+      const name = newCat?.trim();
+      if (!name) return;
+      const slug = latinSlug(name) || slugify(name);
+      const r = await api<{ id: string }>("/v1/manage/blog/categories", { body: { name: { [loc]: name }, slug: { fa: slug, en: slug, tr: slug } } });
+      setNewCat(null);
+      tax.reload();
+      update((d) => ({ ...d, categoryId: r.id }));
+    }, "دسته ساخته شد. نام و نشانی آن در زبان‌های دیگر را در «تنظیمات بلاگ» کامل کنید.");
   const ai = !!blogEnv.data?.env.ai;
   /** AI draft of this language from another one: fills the fields; nothing is saved until "ذخیره". */
   const translate = (from: Locale) =>
@@ -124,14 +159,14 @@ export default function PostEditor() {
     act.run(async () => {
       const r = await api<Pick<BlogTranslation, "title" | "excerpt" | "body" | "keyTakeaways" | "faq" | "keywords"> & { seo: BlogTranslation["seo"] }>(`/v1/manage/blog/posts/${id}/translate`, { body: { from, to: loc } });
       const src = data!.translations[from]!;
-      setTr({ ...r, sources: src.sources, seo: { ...src.seo, ...r.seo, canonical: undefined }, slug: slugify(r.title), enabled: data!.translations[loc]?.enabled ?? true });
+      setTr({ ...r, sources: src.sources, seo: { ...src.seo, ...r.seo, canonical: undefined }, slug: latinSlug(r.title) || slugify(r.title), enabled: data!.translations[loc]?.enabled ?? true });
       slugTouched.current[loc] = false;
     }, "پیش‌نویس ترجمه آماده شد؛ بخوانید، اصلاح کنید و ذخیره کنید.");
   const addTag = () =>
     act.run(async () => {
       const name = newTag.trim();
       if (!name) return;
-      const r = await api<{ id: string }>("/v1/manage/blog/tags", { body: { name: { [loc]: name }, slug: slugify(name) } });
+      const r = await api<{ id: string }>("/v1/manage/blog/tags", { body: { name: { [loc]: name }, slug: latinSlug(name) || slugify(name) } });
       setNewTag("");
       tax.reload();
       update((d) => ({ ...d, tagIds: [...d.tagIds, r.id] }));
@@ -221,14 +256,34 @@ export default function PostEditor() {
                 ))}
               </div>
             )}
+            {!ai && editable && blogEnv.data && LOCALES.some((l) => l !== loc && data.translations[l]?.title) && (
+              <div className="note warn" role="note">
+                <strong>ترجمهٔ خودکار خاموش است.</strong> برای ترجمهٔ خودکار با هوش مصنوعی باید کلید API یک سرویس هوش مصنوعی وصل و فعال باشد. تا آن موقع می‌توانید دستی ترجمه کنید:
+                <div className="row" style={{ gap: 6, marginBlockStart: 6 }}>
+                  {LOCALES.filter((l) => l !== loc && data.translations[l]?.title).map((l) => (
+                    <button key={l} type="button" className="btn sm" onClick={() => copyFrom(l)}>
+                      ترجمهٔ دستی از {LOCALE_NAME[l]}
+                    </button>
+                  ))}
+                </div>
+                <span className="small muted">متن مبدأ کپی می‌شود تا روی همان ترجمه کنید؛ تا تیک «این زبان با انتشار روی سایت برود» را نزنید منتشر نمی‌شود.</span>
+              </div>
+            )}
             {!tr ? (
               <section className="card">
                 <div className="card-body stack" style={{ alignItems: "start" }}>
                   <p>این مقاله هنوز به {LOCALE_NAME[loc]} نوشته نشده است. ترجمه با نشانی (slug) خودش منتشر می‌شود و موتورهای جست‌وجو نسخه‌ها را به هم وصل می‌کنند (hreflang).</p>
                   {editable && (
-                    <button type="button" className="btn primary" onClick={() => setTr({ enabled: true })}>
-                      شروع ترجمهٔ {LOCALE_NAME[loc]}
-                    </button>
+                    <div className="row" style={{ gap: 6 }}>
+                      <button type="button" className="btn primary" onClick={() => setTr({ enabled: true })}>
+                        شروع ترجمهٔ {LOCALE_NAME[loc]} (صفحهٔ خالی)
+                      </button>
+                      {LOCALES.filter((l) => l !== loc && data.translations[l]?.title).map((l) => (
+                        <button key={l} type="button" className="btn" onClick={() => copyFrom(l)}>
+                          ترجمهٔ دستی از روی {LOCALE_NAME[l]}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </section>
@@ -246,7 +301,7 @@ export default function PostEditor() {
                         className="be-title"
                         value={tr.title}
                         maxLength={200}
-                        onChange={(e) => setTr({ title: e.target.value, ...(slugTouched.current[loc] ? {} : { slug: slugify(e.target.value) }) })}
+                        onChange={(e) => setTr({ title: e.target.value, ...(slugTouched.current[loc] ? {} : { slug: autoSlug(loc, e.target.value) }) })}
                         placeholder="عنوانی روشن که پرسش خواننده را پاسخ می‌دهد"
                       />
                     </label>
@@ -262,10 +317,14 @@ export default function PostEditor() {
                             setTr({ slug: slugify(e.target.value) });
                           }}
                         />
-                        <button type="button" className="btn sm" onClick={() => setTr({ slug: slugify(tr.title) })}>
-                          از عنوان
+                        <button type="button" className="btn sm" onClick={() => setTr({ slug: autoSlug(loc, tr.title) })} title="نشانی انگلیسی از عنوان (یا عنوان انگلیسی مقاله)">
+                          ساخت خودکار
                         </button>
                       </div>
+                      <span className="small muted" dir="ltr" style={{ textAlign: "start" }}>
+                        {siteBase()}/{loc}/blog/{tr.slug || "…"}
+                      </span>
+                      <span className="small muted">نشانی خودکار انگلیسی ساخته می‌شود؛ هر وقت خواستید آن را برای سئو عوض کنید.</span>
                       {p.publishedRevisionId && p.slugs.some((s) => s.locale === loc && s.current && s.slug !== tr.slug) && <span className="small muted">نشانی قبلی پس از انتشار با ریدایرکت ۳۰۱ به نشانی تازه می‌رود.</span>}
                     </label>
                     <label className="f">
@@ -379,9 +438,24 @@ export default function PostEditor() {
                     <dd>{LOCALES.filter((l) => isLive(data.translations[l])).map((l) => LOCALE_NAME[l]).join("، ") || "—"}</dd>
                   </div>
                 </dl>
+                {Object.keys(p.links).length > 0 && (
+                  <div className="stack" style={{ gap: 4 }}>
+                    <span className="small muted">نشانی روی سایت</span>
+                    {LOCALES.filter((l) => p.links[l]).map((l) => (
+                      <div key={l} className="row" style={{ flexWrap: "nowrap", gap: 6 }}>
+                        <a href={p.links[l]} target="_blank" rel="noopener" dir="ltr" className="small" style={{ overflowWrap: "anywhere", flex: 1 }}>
+                          {LOCALE_NAME[l]}: {decodeURI(p.links[l]!)}
+                        </a>
+                        <button type="button" className="btn sm ghost" onClick={() => void navigator.clipboard?.writeText(p.links[l]!)} aria-label={`کپی نشانی ${LOCALE_NAME[l]}`}>
+                          کپی
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {p.can.publish ? (
                   <>
-                    <button type="button" className="btn primary" disabled={act.busy || p.status === "archived"} onClick={() => call("/publish", {}, "منتشر شد؛ سایت تا چند ثانیهٔ دیگر به‌روز می‌شود.")}>
+                    <button type="button" className="btn primary" disabled={act.busy || p.status === "archived"} onClick={() => call("/publish", {}, "منتشر شد؛ سایت تا چند ثانیهٔ دیگر به‌روز می‌شود. نشانی مقاله در همین کارت «انتشار» آمده است.")}>
                       {p.publishedRevisionId ? "انتشار تغییرها" : "انتشار"}
                     </button>
                     <div className="row" style={{ flexWrap: "nowrap" }}>
@@ -475,6 +549,22 @@ export default function PostEditor() {
                     ))}
                   </select>
                 </label>
+                {can(me, "blog.manage") &&
+                  (newCat === null ? (
+                    <button type="button" className="btn sm" style={{ justifySelf: "start" }} onClick={() => setNewCat("")}>
+                      + دستهٔ تازه
+                    </button>
+                  ) : (
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      <input aria-label="نام دستهٔ تازه" placeholder={`نام دسته (${LOCALE_NAME[loc]})`} value={newCat} maxLength={80} autoFocus onChange={(e) => setNewCat(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void addCategory())} />
+                      <button type="button" className="btn sm primary" onClick={addCategory} disabled={!newCat.trim() || act.busy}>
+                        ساختن
+                      </button>
+                      <button type="button" className="btn sm ghost" onClick={() => setNewCat(null)}>
+                        انصراف
+                      </button>
+                    </div>
+                  ))}
                 <label className="f">
                   <span>نویسنده</span>
                   <select value={data.authorId ?? ""} onChange={(e) => update((d) => ({ ...d, authorId: e.target.value || null }))}>

@@ -8,6 +8,7 @@ import {
   LOCALES,
   localizedLeaves,
   needsTranslation,
+  latinSlug,
   slugify,
   type BlogPostData,
   type Locale,
@@ -172,7 +173,7 @@ export async function translateModule(app: FastifyInstance, deps: Deps) {
 
   /** A slug for a new translation that no other post uses. */
   async function freeSlug(q: Q, postId: string, l: Locale, title: string) {
-    const s = slugify(title).slice(0, 90) || postId.slice(-8).toLowerCase();
+    const s = (latinSlug(title) || slugify(title)).slice(0, 90) || postId.slice(-8).toLowerCase();
     const [other] = await q(`SELECT 1 FROM blog_slugs WHERE tenant_id = $1 AND locale = $2 AND slug = $3 AND post_id <> $4`, [tenant, l, s, postId]);
     return other ? `${s}-${postId.slice(-4).toLowerCase()}` : s;
   }

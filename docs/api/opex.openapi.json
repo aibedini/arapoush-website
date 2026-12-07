@@ -10721,6 +10721,16 @@
                         "delete"
                       ],
                       "additionalProperties": false
+                    },
+                    "links": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Live address on the website per published language (empty while unpublished)."
                     }
                   },
                   "required": [
@@ -10737,7 +10747,8 @@
                     "publishedAt",
                     "scheduledAt",
                     "slugs",
-                    "can"
+                    "can",
+                    "links"
                   ],
                   "additionalProperties": false
                 }
@@ -12738,6 +12749,16 @@
                         "type": "string"
                       }
                     },
+                    "links": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Live address per published language."
+                    },
                     "scheduledAt": {
                       "anyOf": [
                         {
@@ -12755,6 +12776,7 @@
                   "required": [
                     "status",
                     "live",
+                    "links",
                     "scheduledAt"
                   ],
                   "additionalProperties": false

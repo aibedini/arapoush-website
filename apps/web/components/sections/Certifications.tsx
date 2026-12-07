@@ -27,7 +27,7 @@ export default function Certifications({ t }: SectionProps) {
       <div className="canvas" style={{ "--h": 1228 } as React.CSSProperties}>
         <div className={`at ${styles.ribbon}`} style={{ "--x": 0, "--y": 122, "--w": 1430 } as React.CSSProperties} aria-hidden="true">
           <div data-parallax="30">
-            <Image src={t.media.certifications.background.src} alt="" width={t.media.certifications.background.width} height={t.media.certifications.background.height} sizes="75vw" />
+            <Image src={t.media.certifications.background.src} alt="" width={t.media.certifications.background.width} height={t.media.certifications.background.height} sizes="75vw" data-mirror />
           </div>
         </div>
 

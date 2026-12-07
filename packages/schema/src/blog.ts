@@ -104,6 +104,25 @@ export function slugify(input: string) {
     .slice(0, 90)
     .replace(/-$/, "");
 }
+/** Persian/Arabic letters in Latin (no short vowels are written, so it is a readable fallback only). */
+const FA_LATIN: Record<string, string> = {
+  "آ": "a", "ا": "a", "أ": "a", "إ": "e", "ب": "b", "پ": "p", "ت": "t", "ث": "s", "ج": "j", "چ": "ch", "ح": "h", "خ": "kh", "د": "d", "ذ": "z", "ر": "r", "ز": "z", "ژ": "zh",
+  "س": "s", "ش": "sh", "ص": "s", "ض": "z", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh", "ف": "f", "ق": "gh", "ک": "k", "گ": "g", "ل": "l", "م": "m", "ن": "n", "و": "v", "ؤ": "o",
+  "ه": "h", "ة": "h", "ی": "i", "ئ": "i", "ء": "",
+  "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+  "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+  "ı": "i", "ß": "ss", "æ": "ae", "ø": "o",
+};
+/**
+ * An ASCII slug (a-z, 0-9, hyphens): better in shared links and search results than a percent-encoded
+ * Persian one. Turkish and accented letters lose their marks; Persian is transliterated. An English
+ * title (or the AI's English slug) reads best; this is the fallback.
+ */
+export function latinSlug(input: string) {
+  const s = slugify(input);
+  const latin = [...s].map((c) => FA_LATIN[c] ?? c).join("").normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  return slugify(latin.replace(/[^a-z0-9-]+/g, "-"));
+}
 export const SLUG_RE = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u;
 /** Blog paths of their own (/blog/page/2, /blog/category/…): a post cannot use these as its slug. */
 export const RESERVED_SLUGS = ["page", "category", "author", "preview", "feed", "search", "newsletter"];

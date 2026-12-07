@@ -5,6 +5,7 @@ import type { Q } from "../db/index.ts";
 import { forbidden, notFound, unauthorized } from "../http/problem.ts";
 import { safeEqual } from "../ids.ts";
 import { readPreviewToken } from "../delivery/preview.ts";
+import { mediaFiles, signMedia } from "../media/preview.ts";
 import { blogSettings, publicComments } from "./community.ts";
 import { BLOG_DELIVERY } from "./contract.ts";
 
@@ -174,7 +175,12 @@ export async function blogDeliveryModule(app: FastifyInstance, deps: Deps) {
     const draft: LivePost = { id: row.id, first_published_at: row.first_published_at ?? now, published_at: now, data: { ...row.data, translations: { ...row.data.translations, [locale]: { ...t, enabled: true, slug: t.slug || "preview" } } } };
     const [posts, tax] = await Promise.all([livePosts(), taxonomy(db.q, tenant)]);
     reply.header("Cache-Control", "no-store");
-    return { post: { ...fullPost(draft, locale, tax, posts), comments: await publicComments(db.q, row.id, locale), commentsOpen: false } };
+    const out = { ...fullPost(draft, locale, tax, posts), comments: await publicComments(db.q, row.id, locale), commentsOpen: false };
+    // Images uploaded for this draft are public only from the publish on: the preview gets signed URLs for them.
+    const used = [...mediaFiles(JSON.stringify(out))];
+    const hidden = used.length ? await db.q<{ id: string }>(`SELECT id FROM assets WHERE tenant_id = $1 AND id = ANY($2::text[]) AND status = 'clean' AND NOT public`, [tenant, used.map((f) => f.split(".")[0]!)]) : [];
+    const ids = new Set(hidden.map((a) => a.id));
+    return { post: signMedia(config, out, new Set(used.filter((f) => ids.has(f.split(".")[0]!)))) };
   });
 }
 

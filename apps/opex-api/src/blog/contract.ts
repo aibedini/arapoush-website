@@ -98,6 +98,7 @@ const PostDetail = z.object({
   scheduledAt: IsoOrNull,
   slugs: z.array(z.object({ locale: z.string(), slug: z.string(), current: z.boolean() })),
   can: z.object({ edit: z.boolean(), publish: z.boolean(), delete: z.boolean() }),
+  links: z.record(z.string(), z.string()).describe("Live address on the website per published language (empty while unpublished)."),
 });
 const Category = z.object({ id: z.string(), name: z.record(z.string(), z.string()), slug: z.record(z.string(), z.string()), description: z.record(z.string(), z.string()), position: z.number().int(), posts: z.number().int() });
 const Tag = z.object({ id: z.string(), name: z.record(z.string(), z.string()), slug: z.string(), posts: z.number().int() });
@@ -190,7 +191,7 @@ export const BLOG = {
     role: "operator",
     params: Params,
     body: z.strictObject({ at: Iso.optional().describe("Publish at this time instead of now.") }),
-    responses: { 200: { description: "Published or scheduled.", schema: z.object({ status: Status, live: z.array(z.string()), scheduledAt: IsoOrNull }) } },
+    responses: { 200: { description: "Published or scheduled.", schema: z.object({ status: Status, live: z.array(z.string()), links: z.record(z.string(), z.string()).describe("Live address per published language."), scheduledAt: IsoOrNull }) } },
     errors: [NotFound, { status: 400, code: "NOTHING_LIVE", when: "No translation is enabled and complete (title, slug, body)." }, { status: 409, code: "SLUG_TAKEN", when: "Another post uses this slug." }, { status: 400, code: "MEDIA_NOT_CLEAN", when: "A referenced image is not scanned clean yet." }, { status: 409, code: "ARCHIVED", when: "The post is archived." }],
     audit: ["blog.post.publish", "blog.post.schedule"],
   }),

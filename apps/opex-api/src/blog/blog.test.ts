@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import sharp from "sharp";
 import { emptyTranslation, type BlogPostData } from "@arapoush/schema";
 import { testApp, signIn, as, type Operator } from "../testing.ts";
 import { blogScheduledPublish } from "./delivery.ts";
@@ -101,6 +102,21 @@ test("blog: authors draft, editors publish; slugs redirect; delivery, preview an
     assert.match(new URL(link).searchParams.get("path")!, new RegExp(`/fa/blog/preview/${id}$`));
     assert.equal((await site(`/v1/delivery/blog/preview/${id}?locale=fa`, { "opex-preview": token })).statusCode, 200);
     assert.equal((await site(`/v1/delivery/blog/preview/${second.id}?locale=fa`, { "opex-preview": token })).statusCode, 401);
+
+    // A new upload in the draft: the preview signs its URL, so the image shows before publishing.
+    const png = await sharp({ create: { width: 20, height: 20, channels: 3, background: "#e8641c" } }).png().toBuffer();
+    const boundary = "----opex";
+    const upload = Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="new.png"\r\nContent-Type: image/png\r\n\r\n`), png, Buffer.from(`\r\n--${boundary}--\r\n`)]);
+    const asset = (await t.app.inject({ method: "POST", url: "/v1/manage/media", headers: { ...as(admin), "content-type": `multipart/form-data; boundary=${boundary}` }, payload: upload })).json();
+    const postNow = (await req(admin, "GET", `/v1/manage/blog/posts/${id}`)).json();
+    const withImage = structuredClone(postNow.data) as BlogPostData;
+    withImage.translations.fa!.body.push({ id: "img1", kind: "image", image: { src: asset.url, width: 20, height: 20, alt: "تیوب" } });
+    assert.equal((await req(admin, "PUT", `/v1/manage/blog/posts/${id}`, { data: withImage, baseRevisionId: postNow.draftRevisionId })).statusCode, 200);
+    const pv = (await site(`/v1/delivery/blog/preview/${id}?locale=fa`, { "opex-preview": token })).json().post;
+    const img = pv.body.find((b: { kind: string }) => b.kind === "image");
+    assert.match(img.image.src, new RegExp(`^${asset.url.replace(/\./g, "\\.")}\\?pv=\\d{10}\\.[\\w-]{32}$`));
+    // The editor shows the live address of each published language.
+    assert.match(postNow.links.fa, new RegExp(`/fa/blog/${encodeURIComponent("تیوب-چندلایه")}$`));
 
     // In use → cannot delete; unpublish → 404 on the site; history and restore.
     assert.equal((await req(admin, "DELETE", `/v1/manage/blog/categories/${cat}`)).json().code, "IN_USE");

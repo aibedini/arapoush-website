@@ -96,5 +96,7 @@ equivalent (`:active` under `@media (hover: none)`), and everything respects `pr
 
 ## RTL
 
-Logical properties only. In `fa`, photos mirror via `[dir=rtl] img`; logos and seals carry `data-no-mirror`.
+Logical properties only. In `fa`, images do NOT mirror (uploaded and content images carry text and products). Only decorative art drawn
+for an LTR composition opts in with `data-mirror` (`[dir=rtl] img[data-mirror]`); a language that needs a different
+picture gets its own image (per-locale media, article translations, the slider's RTL image).
 Images that GSAP transforms must be mirrored on their wrapper instead (GSAP resets the `scale` property).
