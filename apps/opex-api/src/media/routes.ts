@@ -6,7 +6,8 @@ import type { Deps } from "../app.ts";
 import { requireOperator } from "../auth/guards.ts";
 import { actorOf } from "../auth/principal.ts";
 import { badRequest, notFound } from "../http/problem.ts";
-import { ingest, MEDIA_EXT } from "./service.ts";
+import { editAsset, ingest, MEDIA_EXT } from "./service.ts";
+import { audit } from "../audit/audit.ts";
 import { validPreviewMedia } from "./preview.ts";
 
 export async function readUpload(req: FastifyRequest) {
@@ -29,6 +30,23 @@ export async function mediaModule(app: FastifyInstance, deps: Deps) {
     const { compress } = MEDIA.upload.query!.parse(req.query);
     const { buf, name } = await readUpload(req);
     return ingest(deps, { buf, name, actor: actorOf(req), request: req.info, compress });
+  });
+
+  app.post("/v1/manage/media/:id/edit", { preHandler: requireOperator(deps, "operator"), config: { rateLimit: { max: 60, timeWindow: "1 hour" } } }, async (req) => {
+    const { id } = MEDIA.edit.params!.parse(req.params);
+    const edit = MEDIA.edit.body!.parse(req.body ?? {});
+    return editAsset(deps, { id, edit, actor: actorOf(req), request: req.info });
+  });
+
+  app.patch("/v1/manage/media/:id", { preHandler: requireOperator(deps, "operator") }, async (req) => {
+    const { id } = MEDIA.rename.params!.parse(req.params);
+    const { name } = MEDIA.rename.body!.parse(req.body ?? {});
+    return db.tx(async (q) => {
+      const [row] = await q<{ id: string; original_name: string }>(`UPDATE assets SET original_name = $3 WHERE id = $1 AND tenant_id = $2 RETURNING id, original_name`, [id, tenant, name]);
+      if (!row) throw notFound("Media");
+      await audit(q, tenant, { action: "media.rename", actor: actorOf(req), request: req.info, resource: { type: "asset", id, name } });
+      return row;
+    });
   });
 
   app.get("/v1/manage/media", { preHandler: requireOperator(deps) }, async (req) => {
