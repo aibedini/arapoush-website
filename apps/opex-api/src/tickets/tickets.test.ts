@@ -73,7 +73,7 @@ test("a quote request becomes a routed ticket; the timeline records who opened i
     assert.equal((await t.app.inject({ method: "POST", url: `/v1/manage/tickets/${number}/notes`, headers: as(ali), payload: { body: "قیمت ویژه؟", mentions: [reza.id] } })).statusCode, 200);
     assert.equal((await t.app.inject({ method: "POST", url: `/v1/manage/tickets/${number}/refer`, headers: as(ali), payload: { to: reza.id, message: "لطفاً تأیید قیمت", transfer: false } })).statusCode, 200);
     const notes = (await t.app.inject({ method: "GET", url: "/v1/manage/notifications", headers: { cookie: reza.cookie } })).json();
-    assert.equal(notes.unread, 2);
+    assert.equal(notes.unread, 3, "the new ticket (every team member hears of it), the mention and the referral");
     assert.ok(notes.items.every((n: { text: string }) => !n.text.includes("سارا")), "notifications carry no PII");
     const counts = (await t.app.inject({ method: "GET", url: "/v1/manage/tickets/counts", headers: { cookie: ali.cookie } })).json();
     assert.equal(counts.mine, 1);

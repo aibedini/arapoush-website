@@ -7,7 +7,7 @@ import RollText from "@/components/ui/RollText";
 import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/highlight";
 import { Shine } from "@animate-ui/react/primitives/effects/shine";
 import { locales, localeMeta, type Dictionary, type Locale } from "@/lib/i18n";
-import { homeHref } from "@/lib/site";
+import { homeHref, inquiryHref } from "@/lib/site";
 import { ArrowRight, ArrowRightCircle } from "@/components/ui/icons";
 import LanguageSwitch from "./LanguageSwitch";
 import SearchDialog from "./SearchDialog";
@@ -135,7 +135,7 @@ export default function Header({ t, locale, path = "", paths }: Props) {
               <LanguageSwitch locale={locale} label={t.nav.language} path={path} paths={paths} />
             </span>
             <Shine asChild enableOnHover color="#ffffff" opacity={0.25}>
-              <a href="#contact" className={`btn ${styles.quote}`} data-intro="nav">
+              <a href={inquiryHref(locale)} data-inquiry className={`btn ${styles.quote}`} data-intro="nav">
                 <RollText text={t.nav.quote} />
                 <span className="icon">
                   <ArrowRightCircle color="#A9ACAF" />
@@ -193,7 +193,7 @@ export default function Header({ t, locale, path = "", paths }: Props) {
               ))}
             </ul>
           </div>
-          <a href="#contact" className="btn" onClick={close} tabIndex={tab}>
+          <a href={inquiryHref(locale)} data-inquiry className="btn" onClick={close} tabIndex={tab}>
             <RollText text={t.nav.quote} />
             <span className="icon">
               <ArrowRightCircle color="#A9ACAF" />

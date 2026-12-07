@@ -3,8 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import RollText from "@/components/ui/RollText";
-import { quoteMailto } from "@/lib/configurator/quote";
-import { contact as fileContact, siteUrl, type Contact } from "@/lib/site";
+import { inquiryHref, type Contact } from "@/lib/site";
 import { t, type Printing, type TechId } from "@/lib/printingText";
 import { ArrowIcon, CheckIcon, ChevronIcon } from "./PrintIcons";
 import styles from "./Printing.module.css";
@@ -16,7 +15,8 @@ export const SHOW_SAMPLE = "printing:show-sample";
  * The five methods as cards; choosing one opens its detail panel below the grid (macro image,
  * process, capabilities, best use) with a way to its sample design and to ask about it.
  */
-export default function TechExplorer({ c, locale, contact = fileContact }: { c: Printing["tech"]; locale: string; contact?: Contact }) {
+/** `contact` is no longer used here (quotes go through the request dialog); kept for callers. */
+export default function TechExplorer({ c, locale }: { c: Printing["tech"]; locale: string; contact?: Contact }) {
   const [id, setId] = useState<TechId>(c.items[0]!.id);
   const panel = useRef<HTMLDivElement>(null);
   const tech = c.items.find((i) => i.id === id)!;
@@ -26,14 +26,6 @@ export default function TechExplorer({ c, locale, contact = fileContact }: { c: 
     // On narrow screens the panel is below the fold: bring it into view.
     if (matchMedia("(max-width: 1099px)").matches) requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
-
-  const mail = quoteMailto({
-    to: contact.email,
-    subject: t(tech.name, locale),
-    spec: [t(tech.name, locale), t(tech.summary, locale)],
-    fields: [],
-    link: `${siteUrl}/${locale}/printing#technologies`,
-  });
 
   return (
     <section id="technologies" className={styles.tech} aria-labelledby="tech-title">
@@ -99,7 +91,7 @@ export default function TechExplorer({ c, locale, contact = fileContact }: { c: 
                 <RollText text={t(c.samples, locale)} />
                 <ArrowIcon className={styles.arrow} />
               </a>
-              <a href={mail} className={`btn ${styles.ghost}`}>
+              <a href={inquiryHref(locale)} data-inquiry data-inquiry-subject={`${t(c.quote, locale)}: ${t(tech.name, locale)}`} className={`btn ${styles.ghost}`}>
                 <RollText text={t(c.quote, locale)} />
               </a>
             </div>

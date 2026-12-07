@@ -121,7 +121,7 @@ export async function handleInbound(deps: Deps, raw: Buffer, log?: FastifyBaseLo
       await q(`UPDATE tickets SET last_customer_at = clock_timestamp() ${reopen ? ", status = 'open', resolved_at = NULL" : ""} WHERE id = $1`, [ticketId]);
       if (reopen) await addEvent(q, keys, tenant, { ticketId, kind: "status", actor: { kind: "system", id: null, display: "OPEX" }, meta: { from: t.status, to: "open", auto: true, reason: "customer_reply" } });
       const who = t.assignee_id ? [t.assignee_id] : await teamMembers(q, t.team_id);
-      await notify(q, keys, config, who, { kind: "ticket.reply", ticketId, number, text: `The customer replied on ticket #${number}` });
+      await notify(q, keys, config, who, { kind: "ticket.reply", ticketId, number, text: `The customer replied on ticket #${number}`, fa: `مشتری به تیکت #${number} پاسخ داد` });
     } else {
       const r = await createTicket(q, keys, config, {
         channel: "email",
@@ -197,7 +197,7 @@ export async function checkSla(deps: Deps) {
     );
     for (const t of late) {
       await addEvent(q, keys, config.TENANT, { ticketId: t.id, kind: "sla_breached", actor: { kind: "system", id: null, display: "OPEX" }, meta: { target: t.first_response_at ? "resolve" : "first" } });
-      await notify(q, keys, config, [t.assignee_id, ...(await teamLeads(q, t.team_id))], { kind: "ticket.sla", ticketId: t.id, number: t.number, text: `Ticket #${t.number} is past its SLA target` });
+      await notify(q, keys, config, [t.assignee_id, ...(await teamLeads(q, t.team_id))], { kind: "ticket.sla", ticketId: t.id, number: t.number, text: `Ticket #${t.number} is past its SLA target`, fa: `مهلت پاسخ تیکت #${t.number} گذشته است` });
     }
   });
 }

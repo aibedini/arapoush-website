@@ -368,6 +368,9 @@ const tr: Dictionary = {
     contact: "Bize ulaşın",
   },
   forms: {
+    close: "Kapat",
+    inquiryTitle: "Fiyat teklifi isteyin",
+    inquiryLead: "Birimi seçin: talebiniz doğrudan ilgili ekibe ulaşır.",
     required: "Zorunlu",
     optional: "isteğe bağlı",
     choose: "Seçin…",

@@ -60,6 +60,36 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
   return (r.status === 204 ? null : await r.json()) as T;
 }
 
+/**
+ * A JSON POST that reports how much of the request body has gone out (0–1), for large uploads.
+ * fetch() cannot report upload progress, so this uses XMLHttpRequest; errors match `api()`.
+ */
+export async function apiUpload<T = unknown>(path: string, body: unknown, onProgress: (sent: number) => void, retried = false): Promise<T> {
+  const token = await ensureCsrf();
+  const payload = JSON.stringify(body);
+  const r = await new Promise<{ status: number; text: string }>((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", path);
+    x.withCredentials = true;
+    x.setRequestHeader("accept", "application/json");
+    x.setRequestHeader("content-type", "application/json");
+    x.setRequestHeader("x-csrf-token", token);
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    x.upload.onload = () => onProgress(1);
+    x.onload = () => resolve({ status: x.status, text: x.responseText });
+    x.onerror = () => reject(new ApiError(0, "NETWORK", "اتصال به سرور قطع شد. دوباره امتحان کنید."));
+    x.send(payload);
+  });
+  if (r.status >= 200 && r.status < 300) return (r.text ? JSON.parse(r.text) : null) as T;
+  const e = await toError(new Response(r.text, { status: r.status }));
+  if (!retried && e.code === "CSRF") {
+    csrf = null;
+    return apiUpload(path, body, onProgress, true);
+  }
+  if (!retried && e.code === "STEP_UP_REQUIRED" && (await askStepUp())) return apiUpload(path, body, onProgress, true);
+  throw e;
+}
+
 /** Thumbnail URL for an image path: unpublished OPEX media go through the operator preview. */
 export const previewSrc = (src: string) => {
   const m = /^\/media\/(ast_[0-9A-Z]{26}\.\w+)$/.exec(src);

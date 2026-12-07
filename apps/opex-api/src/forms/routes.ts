@@ -152,6 +152,13 @@ export async function formsModule(app: FastifyInstance, deps: Deps) {
     }
     const subject = (body.context?.subject?.trim() || fillTemplate(def.settings.subject, values).trim() || pickL(def.title, body.locale)).slice(0, 300);
     const routed = route(def, values);
+    // A "department" answer that names a helpdesk team with members routes there, so every member
+    // of that department is notified (Helpdesk → Teams). Otherwise the form's own routing stands.
+    const dept = values.department;
+    if (typeof dept === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(dept)) {
+      const [team] = await db.q<{ key: string }>(`SELECT t.key FROM teams t WHERE t.tenant_id = $1 AND t.key = $2 AND EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = t.id)`, [tenant, dept]);
+      if (team) routed.team = team.key;
+    }
     const summary = answersText(def, values, body.locale);
     const spec = body.context?.spec ?? [];
 

@@ -21,7 +21,12 @@ site. No photo-to-3D (ADR 0006): it guesses the parts a photo does not show.
   `components/configurator/LabelField.tsx`).
 - **Console studio:** `components/studio/ModelStudio.tsx` shows each uploaded model mounted on a tube
   neck before approval, following the mounting fields live, with a half-section, the site's cap finishes,
-  a body colour and a PNG snapshot.
+  a body colour and a PNG snapshot. Drag turns the model (wheel or two fingers zoom); buttons give
+  straight views from the front, back, sides, top and bottom, so a crooked part shows at once. Auto
+  turn starts off.
+- **Upload progress:** the upload shows four stages with a percent: reading the file, sending it
+  (real progress, `apiUpload` in `lib/api.ts`), converting on the server (an estimate from the file
+  size, labelled as such) and preparing the preview.
 
 ## S2: product lines and a parts library (built 2026-11-28)
 

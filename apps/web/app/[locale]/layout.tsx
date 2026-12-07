@@ -11,6 +11,8 @@ import "../globals.css";
 import { ensureContent } from "@/lib/content";
 import { editMode } from "@/lib/content/edit";
 import EditBridgeLoader from "@/components/opex/EditBridgeLoader";
+import InquiryLauncher from "@/components/forms/InquiryLauncher";
+import { pageForm } from "@/lib/contact";
 import Analytics from "@/components/analytics/Analytics";
 import { hasAnalytics, siteSettings } from "@/lib/settings";
 
@@ -78,6 +80,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   // Uploaded fonts (OPEX → Site → Fonts): browsers only download a face that text on the page uses.
   const fonts = getFonts();
   const fontRules = fontCss(fonts, locale, (fonts?.families ?? []).map((f) => f.key));
+  // Every "request a quote" link opens this form in a dialog (components/forms/InquiryLauncher).
+  const inquiry = pageForm("request");
 
   return (
     <html
@@ -100,6 +104,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {t.common.skip}
         </a>
         {children}
+        {inquiry && <InquiryLauncher form={inquiry} t={t.forms} locale={locale} email={t.site.contact.email} />}
         {!edit && hasAnalytics(settings.analytics) && <Analytics a={settings.analytics} locale={locale} />}
         {edit && <EditBridgeLoader consoleOrigin={process.env.OPEX_CONSOLE_ORIGIN ?? ""} />}
       </body>

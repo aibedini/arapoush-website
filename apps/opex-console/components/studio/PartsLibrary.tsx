@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { CheckCircle, FloppyDisk, UploadSimple } from "@phosphor-icons/react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, apiUpload } from "@/lib/api";
 import { num } from "@/lib/fa";
 import { LookPicker, ModelStudio, type StudioHandle } from "./ModelStudio";
 import type { Axis, Look, ModelInfo, Mount } from "./studioScene";
@@ -70,9 +70,11 @@ const mm = (n: number) => `${num(Math.round(n * 10) / 10)}`;
 const partName = (p: Part) => p.name?.fa || p.name?.en || p.source_name;
 const sameLook = (a?: Look | null, b?: Look | null) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-const toBase64 = (f: File) =>
+/** Reads a file as base64, reporting progress (0–1). */
+const toBase64 = (f: File, onProgress?: (p: number) => void) =>
   new Promise<string>((resolve, reject) => {
     const r = new FileReader();
+    r.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
     r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
     r.onerror = () => reject(r.error);
     r.readAsDataURL(f);
@@ -351,21 +353,81 @@ function NewLine({ onAdd }: { onAdd: (id: string) => void }) {
   );
 }
 
+type Stage = "read" | "send" | "convert" | "check" | "preview";
+type Progress = { stage: Stage; pct: number; startedAt: number };
+/** Share of the bar per stage (percent). */
+const STAGES = { read: { from: 0, span: 8 }, send: { from: 8, span: 42 }, convert: { from: 50, span: 45 }, preview: { from: 96, span: 4 } } as const;
+const STAGE_LABEL: Record<Stage, string> = {
+  read: "۱ از ۴ · خواندن فایل",
+  send: "۲ از ۴ · ارسال به سرور",
+  convert: "۳ از ۴ · تبدیل STEP به مدل سه‌بعدی و بهینه‌سازی",
+  check: "۳ از ۴ · بررسی و بهینه‌سازی GLB",
+  preview: "۴ از ۴ · آماده‌سازی پیش‌نمایش",
+};
+const fa = (n: number) => Math.round(n).toLocaleString("fa-IR");
+
+/** Upload progress: stage, percent and elapsed time (the server stage is an estimate). */
+function UploadProgress({ p }: { p: Progress }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const pct = Math.min(100, Math.max(0, p.pct));
+  const server = p.stage === "convert" || p.stage === "check";
+  const secs = (Date.now() - p.startedAt) / 1000;
+  return (
+    <span className="stack" style={{ gap: 6, inlineSize: "100%" }} role="status" aria-live="polite">
+      <span className="row small" style={{ justifyContent: "space-between" }}>
+        <span>{STAGE_LABEL[p.stage]}</span>
+        <span className="mono">٪{fa(pct)}</span>
+      </span>
+      <progress max={100} value={pct} aria-label={`${STAGE_LABEL[p.stage]}، ${fa(pct)} درصد`} style={{ inlineSize: "100%", blockSize: 8 }} />
+      {server && <span className="small muted">{secs >= 1 ? `${fa(secs)} ثانیه` : ""} · درصد این مرحله تخمینی است؛ فایل‌های بزرگ STEP تا یکی دو دقیقه طول می‌کشند.</span>}
+    </span>
+  );
+}
+
 function Upload({ line, lineName, busy, run, onUploaded, setError, reload }: { line: string; lineName: string; busy: string; run: Run; onUploaded: (id: string) => void; setError: (e: ApiError | null) => void; reload: () => Promise<Part[]> }) {
   const kinds = useKinds();
   const [kind, setKind] = useState<Kind>("closure");
   const [unit, setUnit] = useState<"m" | "mm">("m");
   const [drag, setDrag] = useState(false);
   const [name, setName] = useState("");
+  const [progress, setProgress] = useState<Progress | null>(null);
   const send = (f: File | undefined) => {
     if (!f) return;
     if (!/\.(step|stp|glb)$/i.test(f.name)) return setError(new ApiError(0, "CLIENT", "فقط STEP، STP و GLB پذیرفته می‌شود. فایل SolidWorks را با Save As → STEP خروجی بگیرید."));
     setName(f.name);
     const k = /body|bottle|jar|بدنه|ظرف/i.test(f.name) ? "body" : kind;
+    const glb = /\.glb$/i.test(f.name);
+    let timer: ReturnType<typeof setInterval> | undefined;
     void run("upload", async () => {
-      const created = await api<Part>("/v1/manage/catalogue/parts", { body: { line, kind: k, name: { fa: f.name.replace(/\.(step|stp|glb)$/i, "") }, file_name: f.name, data: await toBase64(f), unit } });
-      await reload();
-      onUploaded(created.id);
+      try {
+        setProgress({ stage: "read", pct: 0, startedAt: Date.now() });
+        const data = await toBase64(f, (p) => setProgress((s) => s && { ...s, pct: p * STAGES.read.span }));
+        setProgress({ stage: "send", pct: STAGES.send.from, startedAt: Date.now() });
+        const created = await apiUpload<Part>("/v1/manage/catalogue/parts", { line, kind: k, name: { fa: f.name.replace(/\.(step|stp|glb)$/i, "") }, file_name: f.name, data, unit }, (p) => {
+          if (p < 1) return setProgress((s) => s && s.stage === "send" ? { ...s, pct: STAGES.send.from + p * STAGES.send.span } : s);
+          // Everything is on the server: conversion has no progress events, so the bar follows an
+          // estimate from the file size and slows down as it nears the end (it never claims 100%).
+          const startedAt = Date.now();
+          const expect = (glb ? 3 : 8) + (f.size / 1_048_576) * (glb ? 0.5 : 2.5);
+          setProgress({ stage: glb ? "check" : "convert", pct: STAGES.convert.from, startedAt });
+          timer = setInterval(() => {
+            const t = (Date.now() - startedAt) / 1000;
+            setProgress((s) => s && (s.stage === "convert" || s.stage === "check") ? { ...s, pct: STAGES.convert.from + STAGES.convert.span * (1 - Math.exp(-t / expect)) } : s);
+          }, 250);
+        });
+        clearInterval(timer);
+        setProgress({ stage: "preview", pct: STAGES.preview.from, startedAt: Date.now() });
+        await reload();
+        setProgress({ stage: "preview", pct: 100, startedAt: Date.now() });
+        onUploaded(created.id);
+      } finally {
+        clearInterval(timer);
+        setProgress(null);
+      }
     });
   };
   return (
@@ -383,8 +445,8 @@ function Upload({ line, lineName, busy, run, onUploaded, setError, reload }: { l
         }}
       >
         <UploadSimple size={26} aria-hidden />
-        <strong>{busy === "upload" ? `در حال تبدیل ${name}…` : "فایل را اینجا رها کنید یا کلیک کنید"}</strong>
-        <span className="small muted">STEP، STP یا GLB · تا ۲۵ مگابایت · ابعاد دقیق از خود فایل</span>
+        <strong>{progress ? name : "فایل را اینجا رها کنید یا کلیک کنید"}</strong>
+        {progress ? <UploadProgress p={progress} /> : <span className="small muted">STEP، STP یا GLB · تا ۲۵ مگابایت · ابعاد دقیق از خود فایل</span>}
         <input type="file" className="sr-only" accept=".step,.stp,.glb,model/gltf-binary" aria-label="انتخاب فایل STEP یا GLB" disabled={!!busy} onChange={(e) => (send(e.target.files?.[0]), (e.target.value = ""))} />
       </label>
       <div className="row" style={{ alignItems: "center", gap: 8 }}>

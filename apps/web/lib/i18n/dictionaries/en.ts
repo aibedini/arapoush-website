@@ -368,6 +368,9 @@ const en = {
     contact: "Contact us",
   },
   forms: {
+    close: "Close",
+    inquiryTitle: "Request a quote",
+    inquiryLead: "Pick the department: your request goes straight to the right team.",
     required: "Required",
     optional: "optional",
     choose: "Choose…",
