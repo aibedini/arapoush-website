@@ -31,6 +31,14 @@ const FA: Record<string, string> = {
   "Button": "دکمه", "Button label": "متن دکمه", "Button link": "پیوند دکمه", "Questions": "پرسش‌ها", "Question": "پرسش", "Answer": "پاسخ", "Form address (slug)": "فرم (نشانی)",
   "Space": "اندازهٔ فاصله", "Sections": "بخش‌ها", "Section type": "نوع بخش",
   "Search and sharing (SEO)": "سئو و اشتراک‌گذاری", "Search title": "عنوان در نتایج جست‌وجو", "Search description": "توضیح در نتایج جست‌وجو",
+  "Hero: glass, tube and tablets": "صحنهٔ اول: لیوان، تیوب و قرص‌ها", "Show the glass of water": "نمایش لیوان آب",
+  "Glass size (% of the drawn glass)": "اندازهٔ کلی لیوان (٪)", "Glass height (%)": "ارتفاع لیوان (٪)", "Glass diameter (%)": "قطر لیوان (٪)",
+  "Glass position, sideways (% of the tube height)": "جای لیوان: چپ و راست", "Glass position, front and back (% of the tube height)": "جای لیوان: جلو و عقب",
+  "Tube size on stage (%)": "اندازهٔ کلی تیوب روی صحنه (٪)", "Tube height on stage (% of the real height)": "ارتفاع تیوب روی صحنه (٪ ارتفاع واقعی)",
+  "Tube diameter on stage (% of the real diameter)": "قطر تیوب روی صحنه (٪ قطر واقعی)", "Tube position in the hero, sideways (% of its height)": "جای تیوب: چپ و راست",
+  "Tube position in the hero, up and down (% of its height)": "جای تیوب: بالا و پایین", "Tablet thickness (% of the tube diameter)": "ضخامت قرص (٪ قطر تیوب)",
+  "Tablet diameter (% of the tube's bore)": "قطر قرص (٪ دهانهٔ داخلی تیوب)", "Tablets in the tube (0: as many as fit)": "تعداد قرص در تیوب (۰: هر چند تا جا شود)",
+  "Tablet colour (hex)": "رنگ قرص (hex)", "Tablet speckle colour (hex)": "رنگ دانه‌های قرص (hex)",
   "Share image (Open Graph)": "تصویر اشتراک‌گذاری (Open Graph)", "Hide from search engines (noindex)": "پنهان از موتورهای جست‌وجو (noindex)",
 };
 const ENUM_FA: Record<string, string> = { start: "سمت شروع", end: "سمت پایان", light: "روشن", dark: "تیره", s: "کم", m: "متوسط", l: "زیاد", richText: "متن", imageText: "تصویر و متن", cta: "دعوت به اقدام", faq: "پرسش‌های پرتکرار", form: "فرم", spacer: "فاصله", product3d: "محصول سه‌بعدی", both: "سه‌بعدی و عکس", model: "فقط سه‌بعدی", photo: "فقط عکس", hero: "اسلایدر", products: "محصولات", applications: "کاربردها", insights: "مقاله‌ها", partners: "مشتریان", certifications: "گواهینامه‌ها" };
@@ -314,6 +322,18 @@ export function FieldEditor({ field: f, value, orig, onChange, name, path, ctx, 
       );
       break;
     case "number":
+      // Sizes and positions of the 3D stage: a slider for feel, the number for an exact value.
+      if (f.slider && f.min !== undefined && f.max !== undefined) {
+        const n = value === undefined || value === null || value === "" ? undefined : Number(value);
+        input = (
+          <span className="slider-field">
+            <input type="range" min={f.min} max={f.max} step={f.step ?? (f.integer ? 1 : "any")} value={n ?? f.min} disabled={disabled} aria-label={`${label} (${path})`} onChange={(e) => onChange(Number(e.target.value))} />
+            <input type="number" dir="ltr" step={f.step ?? (f.integer ? 1 : "any")} min={f.min} max={f.max} value={n ?? ""} placeholder="—" disabled={disabled} aria-label={`${label}: عدد`} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />
+            {f.unit && <span className="muted small">{f.unit}</span>}
+          </span>
+        );
+        break;
+      }
       input = <input type="number" dir="ltr" style={{ maxInlineSize: 180 }} step={f.integer ? 1 : "any"} min={f.min} max={f.max} value={value === undefined || value === null ? "" : Number(value)} disabled={disabled} aria-label={`${label} (${path})`} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
       break;
     case "boolean":

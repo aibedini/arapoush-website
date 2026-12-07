@@ -44,6 +44,8 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
   const layer = useRef<HTMLDivElement>(null);
   const sticky = useRef<HTMLDivElement>(null);
   const scene = useRef<EffScene | null>(null);
+  /** The editor's latest stage values (E6), kept for a scene that is still starting. */
+  const liveStage = useRef<unknown>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   const [touched, setTouched] = useState(false);
   const [poured, setPoured] = useState(false);
@@ -94,6 +96,7 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
         performance.mark("eff:warm");
         if (cancelled) return;
         scene.current = s;
+        if (liveStage.current) s.setStage(liveStage.current);
         // The OPEX renderer drives the scene through this handle (?render); it is also kept in development.
         if (process.env.NODE_ENV !== "production" || new URLSearchParams(location.search).has("render")) (window as unknown as { __effScene?: EffScene }).__effScene = s;
         registerGsap();
@@ -145,6 +148,17 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
       scene.current = null;
     };
   }, [side, size.d, size.h, content]);
+
+  // The visual editor and the studio move sizes and positions live (E6); only their edit-mode bridge
+  // sends this event, so visitors never see it.
+  useEffect(() => {
+    const on = (e: Event) => {
+      liveStage.current = (e as CustomEvent<unknown>).detail;
+      scene.current?.setStage(liveStage.current);
+    };
+    addEventListener("opex:stage", on);
+    return () => removeEventListener("opex:stage", on);
+  }, []);
 
   // Art-directed poster: a wide and a tall render of the same tube, already on the right side.
   // Rendered images from content, or the original files named after the poster.
