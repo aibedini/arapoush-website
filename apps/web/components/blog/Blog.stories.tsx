@@ -79,6 +79,65 @@ export const List: Story = {
   },
 };
 
+/** Featured images cropped and fitted per place in OPEX: cover with a crop, contain on a colour, fill, repeat. */
+export const CoverPlacements: Story = {
+  render: () => (
+    <div className={styles.page}>
+      <ListView
+        page={page}
+        locale="fa"
+        list={{
+          items: [
+            { ...card(1), cover, coverViews: { card: { crop: { x: 0.3, y: 0.2, w: 0.5, h: 0.5 } } } },
+            { ...card(2), cover, coverViews: { card: { fit: "contain", bg: "#0d3a5c" } } },
+            { ...card(3), cover, coverViews: { card: { fit: "fill", crop: { x: 0, y: 0, w: 0.5, h: 1 } } } },
+            { ...card(4), cover, coverViews: { card: { fit: "repeat", tile: 50, crop: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 } } } },
+          ],
+          total: 4,
+          page: 1,
+          pages: 1,
+        }}
+        cats={[]}
+        eyebrow="مجله آراپوش"
+        title="کراپ و حالت تصویر شاخص"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll("article img").length).toBeGreaterThan(4);
+  },
+};
+
+/** Every inline format and the new blocks: H4, nested lists, code and a divider. */
+export const RichFormats: Story = {
+  render: () => (
+    <div className={styles.page}>
+      <Article
+        post={{
+          ...post,
+          coverViews: { article: { crop: { x: 0, y: 0.25, w: 1, h: 0.5 } } },
+          body: [
+            { id: "p1", kind: "p", text: "**پررنگ**، *کج*، ++زیرخط++، ~~خط‌خورده~~، ==هایلایت==، `EVOH`، H~2~O، x^2^ و [***پیوند پررنگ‌کج***](/products/multi-layer-tube)." },
+            { id: "h1", kind: "h", level: 2, text: "لایه‌ها" },
+            { id: "h3", kind: "h", level: 3, text: "لایهٔ مانع" },
+            { id: "h4", kind: "h", level: 4, text: "زیرعنوان سطح چهار" },
+            { id: "l1", kind: "list", ordered: false, items: ["لایهٔ بیرونی", "لایهٔ مانع", "EVOH", "آلومینیوم", "لایهٔ درونی"], indent: [0, 0, 1, 1, 0] },
+            { id: "hr", kind: "hr" },
+            { id: "k1", kind: "code", text: "OTR < 0.5 cc/m²·day", lang: "text" },
+          ],
+        }}
+        page={page}
+        locale="fa"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    for (const tag of ["strong", "em", "u", "s", "mark", "code", "sub", "sup", "h4", "hr", "pre", "ul ul"]) await expect(canvasElement.querySelector(`[class*="prose"] ${tag}`)).not.toBeNull();
+    await expect(c.getByRole("link", { name: "پیوند پررنگ‌کج" })).toBeVisible();
+  },
+};
+
 /** An empty journal says so (and its page is noindex). */
 export const Empty: Story = {
   render: () => (

@@ -1471,6 +1471,322 @@
                               }
                             ]
                           },
+                          "coverViews": {
+                            "description": "Crop and fit of the featured image per place (card, home, article).",
+                            "type": "object",
+                            "properties": {
+                              "card": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "home": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "article": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
                           "category": {
                             "anyOf": [
                               {
@@ -2225,6 +2541,322 @@
                               }
                             ]
                           },
+                          "coverViews": {
+                            "description": "Crop and fit of the featured image per place (card, home, article).",
+                            "type": "object",
+                            "properties": {
+                              "card": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "home": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "article": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
+                          },
                           "category": {
                             "anyOf": [
                               {
@@ -2657,6 +3289,322 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "coverViews": {
+                            "description": "Crop and fit of the featured image per place (card, home, article).",
+                            "type": "object",
+                            "properties": {
+                              "card": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "home": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "article": {
+                                "type": "object",
+                                "properties": {
+                                  "image": {
+                                    "description": "Another picture for this place only.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "src": {
+                                            "type": "string",
+                                            "maxLength": 300,
+                                            "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20000
+                                          },
+                                          "alt": {
+                                            "type": "string",
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "src"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "crop": {
+                                    "description": "Crop as fractions of the picture.",
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "y": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "w": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          },
+                                          "h": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "fit": {
+                                    "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain",
+                                      "fill",
+                                      "repeat"
+                                    ]
+                                  },
+                                  "bg": {
+                                    "description": "Band or background colour for contain and repeat.",
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                  },
+                                  "tile": {
+                                    "description": "repeat: tile height in % of the frame.",
+                                    "type": "number",
+                                    "minimum": 10,
+                                    "maximum": 100
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           "category": {
                             "anyOf": [
@@ -7641,6 +8589,10 @@
                                       {
                                         "type": "number",
                                         "const": 3
+                                      },
+                                      {
+                                        "type": "number",
+                                        "const": 4
                                       }
                                     ]
                                   },
@@ -7687,6 +8639,16 @@
                                     "items": {
                                       "type": "string",
                                       "maxLength": 1000
+                                    }
+                                  },
+                                  "indent": {
+                                    "description": "Nesting level of each item (0 = top).",
+                                    "maxItems": 50,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
                                     }
                                   },
                                   "align": {
@@ -7917,6 +8879,51 @@
                                   "text",
                                   "button",
                                   "href"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "code"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 10000
+                                  },
+                                  "lang": {
+                                    "type": "string",
+                                    "pattern": "^[\\w+#.-]{0,30}$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[\\w-]{1,40}$"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "hr"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind"
                                 ],
                                 "additionalProperties": false
                               }
@@ -10632,6 +11639,321 @@
                           }
                         ]
                       },
+                      "coverViews": {
+                        "type": "object",
+                        "properties": {
+                          "card": {
+                            "type": "object",
+                            "properties": {
+                              "image": {
+                                "description": "Another picture for this place only.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "src": {
+                                        "type": "string",
+                                        "maxLength": 300,
+                                        "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "alt": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "required": [
+                                      "src"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "crop": {
+                                "description": "Crop as fractions of the picture.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "w": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "h": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "w",
+                                      "h"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fit": {
+                                "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                "type": "string",
+                                "enum": [
+                                  "cover",
+                                  "contain",
+                                  "fill",
+                                  "repeat"
+                                ]
+                              },
+                              "bg": {
+                                "description": "Band or background colour for contain and repeat.",
+                                "type": "string",
+                                "pattern": "^#[0-9a-fA-F]{6}$"
+                              },
+                              "tile": {
+                                "description": "repeat: tile height in % of the frame.",
+                                "type": "number",
+                                "minimum": 10,
+                                "maximum": 100
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "home": {
+                            "type": "object",
+                            "properties": {
+                              "image": {
+                                "description": "Another picture for this place only.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "src": {
+                                        "type": "string",
+                                        "maxLength": 300,
+                                        "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "alt": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "required": [
+                                      "src"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "crop": {
+                                "description": "Crop as fractions of the picture.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "w": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "h": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "w",
+                                      "h"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fit": {
+                                "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                "type": "string",
+                                "enum": [
+                                  "cover",
+                                  "contain",
+                                  "fill",
+                                  "repeat"
+                                ]
+                              },
+                              "bg": {
+                                "description": "Band or background colour for contain and repeat.",
+                                "type": "string",
+                                "pattern": "^#[0-9a-fA-F]{6}$"
+                              },
+                              "tile": {
+                                "description": "repeat: tile height in % of the frame.",
+                                "type": "number",
+                                "minimum": 10,
+                                "maximum": 100
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "article": {
+                            "type": "object",
+                            "properties": {
+                              "image": {
+                                "description": "Another picture for this place only.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "src": {
+                                        "type": "string",
+                                        "maxLength": 300,
+                                        "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "alt": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "required": [
+                                      "src"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "crop": {
+                                "description": "Crop as fractions of the picture.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "w": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "h": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "w",
+                                      "h"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fit": {
+                                "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                "type": "string",
+                                "enum": [
+                                  "cover",
+                                  "contain",
+                                  "fill",
+                                  "repeat"
+                                ]
+                              },
+                              "bg": {
+                                "description": "Band or background colour for contain and repeat.",
+                                "type": "string",
+                                "pattern": "^#[0-9a-fA-F]{6}$"
+                              },
+                              "tile": {
+                                "description": "repeat: tile height in % of the frame.",
+                                "type": "number",
+                                "minimum": 10,
+                                "maximum": 100
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "featured": {
                         "type": "boolean"
                       },
@@ -10749,6 +12071,10 @@
                                             {
                                               "type": "number",
                                               "const": 3
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 4
                                             }
                                           ]
                                         },
@@ -10795,6 +12121,16 @@
                                           "items": {
                                             "type": "string",
                                             "maxLength": 1000
+                                          }
+                                        },
+                                        "indent": {
+                                          "description": "Nesting level of each item (0 = top).",
+                                          "maxItems": 50,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 3
                                           }
                                         },
                                         "align": {
@@ -11025,6 +12361,51 @@
                                         "text",
                                         "button",
                                         "href"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "code"
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        },
+                                        "lang": {
+                                          "type": "string",
+                                          "pattern": "^[\\w+#.-]{0,30}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "hr"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -11251,6 +12632,10 @@
                                             {
                                               "type": "number",
                                               "const": 3
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 4
                                             }
                                           ]
                                         },
@@ -11297,6 +12682,16 @@
                                           "items": {
                                             "type": "string",
                                             "maxLength": 1000
+                                          }
+                                        },
+                                        "indent": {
+                                          "description": "Nesting level of each item (0 = top).",
+                                          "maxItems": 50,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 3
                                           }
                                         },
                                         "align": {
@@ -11527,6 +12922,51 @@
                                         "text",
                                         "button",
                                         "href"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "code"
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        },
+                                        "lang": {
+                                          "type": "string",
+                                          "pattern": "^[\\w+#.-]{0,30}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "hr"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -11753,6 +13193,10 @@
                                             {
                                               "type": "number",
                                               "const": 3
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 4
                                             }
                                           ]
                                         },
@@ -11799,6 +13243,16 @@
                                           "items": {
                                             "type": "string",
                                             "maxLength": 1000
+                                          }
+                                        },
+                                        "indent": {
+                                          "description": "Nesting level of each item (0 = top).",
+                                          "maxItems": 50,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 3
                                           }
                                         },
                                         "align": {
@@ -12029,6 +13483,51 @@
                                         "text",
                                         "button",
                                         "href"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "code"
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        },
+                                        "lang": {
+                                          "type": "string",
+                                          "pattern": "^[\\w+#.-]{0,30}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "hr"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -12811,6 +14310,321 @@
                           }
                         ]
                       },
+                      "coverViews": {
+                        "type": "object",
+                        "properties": {
+                          "card": {
+                            "type": "object",
+                            "properties": {
+                              "image": {
+                                "description": "Another picture for this place only.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "src": {
+                                        "type": "string",
+                                        "maxLength": 300,
+                                        "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "alt": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "required": [
+                                      "src"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "crop": {
+                                "description": "Crop as fractions of the picture.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "w": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "h": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "w",
+                                      "h"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fit": {
+                                "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                "type": "string",
+                                "enum": [
+                                  "cover",
+                                  "contain",
+                                  "fill",
+                                  "repeat"
+                                ]
+                              },
+                              "bg": {
+                                "description": "Band or background colour for contain and repeat.",
+                                "type": "string",
+                                "pattern": "^#[0-9a-fA-F]{6}$"
+                              },
+                              "tile": {
+                                "description": "repeat: tile height in % of the frame.",
+                                "type": "number",
+                                "minimum": 10,
+                                "maximum": 100
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "home": {
+                            "type": "object",
+                            "properties": {
+                              "image": {
+                                "description": "Another picture for this place only.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "src": {
+                                        "type": "string",
+                                        "maxLength": 300,
+                                        "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "alt": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "required": [
+                                      "src"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "crop": {
+                                "description": "Crop as fractions of the picture.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "w": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "h": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "w",
+                                      "h"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fit": {
+                                "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                "type": "string",
+                                "enum": [
+                                  "cover",
+                                  "contain",
+                                  "fill",
+                                  "repeat"
+                                ]
+                              },
+                              "bg": {
+                                "description": "Band or background colour for contain and repeat.",
+                                "type": "string",
+                                "pattern": "^#[0-9a-fA-F]{6}$"
+                              },
+                              "tile": {
+                                "description": "repeat: tile height in % of the frame.",
+                                "type": "number",
+                                "minimum": 10,
+                                "maximum": 100
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "article": {
+                            "type": "object",
+                            "properties": {
+                              "image": {
+                                "description": "Another picture for this place only.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "src": {
+                                        "type": "string",
+                                        "maxLength": 300,
+                                        "pattern": "^\\/(images|media)\\/[\\w./-]+$"
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20000
+                                      },
+                                      "alt": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      }
+                                    },
+                                    "required": [
+                                      "src"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "crop": {
+                                "description": "Crop as fractions of the picture.",
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "w": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "h": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "w",
+                                      "h"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fit": {
+                                "description": "cover (trim to fill), contain (whole crop, bands), fill (stretch), repeat (tile).",
+                                "type": "string",
+                                "enum": [
+                                  "cover",
+                                  "contain",
+                                  "fill",
+                                  "repeat"
+                                ]
+                              },
+                              "bg": {
+                                "description": "Band or background colour for contain and repeat.",
+                                "type": "string",
+                                "pattern": "^#[0-9a-fA-F]{6}$"
+                              },
+                              "tile": {
+                                "description": "repeat: tile height in % of the frame.",
+                                "type": "number",
+                                "minimum": 10,
+                                "maximum": 100
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "featured": {
                         "type": "boolean"
                       },
@@ -12928,6 +14742,10 @@
                                             {
                                               "type": "number",
                                               "const": 3
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 4
                                             }
                                           ]
                                         },
@@ -12974,6 +14792,16 @@
                                           "items": {
                                             "type": "string",
                                             "maxLength": 1000
+                                          }
+                                        },
+                                        "indent": {
+                                          "description": "Nesting level of each item (0 = top).",
+                                          "maxItems": 50,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 3
                                           }
                                         },
                                         "align": {
@@ -13204,6 +15032,51 @@
                                         "text",
                                         "button",
                                         "href"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "code"
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        },
+                                        "lang": {
+                                          "type": "string",
+                                          "pattern": "^[\\w+#.-]{0,30}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "hr"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -13430,6 +15303,10 @@
                                             {
                                               "type": "number",
                                               "const": 3
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 4
                                             }
                                           ]
                                         },
@@ -13476,6 +15353,16 @@
                                           "items": {
                                             "type": "string",
                                             "maxLength": 1000
+                                          }
+                                        },
+                                        "indent": {
+                                          "description": "Nesting level of each item (0 = top).",
+                                          "maxItems": 50,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 3
                                           }
                                         },
                                         "align": {
@@ -13706,6 +15593,51 @@
                                         "text",
                                         "button",
                                         "href"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "code"
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        },
+                                        "lang": {
+                                          "type": "string",
+                                          "pattern": "^[\\w+#.-]{0,30}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "hr"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -13932,6 +15864,10 @@
                                             {
                                               "type": "number",
                                               "const": 3
+                                            },
+                                            {
+                                              "type": "number",
+                                              "const": 4
                                             }
                                           ]
                                         },
@@ -13978,6 +15914,16 @@
                                           "items": {
                                             "type": "string",
                                             "maxLength": 1000
+                                          }
+                                        },
+                                        "indent": {
+                                          "description": "Nesting level of each item (0 = top).",
+                                          "maxItems": 50,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 3
                                           }
                                         },
                                         "align": {
@@ -14208,6 +16154,51 @@
                                         "text",
                                         "button",
                                         "href"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "code"
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        },
+                                        "lang": {
+                                          "type": "string",
+                                          "pattern": "^[\\w+#.-]{0,30}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[\\w-]{1,40}$"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "hr"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind"
                                       ],
                                       "additionalProperties": false
                                     }

@@ -1,10 +1,12 @@
 import Image from "next/image";
+import { coverFor } from "@arapoush/schema";
 import Link from "next/link";
 import { localeMeta, type Locale } from "@/lib/i18n";
 import { pageUrl } from "@/lib/seo";
 import { blogPath, blogSettings, categoryPath, fill, tx, type BlogPage, type BlogPost } from "@/lib/blog";
 import { Comments, Newsletter } from "./community";
 import { ArticleBody, at, authorHref, Breadcrumbs, dateFmt, Inline, PostGrid, Toc } from "./parts";
+import CoverImage from "./CoverImage";
 import styles from "./Blog.module.css";
 
 /** One article: head, cover, key takeaways, body, FAQ, sources, author, related products and posts. */
@@ -13,7 +15,8 @@ export default function Article({ post, page, locale }: { post: BlogPost; page: 
   // Each part can be switched off for the whole journal in OPEX (blog settings).
   const settings = blogSettings();
   const on = settings.sections;
-  const toc = on.toc && post.body.filter((b) => b.kind === "h").length >= 2;
+  const toc = on.toc && post.body.filter((b) => b.kind === "h" && b.level <= 3).length >= 2;
+  const cover = coverFor(post.cover, post.coverViews, "article");
   const fmt = dateFmt(locale);
   const url = pageUrl(locale, blogPath(post.slug));
   const updated = post.modifiedAt.slice(0, 10) !== post.publishedAt.slice(0, 10);
@@ -67,9 +70,9 @@ export default function Article({ post, page, locale }: { post: BlogPost; page: 
         </div>
       </header>
 
-      {post.cover && (
+      {cover && (
         <div className={styles.cover}>
-          <Image src={post.cover.src} alt={post.cover.alt ?? ""} fill priority sizes="(max-width: 1500px) 100vw, 1500px" />
+          <CoverImage show={cover} alt={cover.image.alt ?? ""} priority sizes="(max-width: 1500px) 100vw, 1500px" />
         </div>
       )}
 

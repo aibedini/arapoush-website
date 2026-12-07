@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { headings, parseInline, type BlogBlock } from "@arapoush/schema";
+import { coverFor, headings, parseInline, type BlogBlock, type Inline as InlineNode } from "@arapoush/schema";
+import CoverImage from "./CoverImage";
 import { localeMeta, type Locale } from "@/lib/i18n";
 import { authorPath, blogPath, categoryPath, fill, pagePath, tx, type BlogCard, type BlogPage } from "@/lib/blog";
 import styles from "./Blog.module.css";
@@ -9,32 +10,44 @@ import styles from "./Blog.module.css";
 export const at = (locale: Locale, path: string) => `/${locale}${path}`;
 export const dateFmt = (locale: Locale) => new Intl.DateTimeFormat(localeMeta[locale].intl, { year: "numeric", month: "long", day: "numeric" });
 
-/** `**bold**`, `*italic*`, `[text](url)` — the only markup a post can carry (schema/blog.ts). */
-export function Inline({ text, locale }: { text: string; locale: Locale }) {
+const MARK_TAG = { b: "strong", i: "em", u: "u", s: "s", mark: "mark", sup: "sup", sub: "sub" } as const;
+
+function Nodes({ nodes, locale }: { nodes: InlineNode[]; locale: Locale }) {
   return (
     <>
-      {parseInline(text).map((x, i) => {
-        if (x.t === "b") return <strong key={i}>{x.v}</strong>;
-        if (x.t === "i") return <em key={i}>{x.v}</em>;
+      {nodes.map((x, i) => {
+        if (x.t === "text") return x.v;
+        if (x.t === "code") return <code key={i}>{x.v}</code>;
         if (x.t === "a") {
+          const inner = <Nodes nodes={x.c} locale={locale} />;
           if (x.external)
             return (
               <a key={i} href={x.href} rel="noopener" target="_blank">
-                {x.v}
+                {inner}
               </a>
             );
           // Internal links without a locale get the reader's.
           const href = /^\/(fa|en|tr)(\/|$)/.test(x.href) || x.href.startsWith("#") ? x.href : at(locale, x.href);
           return (
             <Link key={i} href={href}>
-              {x.v}
+              {inner}
             </Link>
           );
         }
-        return x.v;
+        const Tag = MARK_TAG[x.t];
+        return (
+          <Tag key={i}>
+            <Nodes nodes={x.c} locale={locale} />
+          </Tag>
+        );
       })}
     </>
   );
+}
+
+/** A post's inline markup (bold, italic, underline, strike, highlight, code, sup/sub, links; schema/blog.ts). */
+export function Inline({ text, locale }: { text: string; locale: Locale }) {
+  return <Nodes nodes={parseInline(text)} locale={locale} />;
 }
 
 export function Breadcrumbs({ items, label }: { items: [string, string | null][]; label: string }) {
@@ -51,17 +64,12 @@ export function Breadcrumbs({ items, label }: { items: [string, string | null][]
 
 export function PostCard({ post, page, locale, featured = false, priority = false }: { post: BlogCard; page: BlogPage; locale: Locale; featured?: boolean; priority?: boolean }) {
   const fmt = dateFmt(locale);
+  const cover = coverFor(post.cover, post.coverViews, "card");
   return (
     <article className={styles.card}>
-      {post.cover && (
+      {cover && (
         <div className={styles.cardMedia}>
-          <Image
-            src={post.cover.src}
-            alt=""
-            fill
-            priority={priority}
-            sizes={featured ? "(max-width: 899px) 100vw, 60vw" : "(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 33vw"}
-          />
+          <CoverImage show={cover} alt="" priority={priority} sizes={featured ? "(max-width: 899px) 100vw, 60vw" : "(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 33vw"} />
         </div>
       )}
       <div className={styles.cardBody}>
@@ -151,6 +159,35 @@ export function CategoryChips({ cats, current, page, locale }: { cats: { name: s
   );
 }
 
+type ListItem = { text: string; kids: ListItem[] };
+/** Flat items with nesting levels → a tree (a level can only go one deeper than the item before it). */
+function nest(items: string[], indent: number[] = []) {
+  const root: ListItem[] = [];
+  const stack: ListItem[][] = [root];
+  items.forEach((text, i) => {
+    const lvl = Math.min(indent[i] ?? 0, stack.length - 1, 3);
+    stack.length = lvl + 1;
+    const item = { text, kids: [] };
+    stack[lvl]!.push(item);
+    stack.push(item.kids);
+  });
+  return root;
+}
+function ListBlock({ b, locale }: { b: Extract<BlogBlock, { kind: "list" }>; locale: Locale }) {
+  const List = b.ordered ? "ol" : "ul";
+  const render = (items: ListItem[], top: boolean) => (
+    <List data-align={top ? b.align : undefined}>
+      {items.map((it, i) => (
+        <li key={i}>
+          <Inline text={it.text} locale={locale} />
+          {it.kids.length > 0 && render(it.kids, false)}
+        </li>
+      ))}
+    </List>
+  );
+  return render(nest(b.items, b.indent), true);
+}
+
 /** The post body: semantic HTML from blocks; headings get the anchors the table of contents links to. */
 export function ArticleBody({ body, locale, textAlign = "start" }: { body: BlogBlock[]; locale: Locale; textAlign?: "start" | "justify" }) {
   const anchors = new Map(headings(body).map((h) => [h.blockId, h.anchor]));
@@ -165,25 +202,23 @@ export function ArticleBody({ body, locale, textAlign = "start" }: { body: BlogB
               </p>
             );
           case "h": {
-            const H = b.level === 2 ? "h2" : "h3";
+            const H = b.level === 2 ? "h2" : b.level === 3 ? "h3" : "h4";
             return (
               <H key={b.id} id={anchors.get(b.id)} data-align={b.align}>
                 <Inline text={b.text} locale={locale} />
               </H>
             );
           }
-          case "list": {
-            const List = b.ordered ? "ol" : "ul";
+          case "list":
+            return <ListBlock key={b.id} b={b} locale={locale} />;
+          case "code":
             return (
-              <List key={b.id} data-align={b.align}>
-                {b.items.map((it, i) => (
-                  <li key={i}>
-                    <Inline text={it} locale={locale} />
-                  </li>
-                ))}
-              </List>
+              <pre key={b.id} className={styles.code} dir="ltr" tabIndex={0} data-lang={b.lang || undefined}>
+                <code>{b.text}</code>
+              </pre>
             );
-          }
+          case "hr":
+            return <hr key={b.id} />;
           case "image":
             return (
               <figure key={b.id}>
