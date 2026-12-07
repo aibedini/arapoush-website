@@ -41,7 +41,12 @@ export async function seedContent(deps: Deps): Promise<string[]> {
  * visible changes). An entry with no pending draft gets them published; one with a pending draft
  * gets them in the draft only, so nobody's unpublished work goes live. Safe to run on every start.
  */
-export const BACKFILL: { type: string; paths: string[] }[] = [{ type: "product.effervescent.page", paths: ["/layout", "/data/art", "/data/assembly", "/data/stage", "/data/capModel"] }];
+export const BACKFILL: { type: string; paths: string[] }[] = [
+  { type: "product.effervescent.page", paths: ["/layout", "/data/art", "/data/assembly", "/data/stage", "/data/capModel"] },
+  // 2026-12-07: text the site had in code, now content so the visual editor can change it.
+  { type: "page.home.certifications", paths: [0, 1, 2, 3].map((i) => `/certifications/items[${i}]/code`) },
+  { type: "page.about", paths: ["/story/ghost"] },
+];
 
 /**
  * Image fields that hold something that is not an image (2026-11-29: the visual editor let a 3D

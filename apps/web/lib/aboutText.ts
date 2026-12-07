@@ -28,6 +28,8 @@ export type AboutHero = {
 export type Milestone = { id: string; year: L; title: L; text: L; image?: Img | null };
 export type AboutStory = {
   style: StoryStyle;
+  /** The large outlined line behind the timeline. */
+  ghost?: L;
   eyebrow: L;
   title: L;
   lead: L;

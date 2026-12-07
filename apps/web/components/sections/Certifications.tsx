@@ -52,14 +52,15 @@ export default function Certifications({ t }: SectionProps) {
           {certs.map((cert, i) => {
             const item = c.items[i];
             if (!item) return null;
+            const code = item.code || cert.code;
             return (
               <li key={cert.code} className={styles.slot} data-reveal-item>
-                <article className={styles.card} tabIndex={links.certificates ? undefined : 0} aria-label={`${cert.code} — ${item.name}`}>
+                <article className={styles.card} tabIndex={links.certificates ? undefined : 0} aria-label={`${code} — ${item.name}`}>
                   <div className={styles.badge}>
-                    <Image src={byId(t.media.certifications.seals, cert.id)?.image.src ?? ""} alt={`${cert.code} ${c.seal}`} data-no-mirror fill sizes="(max-width: 767px) 24vw, 13vw" />
+                    <Image src={byId(t.media.certifications.seals, cert.id)?.image.src ?? ""} alt={`${code} ${c.seal}`} data-no-mirror fill sizes="(max-width: 767px) 24vw, 13vw" />
                   </div>
                   <div className={styles.copy}>
-                    <h3 className={`${styles.code} ltr`}>{cert.code}</h3>
+                    <h3 className={`${styles.code} ltr`}>{code}</h3>
                     <p className={styles.name}>{item.name}</p>
                     <p className={styles.text}>{item.text}</p>
                     <div className={styles.actions}>

@@ -24,6 +24,7 @@ export function pageFor(type: string, locale = "fa") {
   if (type === "page.about") return `/${locale}/about`;
   if (type === "page.applications") return `/${locale}/applications`;
   if (type === "page.blog") return `/${locale}/blog`;
+  if (type === "page.contact") return `/${locale}/contact`;
   if (type.startsWith("product.tube.")) return `/${locale}/products/multi-layer-tube`;
   if (type.startsWith("product.effervescent.")) return `/${locale}/products/effervescent-tube`;
   return `/${locale}`;

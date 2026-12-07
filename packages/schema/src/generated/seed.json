@@ -1208,6 +1208,11 @@
    },
    "items": [
     {
+     "code": {
+      "fa": "GMP",
+      "en": "GMP",
+      "tr": "GMP"
+     },
      "name": {
       "fa": "روش‌های خوب تولید",
       "en": "Good Manufacturing Practice",
@@ -1220,6 +1225,11 @@
      }
     },
     {
+     "code": {
+      "fa": "ISO 9001",
+      "en": "ISO 9001",
+      "tr": "ISO 9001"
+     },
      "name": {
       "fa": "سیستم مدیریت کیفیت",
       "en": "Quality Management System",
@@ -1232,6 +1242,11 @@
      }
     },
     {
+     "code": {
+      "fa": "IFDA",
+      "en": "IFDA",
+      "tr": "IFDA"
+     },
      "name": {
       "fa": "ایمنی، کیفیت و انطباق",
       "en": "Safety, Quality & Compliance",
@@ -1244,6 +1259,11 @@
      }
     },
     {
+     "code": {
+      "fa": "INSO",
+      "en": "INSO",
+      "tr": "INSO"
+     },
      "name": {
       "fa": "کیفیت، ایمنی و اطمینان",
       "en": "Quality, Safety & Reliability",
@@ -6341,6 +6361,11 @@
   },
   "story": {
    "style": "pinned",
+   "ghost": {
+    "fa": "ARAPOUSH GOSTAR · SINCE 2004",
+    "en": "ARAPOUSH GOSTAR · SINCE 2004",
+    "tr": "ARAPOUSH GOSTAR · SINCE 2004"
+   },
    "eyebrow": {
     "fa": "Our story",
     "en": "Our story",

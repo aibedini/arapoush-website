@@ -92,13 +92,14 @@ export default function AboutStory({ c, locale }: { c: Story; locale: string }) 
     };
   }, [pinned, total]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const ghost = t(c.ghost, locale) || "ARAPOUSH GOSTAR · SINCE 2004";
   const latin = (s: string) => (locale === "fa" && /^[\x00-\x7F]*$/.test(s) ? "en" : undefined);
 
   return (
     <section ref={root} id="story" className={`${styles.story} ${pinned ? styles.pinned : styles.vertical}`} aria-labelledby="story-title">
       <div className={styles.storyPin} data-pin>
         <div className={styles.ghost} data-ghost aria-hidden="true" lang="en">
-          ARAPOUSH GOSTAR · SINCE 2004 · ARAPOUSH GOSTAR · SINCE 2004
+          <span>{ghost}</span> · <span>{ghost}</span>
         </div>
         <ol className={styles.track} data-track>
           <li className={`${styles.panel} ${styles.intro}`}>
