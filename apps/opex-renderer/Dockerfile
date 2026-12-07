@@ -16,7 +16,8 @@ RUN pnpm --filter @arapoush/opex-renderer deploy --prod --legacy /out
 FROM node:22-alpine
 # Chromium from Alpine (security updates with the base image), fonts for the logo texture.
 RUN apk add --no-cache chromium nss freetype harfbuzz ttf-freefont font-noto tini \
-  && addgroup -S render && adduser -S render -G render
+  && (grep -q '^render:' /etc/group || addgroup -S render) \
+  && (id -u render >/dev/null 2>&1 || adduser -S render -G render)
 WORKDIR /app
 ENV NODE_ENV=production CHROME_PATH=/usr/bin/chromium-browser
 COPY --from=build --chown=render:render /out ./
