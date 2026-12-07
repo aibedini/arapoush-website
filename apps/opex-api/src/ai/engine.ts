@@ -15,10 +15,112 @@ const CHAT_URL: Record<"deepseek" | "openai", string> = {
 /** Claude models that take server-side refusal fallbacks. */
 const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5"]);
 
-const failed = (log: Log, e: unknown, what: string) => {
-  log.warn({ err: e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : (e as Error).message }, `${what} failed`);
-  return new Problem(502, "AI_FAILED", "The AI service did not answer; try again");
+/** Keys must never reach a log or an answer, even when a provider echoes one. */
+const redact = (s: string) => s.replace(/\b(sk|key|AIza)[-_A-Za-z0-9]{8,}/g, "[key]").replace(/Bearer\s+\S+/gi, "Bearer [key]");
+
+/** A short, safe reason for the editor: the provider's status and message, a timeout or a cut-off answer. */
+export function reasonOf(e: unknown): string {
+  if (e instanceof Anthropic.APIError) return redact(`${e.status ?? ""} ${e.message}`.trim()).slice(0, 240);
+  const err = e as Error;
+  if (err?.name === "TimeoutError" || err?.name === "AbortError") return "no answer in time (timeout)";
+  if (err?.name === "ZodError") return "the answer did not match the expected format";
+  return redact(String(err?.message ?? e)).slice(0, 240);
+}
+
+const NAME: Record<TextAi["provider"] | "openai-image", string> = { anthropic: "Claude", deepseek: "DeepSeek", openai: "OpenAI", "openai-image": "OpenAI" };
+const failed = (log: Log, e: unknown, what: string, provider: keyof typeof NAME) => {
+  const reason = reasonOf(e);
+  log.warn({ err: reason, provider }, `${what} failed`);
+  return new Problem(502, "AI_FAILED", `The AI service did not answer (${NAME[provider]}: ${reason}); try again`, { reason });
 };
+
+/** A provider error worth one more try (rate limit, overload, a blank or broken answer). */
+class Retry extends Error {}
+
+/** The JSON object in a chat answer (some models wrap it in a code fence or add a line before it). */
+export function jsonText(text: string): unknown {
+  const t = text.trim();
+  if (!t) throw new Retry("blank answer");
+  try {
+    return JSON.parse(t);
+  } catch {
+    const a = t.indexOf("{");
+    const b = t.lastIndexOf("}");
+    if (a >= 0 && b > a) {
+      try {
+        return JSON.parse(t.slice(a, b + 1));
+      } catch {
+        /* falls through */
+      }
+    }
+    throw new Retry("the answer was not JSON");
+  }
+}
+
+/** Output tokens to ask for: DeepSeek's flash/pro take up to 384K; thinking spends tokens before the answer. */
+export function outputBudget(provider: "deepseek" | "openai", want: number, thinking: boolean) {
+  if (provider === "deepseek") return Math.min(want + (thinking ? 24_000 : 0), 64_000);
+  return Math.min(want, 32_000);
+}
+
+/** One OpenAI-compatible chat call (DeepSeek, OpenAI) that answers one JSON object. */
+async function chatJson(ai: TextAi & { provider: "deepseek" | "openai" }, o: { system: string; user: string; schema: z.ZodType; maxTokens?: number; effort?: "low" | "medium" | "high" }) {
+  const schema = JSON.stringify(z.toJSONSchema(o.schema));
+  // DeepSeek thinks by default; quick jobs (translation, suggestions, key check) switch it off, drafting keeps it.
+  const thinking = ai.provider === "deepseek" && (o.effort ?? "medium") !== "low";
+  const system = `${o.system}\n\nAnswer with one JSON object only (no prose, no code fence), matching this JSON Schema:\n${schema}`;
+  let user = o.user;
+  let last: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(CHAT_URL[ai.provider], {
+      method: "POST",
+      headers: { authorization: `Bearer ${ai.apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: ai.model,
+        ...(ai.provider === "deepseek"
+          ? { max_tokens: outputBudget("deepseek", o.maxTokens ?? 8000, thinking), thinking: { type: thinking ? "enabled" : "disabled" }, ...(thinking ? { reasoning_effort: "high" } : {}) }
+          : { max_completion_tokens: outputBudget("openai", o.maxTokens ?? 8000, false) }),
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+      }),
+      signal: AbortSignal.timeout(300_000),
+    });
+    if (!res.ok) {
+      const raw = await res.text();
+      let msg = raw;
+      try {
+        msg = (JSON.parse(raw) as { error?: { message?: string } }).error?.message ?? raw;
+      } catch {
+        /* plain text */
+      }
+      const e = new Error(`${res.status} ${msg.slice(0, 200)}`);
+      // Rate limit or overload: wait a little and try again.
+      if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+        last = e;
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        continue;
+      }
+      throw e;
+    }
+    const body = (await res.json()) as { choices?: { message?: { content?: string | null }; finish_reason?: string }[] };
+    const c = body.choices?.[0];
+    if (c?.finish_reason === "length") throw new Error("the answer was cut off (max_tokens)");
+    try {
+      const parsed = o.schema.safeParse(jsonText(c?.message?.content ?? ""));
+      if (parsed.success) return parsed.data;
+      last = parsed.error;
+      const issues = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");
+      user = `${o.user}\n\n(Your previous answer did not match the JSON Schema: ${issues}. Answer again with every required field.)`;
+    } catch (e) {
+      if (!(e instanceof Retry)) throw e;
+      last = e;
+    }
+  }
+  throw last ?? new Error("no answer");
+}
 
 /** One JSON answer that matches `schema`, from whichever text service is configured. */
 async function json<S extends z.ZodType>(ai: TextAi, log: Log, o: { system: string; user: string; schema: S; maxTokens?: number; effort?: "low" | "medium" | "high" }): Promise<z.infer<S>> {
@@ -38,29 +140,10 @@ async function json<S extends z.ZodType>(ai: TextAi, log: Log, o: { system: stri
       if (!res.parsed_output) throw new Error("empty output");
       return res.parsed_output as z.infer<S>;
     }
-    const schema = JSON.stringify(z.toJSONSchema(o.schema));
-    const res = await fetch(CHAT_URL[ai.provider], {
-      method: "POST",
-      headers: { authorization: `Bearer ${ai.apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        model: ai.model,
-        max_tokens: Math.min(o.maxTokens ?? 8000, 8000),
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: `${o.system}\n\nAnswer with one JSON object only (no prose), matching this JSON Schema:\n${schema}` },
-          { role: "user", content: o.user },
-        ],
-      }),
-      signal: AbortSignal.timeout(300_000),
-    });
-    if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
-    const body = (await res.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
-    const text = body.choices?.[0]?.message?.content ?? "";
-    if (body.choices?.[0]?.finish_reason === "length") throw new Error("max_tokens");
-    return o.schema.parse(JSON.parse(text)) as z.infer<S>;
+    return (await chatJson(ai as TextAi & { provider: "deepseek" | "openai" }, o)) as z.infer<S>;
   } catch (e) {
     if (e instanceof Problem) throw e;
-    throw failed(log, e, "AI request");
+    throw failed(log, e, "AI request", ai.provider);
   }
 }
 
@@ -99,7 +182,7 @@ async function research(ai: TextAi, log: Log, o: { topic: string; language: stri
     return { notes, sources: [...sources].slice(0, 12).map(([url, title]) => ({ url, title: title || url })) };
   } catch (e) {
     if (e instanceof Problem) throw e;
-    throw failed(log, e, "AI web research");
+    throw failed(log, e, "AI web research", "anthropic");
   }
 }
 
@@ -155,9 +238,61 @@ async function image(ai: ImageAi, log: Log, prompt: string): Promise<Buffer> {
     }
     throw new Error("no image in the answer");
   } catch (e) {
-    throw failed(log, e, "AI image");
+    throw failed(log, e, "AI image", "openai-image");
+  }
+}
+
+/** A model the provider offers, as the settings page lists it. */
+export type ModelInfo = { id: string; name: string; contextWindow: number | null; maxOutput: number | null; vision: boolean; thinking: boolean };
+export type ModelSource = TextAi["provider"] | "openai-image";
+
+/** OpenAI's list mixes every kind of model; these ids are not chat (text) or image models. */
+const OPENAI_NOT_CHAT = /embedding|whisper|tts|transcribe|audio|realtime|moderation|davinci|babbage|search|dall-e|image|sora|computer-use|codex-mini/;
+
+/** The models the provider's API offers now (GET /models), newest names first. */
+async function models(source: ModelSource, apiKey: string, log: Log): Promise<ModelInfo[]> {
+  const provider = source === "openai-image" ? "openai" : source;
+  try {
+    const url = provider === "deepseek" ? "https://api.deepseek.com/models" : provider === "openai" ? "https://api.openai.com/v1/models" : "https://api.anthropic.com/v1/models?limit=100";
+    const headers: Record<string, string> = provider === "anthropic" ? { "x-api-key": apiKey, "anthropic-version": "2023-06-01" } : { authorization: `Bearer ${apiKey}` };
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) {
+      const raw = await res.text();
+      let msg = raw;
+      try {
+        msg = (JSON.parse(raw) as { error?: { message?: string } }).error?.message ?? raw;
+      } catch {
+        /* plain text */
+      }
+      throw new Error(`${res.status} ${msg.slice(0, 200)}`);
+    }
+    type Row = { id: string; name?: string; display_name?: string; context_window?: number; max_output_tokens?: number; max_input_tokens?: number; max_tokens?: number; input_modalities?: string[]; effort?: { supported_levels?: string[] }; created?: number; created_at?: string };
+    const rows = ((await res.json()) as { data?: Row[] }).data ?? [];
+    const out = rows
+      .filter((m) => typeof m.id === "string" && m.id.length <= 100)
+      .filter((m) => {
+        if (provider !== "openai") return true;
+        const image = /^(gpt-image|dall-e)/.test(m.id);
+        return source === "openai-image" ? image : !OPENAI_NOT_CHAT.test(m.id);
+      })
+      .map(
+        (m): ModelInfo & { at: number } => ({
+          id: m.id,
+          name: (m.name ?? m.display_name ?? m.id).slice(0, 120),
+          contextWindow: m.context_window ?? m.max_input_tokens ?? null,
+          maxOutput: m.max_output_tokens ?? m.max_tokens ?? null,
+          // DeepSeek lists input modalities; Claude models all read images.
+          vision: provider === "anthropic" || !!m.input_modalities?.includes("image"),
+          thinking: provider === "anthropic" || !!m.effort?.supported_levels?.length || (provider === "deepseek" && !/chat$/.test(m.id)),
+          at: m.created ?? (m.created_at ? Date.parse(m.created_at) / 1000 : 0),
+        }),
+      )
+      .sort((a, b) => b.at - a.at || a.id.localeCompare(b.id));
+    return out.slice(0, 200).map(({ at: _at, ...m }) => m);
+  } catch (e) {
+    throw failed(log, e, "AI model list", source);
   }
 }
 
 /** The engine; tests swap these for fakes. */
-export const ai = { json, research, readPage, image };
+export const ai = { json, research, readPage, image, models };

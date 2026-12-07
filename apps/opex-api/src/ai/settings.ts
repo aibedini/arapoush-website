@@ -14,9 +14,16 @@ export type TextProvider = Exclude<(typeof TEXT_PROVIDERS)[number], "none">;
 /** Default model per provider (the editor can name another). */
 export const DEFAULT_MODEL: Record<TextProvider | "openai-image", string> = {
   anthropic: "claude-opus-5-5",
-  deepseek: "deepseek-chat",
+  deepseek: "deepseek-flash",
   openai: "gpt-4.1",
   "openai-image": "gpt-image-1",
+};
+
+/** DeepSeek retired these names (2026-07-24); they now mean its current flash model. */
+const RETIRED: Record<string, string> = { "deepseek-chat": "deepseek-flash", "deepseek-reasoner": "deepseek-flash" };
+export const currentModel = (provider: TextProvider, model: string) => {
+  const m = model.trim() || DEFAULT_MODEL[provider];
+  return provider === "deepseek" ? (RETIRED[m] ?? m) : m;
 };
 
 const Key = z.string().max(400).nullable().default(null).describe("Stored encrypted; answered as •••••• when set.");
@@ -80,12 +87,21 @@ export async function saveAiConfig(deps: Deps, next: AiConfigT, by: string) {
   return { text: { ...stored.text, apiKey: stored.text.apiKey ? MASK : null }, image: { ...stored.image, apiKey: stored.image.apiKey ? MASK : null } };
 }
 
+/** The stored key of a part, when that part is set to `provider` (for listing models before a save). */
+export async function storedKey(deps: Deps, part: "text" | "image", provider: string): Promise<string | null> {
+  const c = await row(deps);
+  if (c[part].provider !== provider) return null;
+  return open(deps, c[part].apiKey);
+}
+
+export { MASK };
+
 /** The services to call now (null = off). */
 export async function resolveAi(deps: Deps): Promise<Ai> {
   const c = await row(deps);
   let text: TextAi | null = null;
   const key = open(deps, c.text.apiKey);
-  if (c.text.provider !== "none" && key) text = { provider: c.text.provider, apiKey: key, model: c.text.model || DEFAULT_MODEL[c.text.provider], source: "settings" };
+  if (c.text.provider !== "none" && key) text = { provider: c.text.provider, apiKey: key, model: currentModel(c.text.provider, c.text.model), source: "settings" };
   else if (deps.config.ANTHROPIC_API_KEY) text = { provider: "anthropic", apiKey: deps.config.ANTHROPIC_API_KEY, model: DEFAULT_MODEL.anthropic, source: "env" };
   const imageKey = open(deps, c.image.apiKey);
   const image: ImageAi | null = c.image.provider === "openai" && imageKey ? { provider: "openai", apiKey: imageKey, model: c.image.model || DEFAULT_MODEL["openai-image"] } : null;

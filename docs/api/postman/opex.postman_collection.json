@@ -114,6 +114,45 @@
       "name": "AI",
       "item": [
         {
+          "name": "The models a provider offers now (read from its API), for the settings page's model list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/ai/models",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "ai",
+                "models"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"anthropic\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Asks the provider's own model list (DeepSeek `GET /models`, OpenAI `GET /v1/models`, Anthropic `GET /v1/models`). Give `apiKey` to list with a key that is not saved yet; leave it out (or send `••••••`) to use the saved key of that part. `openai-image` lists OpenAI's image models.\n\nSource: ai/routes.ts"
+          }
+        },
+        {
           "name": "AI services (text and images); keys masked",
           "request": {
             "method": "GET",

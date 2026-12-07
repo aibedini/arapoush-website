@@ -10,7 +10,7 @@ import { ingest } from "../media/service.ts";
 import { assertAi } from "../translate/ai.ts";
 import { AI } from "./contract.ts";
 import { ai as engine } from "./engine.ts";
-import { aiStatus, loadAiConfig, resolveAi, saveAiConfig } from "./settings.ts";
+import { aiStatus, loadAiConfig, MASK, resolveAi, saveAiConfig, storedKey } from "./settings.ts";
 
 const BRAND =
   "Arapoush is an Iranian manufacturer of multi-layer (laminated) plastic tubes, seamless extruded tubes, effervescent tablet tubes and tube printing, for cosmetics, pharma, hygiene and food brands. Its journal publishes expert, practical articles for buyers and packaging engineers.";
@@ -92,6 +92,15 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
     } catch (e) {
       return { ok: false, provider: text.provider, model: text.model, error: (e as Error).message.slice(0, 300) };
     }
+  });
+
+  app.post("/v1/manage/ai/models", { preHandler: op, config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req) => {
+    const b = AI.models.body.parse(req.body);
+    const typed = b.apiKey?.trim();
+    const key = typed && typed !== MASK ? typed : await storedKey(deps, b.source === "openai-image" ? "image" : "text", b.source === "openai-image" ? "openai" : b.source);
+    const fallback = b.source === "anthropic" ? config.ANTHROPIC_API_KEY : undefined;
+    if (!key && !fallback) throw badRequest("AI_NO_KEY", "Enter the API key first");
+    return { source: b.source, models: await engine.models(b.source, (key ?? fallback)!, req.log) };
   });
 
   // ── Blog: suggestions ──
