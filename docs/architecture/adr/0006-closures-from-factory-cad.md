@@ -25,7 +25,8 @@ Status: accepted · 2026-11-12
    - STEP/STP or GLB uploaded in the console is converted in a worker thread, so a heavy file never
      blocks the API:
      - `occt-import-js` (OpenCascade, LGPL-2.1, unmodified) tessellates STEP in millimetres;
-     - glTF Transform welds, simplifies to 80k triangles at most and compresses it (meshopt).
+     - glTF Transform welds, simplifies to 80k triangles at most and compresses it (meshopt "high":
+       14-bit positions, octahedral normals; textures become WebP).
    - It is stored as an OPEX media asset (`.glb`).
 3. **Mounting contract, confirmed by an operator.** Each model records:
    - `axis`: the direction the cap's opening faces (from the cap towards the tube);

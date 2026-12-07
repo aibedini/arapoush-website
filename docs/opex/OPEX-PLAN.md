@@ -760,10 +760,11 @@ How the import works:
   stat an operator removed is not brought back, and the site falls back to the old figures by
   position for an entry saved without them.
 - `data.capModel` (E5, locked): the real cap, converted from Arapoush's CAD file (`cap27.STEP`, one
-  moulded piece: the cap with its spiral cage) to `apps/web/public/models/eff/cap27.glb` (meshopt,
-  about 160 KB). For its `variants` it replaces the drawn cap and cage in the scene and the renders,
+  moulded piece: the cap with its spiral cage) to `apps/web/public/models/eff/cap27.glb` (meshopt
+  with filters, 113 KB, about 80 KB gzipped). For its `variants` it replaces the drawn cap and cage in the scene and the renders,
   scaled by `d / diameter`. To update it, convert the new STEP the same way (occt-import-js →
-  gltf-transform weld, quantize, meshopt) and replace the file.
+  gltf-transform weld, quantize, meshopt), replace the file and run `pnpm assets:models`; a web test
+  fails while a model in `public/models` is not compressed that way.
 - Draft previews show new uploads before publishing: the preview delivery adds a signed `?pv=` (1–2 h,
   key derived from `SESSION_SECRET`) to `/media/…` paths of clean, unpublished assets, and
   `/media/:file` serves them private and `no-store` with it.

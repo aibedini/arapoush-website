@@ -64,6 +64,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/images/:path*", headers: [{ key: "Cache-Control", value: year }] },
       { source: "/files/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+      // 3D models keep their name when replaced, so not immutable: a week fresh, then revalidated in
+      // the background. Before this every visit asked the server for the cap model again.
+      { source: "/models/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
       { source: "/api/opex/:path*", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex" }] },
       // Uploaded media keeps OPEX's sandbox policy (an SVG never runs script on the site origin, S2).
       { source: "/media/:path*", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" }, { key: "X-Content-Type-Options", value: "nosniff" }] },

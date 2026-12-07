@@ -69,9 +69,13 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
         return;
       }
       setStatus("loading");
+      // eff:start → code → built → warm (live), and eff:content when the cap model is on: read them with
+      // performance.getEntriesByType("mark") to measure how long the 3D takes on a real device.
+      performance.mark("eff:start");
       try {
         const [{ EffScene }, { ScrollTrigger, registerGsap }] = await Promise.all([import("./EffScene"), import("@/lib/animations/motion")]);
         if (cancelled) return;
+        performance.mark("eff:code");
         s = new EffScene({
           canvas: canvas.current!,
           reducedMotion: reduced,
@@ -84,7 +88,9 @@ export default function EffStage({ t, product, size, dir, locale, scene: content
           onMood: (m) => sticky.current?.style.setProperty("--mood", m.toFixed(3)),
         });
         s.setSize(size.d, size.h);
+        performance.mark("eff:built");
         await s.warm();
+        performance.mark("eff:warm");
         if (cancelled) return;
         scene.current = s;
         // The OPEX renderer drives the scene through this handle (?render); it is also kept in development.
