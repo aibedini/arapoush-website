@@ -24,7 +24,7 @@ function BodyHarness({ initial }: { initial: BlogBlock[] }) {
   return (
     <div className="stack" style={{ padding: 16, gap: 12 }} dir="rtl">
       <RichEditor blocks={blocks} onChange={setBlocks} readOnly={false} />
-      <pre data-testid="out" dir="ltr" style={{ fontSize: 11, whiteSpace: "pre-wrap", maxBlockSize: 240, overflow: "auto" }}>
+      <pre data-testid="out" dir="ltr" tabIndex={0} aria-label="بلوک‌های خروجی" style={{ fontSize: 11, whiteSpace: "pre-wrap", maxBlockSize: 240, overflow: "auto" }}>
         {JSON.stringify(blocks, null, 1)}
       </pre>
     </div>
