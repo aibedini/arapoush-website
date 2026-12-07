@@ -1065,6 +1065,12 @@
    ],
    "stats": [
     {
+     "value": 20,
+     "suffix": {
+      "fa": "+",
+      "en": "+",
+      "tr": "+"
+     },
      "label": {
       "fa": "سال تجربه",
       "en": "Years of Expertise",
@@ -1077,6 +1083,12 @@
      }
     },
     {
+     "value": 500,
+     "suffix": {
+      "fa": "+",
+      "en": "+",
+      "tr": "+"
+     },
      "label": {
       "fa": "برند همکار",
       "en": "Brands Supported",
@@ -1089,6 +1101,12 @@
      }
     },
     {
+     "value": 2,
+     "suffix": {
+      "fa": "B+",
+      "en": "B+",
+      "tr": "B+"
+     },
      "label": {
       "fa": "واحد تولید",
       "en": "Units Produced",
@@ -1101,6 +1119,12 @@
      }
     },
     {
+     "value": 99,
+     "suffix": {
+      "fa": "%",
+      "en": "%",
+      "tr": "%"
+     },
      "label": {
       "fa": "تحویل به‌موقع",
       "en": "On-Time Delivery",

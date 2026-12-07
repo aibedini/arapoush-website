@@ -312,6 +312,35 @@ test("backfill: fields added after the import reach existing entries without pub
   }
 });
 
+test("backfill: the home stat figures reach an entry saved before they were content; a removed stat stays removed", async () => {
+  const { backfillContent } = await import("./seed.ts");
+  const { getEntry, getRevision, publish, saveDraft } = await import("./service.ts");
+  const { SYSTEM_REQUEST } = await import("../audit/audit.ts");
+  const t = await testApp({}, { seed: true });
+  try {
+    const actor = { kind: "system" as const, id: "system:test", display: "test" };
+    const T = "page.home.partners";
+    await t.db.tx(async (q) => {
+      const e = await getEntry(q, t.config.TENANT, T);
+      const data = structuredClone((await getRevision(q, e.draft_revision_id!)).data) as Record<string, any>;
+      // As stored before 2026-12-07: labels only, and an operator had dropped the last stat.
+      data.partners.stats = data.partners.stats.slice(0, 3).map(({ value: _v, suffix: _s, ...rest }: Record<string, unknown>) => rest);
+      data.partners.stats[1].label.fa = "برند";
+      await saveDraft(q, t.config.TENANT, { typeKey: T, data, baseRevisionId: e.draft_revision_id, actor, request: SYSTEM_REQUEST });
+      await publish(q, t.config.TENANT, { typeKey: T, actor, request: SYSTEM_REQUEST, trigger: "seed" });
+    });
+    assert.deepEqual(await backfillContent({ config: t.config, db: t.db }), [T]);
+    const live = await t.db.tx(async (q) => (await getRevision(q, (await getEntry(q, t.config.TENANT, T)).published_revision_id!)).data);
+    assert.equal(getAt(live, "/partners/stats[1]/value"), 500);
+    assert.equal(getAt(live, "/partners/stats[2]/suffix@en"), "B+");
+    assert.equal(getAt(live, "/partners/stats[1]/label@fa"), "برند", "the operator's text is kept");
+    assert.equal((getAt(live, "/partners/stats") as unknown[]).length, 3, "the removed stat is not brought back");
+    assert.deepEqual(await backfillContent({ config: t.config, db: t.db }), [], "runs once");
+  } finally {
+    await t.close();
+  }
+});
+
 test("backfill: rewritten seed copy replaces the old seed text, never an operator's own text", async () => {
   const { backfillContent, REFRESH } = await import("./seed.ts");
   const { getEntry, getRevision, publish, saveDraft } = await import("./service.ts");

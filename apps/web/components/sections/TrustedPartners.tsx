@@ -10,12 +10,14 @@ import type { SectionProps } from "@/lib/sections";
 import { ChevronLeftBold, ChevronRightBold } from "@/components/ui/icons";
 import styles from "./TrustedPartners.module.css";
 
-/** Figures and column widths; labels come from t.partners.stats (same order). */
-const stats = [
-  { value: 20, suffix: "+", w: 171 },
-  { value: 500, suffix: "+", w: 195 },
-  { value: 2, suffix: "B+", w: 164 },
-  { value: 99, suffix: "%", w: 176 },
+/** Design column widths, by position; figures and labels come from t.partners.stats (editable in OPEX). */
+const widths = [171, 195, 164, 176];
+/** Figures of entries saved before the figures became content. */
+const fallback = [
+  { value: 20, suffix: "+" },
+  { value: 500, suffix: "+" },
+  { value: 2, suffix: "B+" },
+  { value: 99, suffix: "%" },
 ];
 
 /** Logos (from content) are fitted into the design's 190 × 97 slot. */
@@ -99,19 +101,23 @@ export default function TrustedPartners({ t }: SectionProps) {
         </div>
 
         <dl className={`at ${styles.stats}`} style={{ "--x": 52, "--y": 600, "--w": 931 } as React.CSSProperties} data-reveal-stagger>
-          {stats.map((s, i) => (
-            <div key={s.w} className={styles.stat} style={{ "--sw": s.w } as React.CSSProperties} data-reveal-item>
-              <dt className={styles.statLabel}>
-                {p.stats[i]?.label}
-                <span className={styles.statSub}>{p.stats[i]?.sub}</span>
-              </dt>
-              <dd className={`${styles.statValue} ltr`}>
-                {/* animate-ui odometer: digits roll up from 0 once the stat is in view */}
-                <SlidingNumber number={s.value} fromNumber={0} inView inViewMargin="0px 0px -12% 0px" />
-                <span>{s.suffix}</span>
-              </dd>
-            </div>
-          ))}
+          {p.stats.map((s, i) => {
+            const value = Number.isFinite(s.value) ? s.value : (fallback[i]?.value ?? 0);
+            const suffix = s.suffix ?? fallback[i]?.suffix ?? "";
+            return (
+              <div key={i} className={styles.stat} style={{ "--sw": widths[i] ?? 170 } as React.CSSProperties} data-reveal-item>
+                <dt className={styles.statLabel}>
+                  {s.label}
+                  <span className={styles.statSub}>{s.sub}</span>
+                </dt>
+                <dd className={`${styles.statValue} ltr`}>
+                  {/* animate-ui odometer: digits roll up from 0 once the stat is in view */}
+                  <SlidingNumber number={value} fromNumber={0} inView inViewMargin="0px 0px -12% 0px" />
+                  {suffix && <span>{suffix}</span>}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
 
         <div className={`at ${styles.bar}`} style={{ "--x": 48, "--y": 830, "--w": 1792 } as React.CSSProperties} data-reveal>

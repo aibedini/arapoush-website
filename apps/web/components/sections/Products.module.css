@@ -44,6 +44,35 @@
   /* Safari: keep radius while children transform */
   -webkit-mask-image: -webkit-radial-gradient(white, black);
 }
+/* Readability scrim behind the copy: strongest under the text (top), fading to nothing by the
+   middle of the card, so any photo an editor picks keeps the copy legible. White under dark text,
+   deep navy under light text. */
+.media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.62) 22%,
+    rgba(255, 255, 255, 0.3) 40%,
+    rgba(255, 255, 255, 0.08) 54%,
+    rgba(255, 255, 255, 0) 64%
+  );
+}
+.dark .media::after {
+  background: linear-gradient(
+    180deg,
+    rgba(4, 22, 44, 0.78) 0%,
+    rgba(4, 22, 44, 0.58) 22%,
+    rgba(4, 22, 44, 0.28) 40%,
+    rgba(4, 22, 44, 0.08) 54%,
+    rgba(4, 22, 44, 0) 64%
+  );
+}
+
 .mediaInner,
 .drift {
   position: absolute;
@@ -210,6 +239,19 @@
   }
   .dark .media {
     background: linear-gradient(135deg, #2a6fb6 0%, #134a86 100%);
+  }
+  /* Phone: the copy sits on the start half, so the scrim runs across instead of down. */
+  .media::after {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.4) 40%, rgba(255, 255, 255, 0) 62%);
+  }
+  .dark .media::after {
+    background: linear-gradient(90deg, rgba(4, 22, 44, 0.62) 0%, rgba(4, 22, 44, 0.34) 40%, rgba(4, 22, 44, 0) 62%);
+  }
+  :global([dir="rtl"]) .media::after {
+    background: linear-gradient(270deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.4) 40%, rgba(255, 255, 255, 0) 62%);
+  }
+  :global([dir="rtl"]) .dark .media::after {
+    background: linear-gradient(270deg, rgba(4, 22, 44, 0.62) 0%, rgba(4, 22, 44, 0.34) 40%, rgba(4, 22, 44, 0) 62%);
   }
   .content {
     inset-inline-start: 20px;

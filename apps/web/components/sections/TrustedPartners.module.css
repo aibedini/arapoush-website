@@ -52,6 +52,9 @@
   order: -1;
   margin: 0;
   font: 700 max(44px, calc(72 * var(--u))) / 1.1 var(--font-sans);
+  /* Latin face for the figure and its suffix (the Persian stack sets Latin digits in Tahoma). */
+  font-family: var(--font-helvetica), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  white-space: nowrap;
   color: #000;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -186,7 +189,9 @@
   .stat + .stat {
     width: auto;
     margin: 0;
-    padding: 0 0 0 20px;
+    /* Logical: in Persian the divider sits on the right, so the gap must too. */
+    padding: 0;
+    padding-inline-start: 20px;
     border-inline-start: 1px solid rgba(30, 30, 30, 0.18);
   }
   .stat:first-child {

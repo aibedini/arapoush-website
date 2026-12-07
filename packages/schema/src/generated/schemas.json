@@ -2433,6 +2433,15 @@
        "of": {
         "kind": "group",
         "fields": {
+         "value": {
+          "kind": "number",
+          "integer": true
+         },
+         "suffix": {
+          "kind": "text",
+          "localized": true,
+          "multiline": false
+         },
          "label": {
           "kind": "text",
           "localized": true,

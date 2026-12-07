@@ -230,7 +230,7 @@ export default function Operators() {
                       <tr key={r.key}>
                         <td>
                           <div style={{ fontWeight: 600 }}>{name(r.key)}</div>
-                          <code className="small muted">{r.key}</code> {r.builtin && <span className="badge">پیش‌فرض</span>}
+                          <code className="small muted">{r.key}</code> {r.builtin && <span className="badge">پیش‌فرض</span>} {r.customized && <span className="badge warn">تغییرکرده</span>}
                           {!r.builtin && r.description && <div className="small muted">{r.description}</div>}
                         </td>
                         <td className="small">{r.key === "super_admin" ? "همه" : num(r.permissions.length)}</td>
@@ -238,8 +238,23 @@ export default function Operators() {
                         <td>
                           <div className="row">
                             <button type="button" className="btn sm" onClick={() => setRoleEdit(r)} disabled={!cat.data || (r.builtin && r.key === "super_admin")}>
-                              {r.builtin || !can(me, "roles.manage") ? "دیدن" : "ویرایش"}
+                              {r.editable && can(me, "roles.manage") ? "ویرایش" : "دیدن"}
                             </button>
+                            {r.builtin && r.customized && can(me, "roles.manage") && (
+                              <button
+                                type="button"
+                                className="btn sm"
+                                onClick={() =>
+                                  confirm(`دسترسی‌های نقش «${name(r.key)}» به حالت پیش‌فرض برگردد؟`) &&
+                                  act.run(async () => {
+                                    await api(`/v1/manage/roles/${r.key}`, { method: "DELETE" });
+                                    roles.reload();
+                                  }, "نقش به حالت پیش‌فرض برگشت.")
+                                }
+                              >
+                                بازگردانی پیش‌فرض
+                              </button>
+                            )}
                             {!r.builtin && can(me, "roles.manage") && (
                               <button
                                 type="button"
@@ -338,7 +353,7 @@ export default function Operators() {
         <RoleEditor
           role={roleEdit}
           cat={cat.data}
-          readOnly={!!roleEdit.builtin || !can(me, "roles.manage")}
+          readOnly={!roleEdit.editable || !can(me, "roles.manage")}
           onClose={() => setRoleEdit(null)}
           onSaved={() => {
             setRoleEdit(null);

@@ -27667,7 +27667,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Built-in roles first.",
+            "description": "Built-in roles first. A built-in role a super admin changed shows its changed permissions and `customized: true`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27692,6 +27692,14 @@
                       },
                       "builtin": {
                         "type": "boolean"
+                      },
+                      "editable": {
+                        "type": "boolean",
+                        "description": "A super admin can change its permissions (every role except super_admin)."
+                      },
+                      "customized": {
+                        "type": "boolean",
+                        "description": "A built-in role whose permissions differ from the default."
                       },
                       "members": {
                         "type": "integer",
@@ -27718,6 +27726,8 @@
                       "description",
                       "permissions",
                       "builtin",
+                      "editable",
+                      "customized",
                       "members",
                       "updated_at"
                     ],
@@ -27938,8 +27948,8 @@
     "/v1/manage/roles/{key}": {
       "delete": {
         "operationId": "deleteRole",
-        "summary": "Delete a custom role",
-        "description": "**Permission:** `roles.manage`; built-in roles with it by default: super_admin; fresh step-up (authenticator) required.\n\n**Audit:** records `role.delete`.\n\n**Source:** `apps/opex-api/src/authz/routes.ts`",
+        "summary": "Delete a custom role, or reset a built-in one",
+        "description": "For a built-in role this drops a super admin's changes and restores its default permissions.\n\n**Permission:** `roles.manage`; built-in roles with it by default: super_admin; fresh step-up (authenticator) required.\n\n**Audit:** records `role.delete`, `role.reset`.\n\n**Source:** `apps/opex-api/src/authz/routes.ts`",
         "tags": [
           "Operators"
         ],
@@ -28029,7 +28039,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND`: No such custom role.",
+            "description": "`NOT_FOUND`: No such custom role, or the built-in role has no changes to reset.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -28045,7 +28055,7 @@
             }
           },
           "409": {
-            "description": "`ROLE_IN_USE`: Operators still have this role.",
+            "description": "`ROLE_IN_USE`: Operators still have this custom role.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -28081,8 +28091,8 @@
       },
       "put": {
         "operationId": "updateRole",
-        "summary": "Change a custom role",
-        "description": "**Permission:** `roles.manage`; built-in roles with it by default: super_admin; fresh step-up (authenticator) required.\n\n**Audit:** records `role.update`.\n\n**Source:** `apps/opex-api/src/authz/routes.ts`",
+        "summary": "Change a role's permissions",
+        "description": "Custom roles: name, description and permissions. Built-in roles other than super_admin: permissions only (their name and label stay built-in); the change is kept until the role is reset with DELETE.\n\n**Permission:** `roles.manage`; built-in roles with it by default: super_admin; fresh step-up (authenticator) required.\n\n**Audit:** records `role.update`.\n\n**Source:** `apps/opex-api/src/authz/routes.ts`",
         "tags": [
           "Operators"
         ],
@@ -28191,7 +28201,7 @@
             }
           },
           "403": {
-            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `roles.manage` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.\n\n`STEP_UP_REQUIRED`: No authenticator confirmation in the last 5 minutes (POST /v1/manage/auth/step-up, then retry).\n\n`ESCALATION`: You cannot give permissions you do not have.",
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `roles.manage` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.\n\n`STEP_UP_REQUIRED`: No authenticator confirmation in the last 5 minutes (POST /v1/manage/auth/step-up, then retry).\n\n`ROLE_LOCKED`: The super_admin role always has every permission.\n\n`ESCALATION`: You cannot give permissions you do not have.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -28207,7 +28217,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND`: No such custom role (built-in roles cannot be changed).",
+            "description": "`NOT_FOUND`: No such role.",
             "content": {
               "application/problem+json": {
                 "schema": {

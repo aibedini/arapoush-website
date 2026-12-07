@@ -46,6 +46,8 @@ export const BACKFILL: { type: string; paths: string[] }[] = [
   // 2026-12-07: text the site had in code, now content so the visual editor can change it.
   { type: "page.home.certifications", paths: [0, 1, 2, 3].map((i) => `/certifications/items[${i}]/code`) },
   { type: "page.about", paths: ["/story/ghost"] },
+  // 2026-12-07: the home stat figures (20+, 500+, 2B+, 99%) became content, editable in the console.
+  { type: "page.home.partners", paths: [0, 1, 2, 3].flatMap((i) => [`/partners/stats[${i}]/value`, `/partners/stats[${i}]/suffix`]) },
 ];
 
 /**
@@ -98,7 +100,9 @@ export async function backfillContent(deps: Deps): Promise<string[]> {
       const e = await getEntry(q, tenant, type, "main", true);
       if (!e.draft_revision_id) return;
       let data = (await getRevision(q, e.draft_revision_id)).data as unknown;
-      const added = paths.filter((p) => getAt(data, p) === undefined && getAt(source, p) !== undefined);
+      // Only where the parent is there: a list item an operator removed stays removed.
+      const parentOf = (p: string) => p.replace(/\/[^/]+$/, "") || "/";
+      const added = paths.filter((p) => getAt(data, p) === undefined && getAt(source, p) !== undefined && getAt(data, parentOf(p)) !== undefined);
       // Stored text went through sanitizeText (Persian letters normalized), so compare both forms.
       const stale = refresh.filter((r) => {
         const now = getAt(data, r.path);

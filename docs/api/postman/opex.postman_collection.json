@@ -5815,7 +5815,7 @@
           }
         },
         {
-          "name": "Delete a custom role",
+          "name": "Delete a custom role, or reset a built-in one",
           "request": {
             "method": "DELETE",
             "header": [
@@ -5843,11 +5843,11 @@
                 }
               ]
             },
-            "description": "Source: authz/routes.ts"
+            "description": "For a built-in role this drops a super admin's changes and restores its default permissions.\n\nSource: authz/routes.ts"
           }
         },
         {
-          "name": "Change a custom role",
+          "name": "Change a role's permissions",
           "request": {
             "method": "PUT",
             "header": [
@@ -5888,7 +5888,7 @@
                 }
               }
             },
-            "description": "Source: authz/routes.ts"
+            "description": "Custom roles: name, description and permissions. Built-in roles other than super_admin: permissions only (their name and label stay built-in); the change is kept until the role is reset with DELETE.\n\nSource: authz/routes.ts"
           }
         }
       ]
