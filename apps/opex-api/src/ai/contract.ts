@@ -68,6 +68,41 @@ export const AI = {
     rateLimit: "10 per minute",
     responses: { 200: { description: "`ok` false carries the reason.", schema: z.object({ ok: z.boolean(), provider: z.string().nullable(), model: z.string().nullable(), error: z.string().nullable() }) } },
   }),
+  models: route({
+    ...manage,
+    tags: settingsTags,
+    id: "aiModels",
+    method: "POST",
+    path: "/v1/manage/ai/models",
+    summary: "The models a provider offers now (read from its API), for the settings page's model list",
+    description:
+      "Asks the provider's own model list (DeepSeek `GET /models`, OpenAI `GET /v1/models`, Anthropic `GET /v1/models`). Give `apiKey` to list with a key that is not saved yet; leave it out (or send `••••••`) to use the saved key of that part. `openai-image` lists OpenAI's image models.",
+    body: z.strictObject({
+      source: z.enum(["anthropic", "deepseek", "openai", "openai-image"]),
+      apiKey: z.string().max(400).optional(),
+    }),
+    rateLimit: "20 per minute",
+    responses: {
+      200: {
+        description: "The models, newest first.",
+        schema: z.object({
+          source: z.string(),
+          models: z.array(
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              contextWindow: z.number().int().nullable(),
+              maxOutput: z.number().int().nullable().describe("Largest output (max_tokens) the model takes."),
+              vision: z.boolean().describe("Reads images."),
+              thinking: z.boolean().describe("Has a thinking (reasoning) mode."),
+            }),
+          ),
+        }),
+        example: { source: "deepseek", models: [{ id: "deepseek-flash", name: "DeepSeek V4.1 Flash", contextWindow: 1000000, maxOutput: 384000, vision: true, thinking: true }] },
+      },
+    },
+    errors: [{ status: 400, code: "AI_NO_KEY", when: "No key was given and none is saved for that provider." }, { status: 502, code: "AI_FAILED", when: "The provider refused (wrong key) or did not answer." }],
+  }),
   suggest: route({
     ...manage,
     tags: blogTags,

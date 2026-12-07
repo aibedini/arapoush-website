@@ -19,6 +19,78 @@ const CHUNK_SEGMENTS = 120;
 /** Requests to the model at once, across targets and chunks. */
 const PARALLEL = 3;
 
+/** A text longer than this is sent in parts (whole sentences), so each answer stays complete and in step. */
+export const PART_CHARS = 1500;
+const PART_SEP = "~part";
+
+/** Sentences with the whitespace that follows each (Latin, Persian and Turkish end marks; line breaks). */
+function sentences(text: string): { s: string; gap: string }[] {
+  const out: { s: string; gap: string }[] = [];
+  const re = /([.!?؟…。]+["'»”)\]]*|\n)(\s+)/g;
+  let from = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const end = m.index + m[1]!.length;
+    out.push({ s: text.slice(from, end), gap: m[2]! });
+    from = end + m[2]!.length;
+  }
+  if (from < text.length) out.push({ s: text.slice(from), gap: "" });
+  return out;
+}
+
+/** Splits a long text into parts of whole sentences, each at most `size` characters (a longer sentence stays whole). */
+export function splitText(text: string, size = PART_CHARS): { text: string; gap: string }[] {
+  if (text.length <= size) return [{ text, gap: "" }];
+  const parts: { text: string; gap: string }[] = [];
+  let cur = "";
+  let gap = "";
+  for (const x of sentences(text)) {
+    if (cur && cur.length + gap.length + x.s.length > size) {
+      parts.push({ text: cur, gap });
+      cur = x.s;
+    } else cur = cur ? cur + gap + x.s : x.s;
+    gap = x.gap;
+  }
+  if (cur) parts.push({ text: cur, gap: "" });
+  return parts;
+}
+
+/** Long segments become parts `key~part0`, `key~part1`, …; `join` puts the translations back together. */
+export function splitSegments(segs: Seg[], size = PART_CHARS) {
+  const gaps = new Map<string, string[]>();
+  const out: Seg[] = [];
+  for (const s of segs) {
+    const parts = splitText(s.text, size);
+    if (parts.length === 1) {
+      out.push(s);
+      continue;
+    }
+    gaps.set(s.key, parts.map((p) => p.gap));
+    parts.forEach((p, i) => out.push({ key: `${s.key}${PART_SEP}${i}`, text: p.text, ...(s.max ? { max: Math.max(20, Math.floor((s.max * p.text.length) / s.text.length)) } : {}) }));
+  }
+  const join = (m: Map<string, string>) => {
+    for (const [key, g] of gaps) {
+      const parts = g.map((_, i) => m.get(`${key}${PART_SEP}${i}`));
+      g.forEach((_, i) => m.delete(`${key}${PART_SEP}${i}`));
+      // A text is only written back when every part came back.
+      if (parts.every((p): p is string => !!p?.trim())) m.set(key, parts.map((p, i) => p.trim() + (g[i] || (i < g.length - 1 ? " " : ""))).join(""));
+    }
+    return m;
+  };
+  return { segments: out, join };
+}
+
+/** Cuts a text to `max` characters at the last sentence end (else the last word) that fits. */
+export function clampText(text: string, max: number): string {
+  const chars = [...text];
+  if (chars.length <= max) return text;
+  const head = chars.slice(0, max).join("");
+  const ends = [...head.matchAll(/[.!?؟…。]["'»”)\]]*(?=\s|$)/g)];
+  const last = ends.at(-1);
+  if (last && last.index! + last[0].length >= max * 0.5) return head.slice(0, last.index! + last[0].length).trim();
+  const space = head.search(/\s\S*$/);
+  return (space > max * 0.5 ? head.slice(0, space) : head).trim();
+}
+
 export function chunks(segs: Seg[]): Seg[][] {
   const out: Seg[][] = [];
   let cur: Seg[] = [];
@@ -40,11 +112,24 @@ const SYSTEM =
   "Return every segment with its key unchanged.";
 
 /** One model call: one chunk into one language. */
-async function callModel(ai: TextAi, client: Anthropic | null, log: Log, from: Locale, to: Locale, segs: Seg[], note?: string) {
+function callModel(ai: TextAi, client: Anthropic | null, log: Log, from: Locale, to: Locale, segs: Seg[], note?: string) {
   const system = SYSTEM + (note ? `\n\nEditor's instructions for this job: ${note}` : "");
   const user = `Translate from ${LOCALE_INFO[from].name} to ${LOCALE_INFO[to].name}.\n\n${JSON.stringify({ segments: segs })}`;
-  // DeepSeek / OpenAI: the shared JSON call (same schema, same prompt).
-  if (!client) return (await engines.json(ai, log, { system, user, schema: Out })).segments;
+  return ask(ai, client, log, system, user);
+}
+
+const SHORTEN =
+  "You shorten translations of the Arapoush website and articles. Each segment has a `max` (characters). Rewrite it in the same language so it is at most `max` characters, " +
+  "keeping the meaning, the key facts and the inline markup (**bold**, *italic*, [text](url)). Drop the least important details first; end on a complete sentence. Return every segment with its key unchanged.";
+
+/** Asks the model to rewrite over-long translations within their limit. */
+function shorten(ai: TextAi, client: Anthropic | null, log: Log, to: Locale, segs: Seg[]) {
+  return ask(ai, client, log, SHORTEN, `Language: ${LOCALE_INFO[to].name}.\n\n${JSON.stringify({ segments: segs })}`);
+}
+
+async function ask(ai: TextAi, client: Anthropic | null, log: Log, system: string, user: string) {
+  // DeepSeek / OpenAI: the shared JSON call (same schema, same prompt); translation needs no thinking.
+  if (!client) return (await engines.json(ai, log, { system, user, schema: Out, effort: "low" })).segments;
   const res = await client.beta.messages.parse({
     model: ai.model,
     max_tokens: 16000,
@@ -52,8 +137,8 @@ async function callModel(ai: TextAi, client: Anthropic | null, log: Log, from: L
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "medium", format: betaZodOutputFormat(Out) },
-    system: SYSTEM + (note ? `\n\nEditor's instructions for this job: ${note}` : ""),
-    messages: [{ role: "user", content: `Translate from ${LOCALE_INFO[from].name} to ${LOCALE_INFO[to].name}.\n\n${JSON.stringify({ segments: segs })}` }],
+    system,
+    messages: [{ role: "user", content: user }],
   });
   if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") throw new Error(res.stop_reason);
   if (!res.parsed_output) throw new Error("empty output");
@@ -82,7 +167,8 @@ export type TranslateResult = Map<Locale, Map<string, string>>;
 
 async function run(ai: TextAi, log: Log, job: TranslateJob): Promise<TranslateResult> {
   const client = ai.provider === "anthropic" ? new Anthropic({ apiKey: ai.apiKey, timeout: 180_000, maxRetries: 2 }) : null;
-  const tasks = job.targets.flatMap(({ to, segments }) => chunks(segments).map((p) => ({ to, p })));
+  const split = job.targets.map(({ to, segments }) => ({ to, segments, parts: splitSegments(segments) }));
+  const tasks = split.flatMap(({ to, parts }) => chunks(parts.segments).map((p) => ({ to, p })));
   try {
     const answers = await pool(
       tasks.map(({ to, p }) => () => callModel(ai, client, log, job.from, to, p, job.note)),
@@ -93,12 +179,39 @@ async function run(ai: TextAi, log: Log, job: TranslateJob): Promise<TranslateRe
       const asked = new Set(p.map((s) => s.key));
       for (const s of answers[i]!) if (asked.has(s.key) && s.text.trim()) out.get(to)!.set(s.key, s.text);
     });
+    for (const t of split) t.parts.join(out.get(t.to)!);
+    await fitLimits(ai, client, log, split, out);
     return out;
   } catch (e) {
     if (e instanceof Problem) throw e;
     log.warn({ err: e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : (e as Error).message }, "AI translation failed");
     throw new Problem(502, "AI_FAILED", "The translation service did not answer; try again");
   }
+}
+
+/**
+ * Keeps every translation within its field's limit (an English excerpt runs longer than the Persian one):
+ * over-long texts are rewritten shorter by the model once, and anything still too long is cut at a sentence end.
+ */
+async function fitLimits(ai: TextAi, client: Anthropic | null, log: Log, targets: { to: Locale; segments: Seg[] }[], out: TranslateResult) {
+  const over = targets
+    .map(({ to, segments }) => ({ to, segs: segments.filter((s) => s.max && [...(out.get(to)!.get(s.key) ?? "")].length > s.max).map((s) => ({ key: s.key, text: out.get(to)!.get(s.key)!, max: s.max })) }))
+    .filter((x) => x.segs.length);
+  await pool(
+    over.flatMap(({ to, segs }) =>
+      chunks(segs).map((p) => async () => {
+        try {
+          const asked = new Set(p.map((s) => s.key));
+          for (const s of await shorten(ai, client, log, to, p)) if (asked.has(s.key) && s.text.trim()) out.get(to)!.set(s.key, s.text);
+        } catch (e) {
+          // The translation stands; it is cut below.
+          log.warn({ err: (e as Error).message }, "AI shortening failed");
+        }
+      }),
+    ),
+    PARALLEL,
+  );
+  for (const { to, segments } of targets) for (const s of segments) if (s.max && out.get(to)!.has(s.key)) out.get(to)!.set(s.key, clampText(out.get(to)!.get(s.key)!, s.max));
 }
 
 /** The engine: the configured AI service in production; tests swap `engine.translate` for a fake. */

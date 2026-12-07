@@ -279,6 +279,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   "GET /v1/manage/ai/settings": "settings.read",
   "PUT /v1/manage/ai/settings": "settings.write",
   "POST /v1/manage/ai/test": "settings.write",
+  "POST /v1/manage/ai/models": "settings.write",
   "POST /v1/manage/blog/ai/suggest": "blog.write",
   "POST /v1/manage/blog/ai/draft": "blog.write",
   "POST /v1/manage/blog/ai/cover": "media.upload",

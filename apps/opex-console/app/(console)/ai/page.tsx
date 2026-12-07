@@ -1,25 +1,100 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { can, useAction, useApi, useMe } from "@/lib/hooks";
 import { ErrorNote, Loading, PageHead } from "@/components/ui";
 
 type Part = { provider: string; apiKey: string | null; model: string };
 type Settings = { config: { text: Part; image: Part }; env: { anthropicKey: boolean } };
+type Model = { id: string; name: string; contextWindow: number | null; maxOutput: number | null; vision: boolean; thinking: boolean };
 type Test = { ok: boolean; provider: string | null; model: string | null; error: string | null };
 
 const TEXT: [string, string, string][] = [
   ["none", "خاموش", ""],
   ["anthropic", "Claude (Anthropic)", "claude-opus-5-5"],
-  ["deepseek", "DeepSeek", "deepseek-chat"],
+  ["deepseek", "DeepSeek", "deepseek-flash"],
   ["openai", "OpenAI (ChatGPT)", "gpt-4.1"],
 ];
 const KEY_HELP: Record<string, string> = {
   anthropic: "کلید از console.anthropic.com ← API Keys. تنها سرویسی که جست‌وجوی وب برای نوشتن مقاله از روی موضوع دارد.",
-  deepseek: "کلید از platform.deepseek.com ← API keys. ارزان؛ ترجمه، پیشنهاد کلمات کلیدی و نوشتن مقاله از روی لینک‌ها.",
+  deepseek: "کلید از platform.deepseek.com ← API keys. ارزان؛ ترجمه، پیشنهاد کلمات کلیدی و نوشتن مقاله از روی لینک‌ها. لیست مدل‌ها (از جمله مدل‌های تصویرخوان) مستقیم از خود دیپ‌سیک گرفته می‌شود.",
   openai: "کلید از platform.openai.com ← API keys.",
 };
+
+const tokens = (n: number | null) => (n == null ? null : n >= 1_000_000 ? `${Math.round(n / 100_000) / 10}M` : `${Math.round(n / 1000)}K`);
+const describe = (m: Model) =>
+  [m.name !== m.id ? m.name : null, m.contextWindow ? `حافظه ${tokens(m.contextWindow)}` : null, m.maxOutput ? `خروجی ${tokens(m.maxOutput)}` : null, m.vision ? "تصویر می‌خواند" : null, m.thinking ? "تفکر" : null]
+    .filter(Boolean)
+    .join("، ");
+
+/**
+ * The model of one part, picked from the list the provider's API offers now. The list loads by itself once a key
+ * is there, and «به‌روزرسانی لیست» asks again; a name that is not in the list can still be typed.
+ */
+function ModelPicker({ source, apiKey, value, fallback, onChange, disabled }: { source: string; apiKey: string | null; value: string; fallback: string; onChange: (v: string) => void; disabled: boolean }) {
+  const [list, setList] = useState<Model[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [typing, setTyping] = useState(false);
+  const load = useCallback(async () => {
+    if (!apiKey?.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ models: Model[] }>("/v1/manage/ai/models", { body: { source, apiKey } });
+      setList(r.models);
+    } catch (e) {
+      setError((e as Error).message || "لیست مدل‌ها گرفته نشد");
+    } finally {
+      setBusy(false);
+    }
+  }, [source, apiKey]);
+  // A saved key (••••••) loads at once; a typed key once typing stops.
+  useEffect(() => {
+    setList(null);
+    if (!apiKey?.trim() || disabled) return;
+    const t = setTimeout(load, apiKey === "••••••" ? 0 : 800);
+    return () => clearTimeout(t);
+  }, [source, apiKey, disabled, load]);
+  const current = list?.find((m) => m.id === (value || fallback));
+  const showList = !!list?.length && !typing;
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <label className="f">
+        <span>مدل (خالی = {fallback})</span>
+        {showList ? (
+          <select dir="ltr" value={value} onChange={(e) => (e.target.value === "__other" ? setTyping(true) : onChange(e.target.value))}>
+            <option value="">{fallback} (پیش‌فرض)</option>
+            {value && !list!.some((m) => m.id === value) && <option value={value}>{value} (در لیست نیست)</option>}
+            {list!.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.id}
+                {m.vision ? " · vision" : ""}
+              </option>
+            ))}
+            <option value="__other">نام دیگری…</option>
+          </select>
+        ) : (
+          <input dir="ltr" value={value} maxLength={100} placeholder={fallback} onChange={(e) => onChange(e.target.value)} />
+        )}
+      </label>
+      <div className="row" style={{ alignItems: "center", gap: 8 }}>
+        <button type="button" className="btn small" onClick={() => (setTyping(false), void load())} disabled={busy || !apiKey?.trim()}>
+          {busy ? "در حال گرفتن لیست…" : "به‌روزرسانی لیست مدل‌ها"}
+        </button>
+        {typing && list?.length ? (
+          <button type="button" className="btn small" onClick={() => setTyping(false)}>
+            انتخاب از لیست
+          </button>
+        ) : null}
+        <span className="small muted" role="status">
+          {!apiKey?.trim() ? "برای دیدن مدل‌ها اول کلید را وارد کنید." : error ? `لیست گرفته نشد: ${error}` : list ? `${list.length} مدل${current ? ` — ${describe(current)}` : ""}` : ""}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 /** AI services for translation, article drafting, keyword suggestions and cover images. */
 export default function AiSettingsPage() {
@@ -84,10 +159,7 @@ export default function AiSettingsPage() {
                   <span>کلید API</span>
                   <input dir="ltr" type="password" autoComplete="off" value={text.apiKey ?? ""} placeholder="sk-…" onChange={(e) => setText({ ...text, apiKey: e.target.value })} />
                 </label>
-                <label className="f">
-                  <span>مدل (خالی = {textModel})</span>
-                  <input dir="ltr" value={text.model} maxLength={100} placeholder={textModel} onChange={(e) => setText({ ...text, model: e.target.value })} />
-                </label>
+                <ModelPicker source={text.provider} apiKey={text.apiKey} value={text.model} fallback={textModel} disabled={!write} onChange={(model) => setText({ ...text, model })} />
               </>
             )}
           </div>
@@ -113,10 +185,7 @@ export default function AiSettingsPage() {
                   <span>کلید API</span>
                   <input dir="ltr" type="password" autoComplete="off" value={image.apiKey ?? ""} placeholder="sk-…" onChange={(e) => setImage({ ...image, apiKey: e.target.value })} />
                 </label>
-                <label className="f">
-                  <span>مدل (خالی = gpt-image-1)</span>
-                  <input dir="ltr" value={image.model} maxLength={100} placeholder="gpt-image-1" onChange={(e) => setImage({ ...image, model: e.target.value })} />
-                </label>
+                <ModelPicker source="openai-image" apiKey={image.apiKey} value={image.model} fallback="gpt-image-1" disabled={!write} onChange={(model) => setImage({ ...image, model })} />
               </>
             )}
           </div>

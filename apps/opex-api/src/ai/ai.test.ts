@@ -38,6 +38,8 @@ test("AI: settings with encrypted keys, status, suggestions, drafts from links, 
     if (url.includes("broken")) throw new Error("HTTP 404");
     return { url, title: "Tube guide", text: "Laminated tubes ".repeat(40) };
   };
+  const listed: { source: string; key: string }[] = [];
+  engine.models = async (source, key) => (listed.push({ source, key }), [{ id: "deepseek-flash", name: "DeepSeek Flash", contextWindow: 1_000_000, maxOutput: 384_000, vision: true, thinking: true }]);
   engine.image = async () => sharp({ create: { width: 30, height: 20, channels: 3, background: "#1c3a6e" } }).png().toBuffer();
 
   const t = await testApp();
@@ -59,13 +61,24 @@ test("AI: settings with encrypted keys, status, suggestions, drafts from links, 
     const [row] = await t.db.q<{ data: { text: { apiKey: string } } }>(`SELECT data FROM site_settings WHERE section = 'ai'`);
     assert.ok(row!.data.text.apiKey.startsWith("enc:") && !row!.data.text.apiKey.includes("sk-deep"));
     // A masked key keeps the stored one.
-    await req(admin, "PUT", "/v1/manage/ai/settings", { text: { provider: "deepseek", apiKey: "••••••", model: "deepseek-chat" }, image: { provider: "openai", apiKey: "••••••", model: "" } });
+    await req(admin, "PUT", "/v1/manage/ai/settings", { text: { provider: "deepseek", apiKey: "••••••", model: "deepseek-reasoner" }, image: { provider: "openai", apiKey: "••••••", model: "" } });
     const resolved = await resolveAi(t);
     assert.equal(resolved.text?.apiKey, "sk-deep");
-    assert.equal(resolved.text?.model, "deepseek-chat");
+    assert.equal(resolved.text?.model, "deepseek-flash", "retired DeepSeek names move to the current model");
     assert.equal(resolved.image?.model, "gpt-image-1");
     assert.deepEqual((await req(author, "GET", "/v1/manage/ai/status")).json(), { text: true, provider: "deepseek", search: false, image: true });
     assert.equal((await req(admin, "POST", "/v1/manage/ai/test")).json().ok, true);
+
+    // Model lists come from the provider: with the saved key, or a key typed before saving.
+    const ml = await req(admin, "POST", "/v1/manage/ai/models", { source: "deepseek", apiKey: "••••••" });
+    assert.equal(ml.statusCode, 200, ml.body);
+    assert.equal(ml.json().models[0].id, "deepseek-flash");
+    assert.equal(ml.json().models[0].vision, true);
+    await req(admin, "POST", "/v1/manage/ai/models", { source: "openai", apiKey: "sk-typed" });
+    assert.deepEqual(listed, [{ source: "deepseek", key: "sk-deep" }, { source: "openai", key: "sk-typed" }]);
+    assert.equal((await req(admin, "POST", "/v1/manage/ai/models", { source: "openai" })).json().code, "AI_NO_KEY", "the saved key belongs to DeepSeek");
+    assert.equal((await req(admin, "POST", "/v1/manage/ai/models", { source: "openai-image" })).statusCode, 200);
+    assert.equal((await req(author, "POST", "/v1/manage/ai/models", { source: "deepseek" })).statusCode, 403);
 
     // Suggestions: an ASCII slug, deduplicated keywords.
     const s = await req(author, "POST", "/v1/manage/blog/ai/suggest", { locale: "fa", title: "راهنمای تیوب چندلایه", text: "متن", tags: ["بسته‌بندی"] });

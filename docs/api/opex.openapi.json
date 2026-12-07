@@ -3769,6 +3769,222 @@
         "x-audience": "ops"
       }
     },
+    "/v1/manage/ai/models": {
+      "post": {
+        "operationId": "aiModels",
+        "summary": "The models a provider offers now (read from its API), for the settings page's model list",
+        "description": "Asks the provider's own model list (DeepSeek `GET /models`, OpenAI `GET /v1/models`, Anthropic `GET /v1/models`). Give `apiKey` to list with a key that is not saved yet; leave it out (or send `••••••`) to use the saved key of that part. `openai-image` lists OpenAI's image models.\n\n**Permission:** `settings.write`; built-in roles with it by default: super_admin.\n\n**Rate limit:** 20 per minute.\n\n**Source:** `apps/opex-api/src/ai/routes.ts`",
+        "tags": [
+          "AI"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "anthropic",
+                      "deepseek",
+                      "openai",
+                      "openai-image"
+                    ]
+                  },
+                  "apiKey": {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The models, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "contextWindow": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "maxOutput": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Largest output (max_tokens) the model takes."
+                          },
+                          "vision": {
+                            "type": "boolean",
+                            "description": "Reads images."
+                          },
+                          "thinking": {
+                            "type": "boolean",
+                            "description": "Has a thinking (reasoning) mode."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "contextWindow",
+                          "maxOutput",
+                          "vision",
+                          "thinking"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "models"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "source": "deepseek",
+                  "models": [
+                    {
+                      "id": "deepseek-flash",
+                      "name": "DeepSeek V4.1 Flash",
+                      "contextWindow": 1000000,
+                      "maxOutput": 384000,
+                      "vision": true,
+                      "thinking": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field.\n\n`AI_NO_KEY`: No key was given and none is saved for that provider.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "VALIDATION_FAILED",
+                  "status": 400,
+                  "code": "VALIDATION_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`UNAUTHENTICATED`: No valid console session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "UNAUTHENTICATED",
+                  "status": 401,
+                  "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`NETWORK_DENIED`: The caller's network is not in CONSOLE_ALLOWED_CIDRS.\n\n`CSRF`: Missing or wrong X-CSRF-Token.\n\n`ROLE_DENIED`: The caller lacks the `settings.write` permission (role + own additions − removals).\n\n`PASSWORD_CHANGE_REQUIRED`: Signed in with a temporary password: change it (POST /v1/manage/auth/password) first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "NETWORK_DENIED",
+                  "status": 403,
+                  "code": "NETWORK_DENIED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: More than 20 per minute.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "RATE_LIMITED",
+                  "status": 429,
+                  "code": "RATE_LIMITED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`AI_FAILED`: The provider refused (wrong key) or did not answer.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "AI_FAILED",
+                  "status": 502,
+                  "code": "AI_FAILED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "manage"
+      }
+    },
     "/v1/manage/ai/settings": {
       "get": {
         "operationId": "aiSettingsGet",
