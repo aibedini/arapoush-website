@@ -753,6 +753,12 @@ How the import works:
 - A renamed or removed default size no longer blocks an edit: the renderer, the hero and the lineup
   use the first size instead. The repair and the site fallback also cover a size render without its
   pixel size, and match a renamed size by position.
+- Home stat figures (2026-12-07): `page.home.partners` → `partners.stats[i]` carries `value` (a whole
+  number, rolled up by the counter) and `suffix` (per language, e.g. `+`, `B+`, `%`) next to `label`
+  and `sub`, so the four figures are edited in the console and in the visual editor's inspector
+  (select the section). Existing installs get them from the seed on the next start (`BACKFILL`); a
+  stat an operator removed is not brought back, and the site falls back to the old figures by
+  position for an entry saved without them.
 - `data.capModel` (E5, locked): the real cap, converted from Arapoush's CAD file (`cap27.STEP`, one
   moulded piece: the cap with its spiral cage) to `apps/web/public/models/eff/cap27.glb` (meshopt,
   about 160 KB). For its `variants` it replaces the drawn cap and cage in the scene and the renders,
