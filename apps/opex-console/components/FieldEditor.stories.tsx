@@ -71,3 +71,15 @@ export const ListOfItems: Story = {
 };
 
 export const Choice: Story = { render: () => <Harness field={{ kind: "enum", values: ["light", "dark"] }} initial="light" /> };
+
+/** A number with `slider` (3D stage sizes, E6): the slider and the number box edit the same value. */
+export const SliderNumber: Story = {
+  render: () => <Harness field={{ kind: "number", min: 60, max: 160, step: 1, unit: "%", slider: true, label: "Glass height (%)" }} initial={100} />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const box = c.getByRole("spinbutton");
+    await userEvent.clear(box);
+    await userEvent.type(box, "130");
+    await expect(c.getByRole("slider")).toHaveValue("130");
+  },
+};

@@ -30,7 +30,8 @@ type Common = {
 };
 
 export type TextField = Common & { kind: "text"; localized: boolean; max?: number; multiline?: boolean; persianNormalize?: boolean };
-export type NumberField = Common & { kind: "number"; integer?: boolean; min?: number; max?: number };
+/** `slider`: the console draws a range slider beside the number (needs min and max); `step` and `unit` label it. */
+export type NumberField = Common & { kind: "number"; integer?: boolean; min?: number; max?: number; step?: number; unit?: string; slider?: boolean };
 export type BooleanField = Common & { kind: "boolean" };
 export type EnumField = Common & { kind: "enum"; values: string[] };
 export type UrlField = Common & { kind: "url"; localized?: boolean; internal?: boolean };

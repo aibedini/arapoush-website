@@ -1,4 +1,4 @@
-import type { GroupField, ListField } from "./fields.ts";
+import type { GroupField, ListField, NumberField } from "./fields.ts";
 
 /**
  * Effervescent tube artwork and exploded parts (E2, E3), edited in OPEX under
@@ -26,26 +26,86 @@ export type EffPart = { id: string; kind: EffPartKind; enabled?: boolean; name?:
 export type EffArt = { word?: string; sleeve?: EffImg; tablet?: EffImg; crown?: EffImg; logo?: EffImg };
 
 /**
- * The hero stage (E4): the glass beside the tube and the tablets. `glassSize` is percent of the
- * drawn glass, `tabletThickness` percent of the tube's diameter; colours are hex.
+ * The hero stage (E4, E6): the glass beside the tube, the tube itself and its tablets, sized and
+ * placed by the editor. Percentages: `glassSize` scales the whole drawn glass, `glassHeight` and
+ * `glassWidth` stretch it; `tubeScale` scales the tube on stage, `tubeHeight` and `tubeDiameter`
+ * stretch it (for the show only: the sizes table and the size renders keep the real millimetres);
+ * `tabletThickness` is percent of the tube's diameter, `tabletDiameter` percent of its bore.
+ * Positions move the piece in the hero, in percent of the tube's height (x: towards the glass side,
+ * y: up, z: towards the viewer). `tabletCount` 0 fills the tube. Colours are hex.
  */
-export type EffStage = { glass?: boolean; glassSize?: number; tabletThickness?: number; tabletColor?: string; speckleColor?: string };
-export const EFF_DEFAULT_STAGE: Required<EffStage> = { glass: true, glassSize: 100, tabletThickness: 20, tabletColor: "#f6f3ec", speckleColor: "#e8893a" };
+export type EffStage = {
+  glass?: boolean;
+  glassSize?: number;
+  glassHeight?: number;
+  glassWidth?: number;
+  glassX?: number;
+  glassZ?: number;
+  tubeScale?: number;
+  tubeHeight?: number;
+  tubeDiameter?: number;
+  tubeX?: number;
+  tubeY?: number;
+  tabletThickness?: number;
+  tabletDiameter?: number;
+  tabletCount?: number;
+  tabletColor?: string;
+  speckleColor?: string;
+};
+export const EFF_DEFAULT_STAGE: Required<EffStage> = {
+  glass: true,
+  glassSize: 100,
+  glassHeight: 100,
+  glassWidth: 100,
+  glassX: 0,
+  glassZ: 0,
+  tubeScale: 100,
+  tubeHeight: 100,
+  tubeDiameter: 100,
+  tubeX: 0,
+  tubeY: 0,
+  tabletThickness: 20,
+  tabletDiameter: 96,
+  tabletCount: 0,
+  tabletColor: "#f6f3ec",
+  speckleColor: "#e8893a",
+};
+
+type StageNumber = Exclude<keyof EffStage, "glass" | "tabletColor" | "speckleColor">;
+/** Range, step, unit and console label of every stage number (the editor draws sliders from it). */
+export const EFF_STAGE_RANGES: Record<StageNumber, { min: number; max: number; step: number; unit: string; label: string; integer?: boolean }> = {
+  glassSize: { min: 50, max: 160, step: 1, unit: "%", label: "Glass size (% of the drawn glass)" },
+  glassHeight: { min: 60, max: 160, step: 1, unit: "%", label: "Glass height (%)" },
+  glassWidth: { min: 60, max: 160, step: 1, unit: "%", label: "Glass diameter (%)" },
+  glassX: { min: -60, max: 60, step: 1, unit: "%", label: "Glass position, sideways (% of the tube height)" },
+  glassZ: { min: -40, max: 40, step: 1, unit: "%", label: "Glass position, front and back (% of the tube height)" },
+  tubeScale: { min: 60, max: 150, step: 1, unit: "%", label: "Tube size on stage (%)" },
+  tubeHeight: { min: 70, max: 140, step: 1, unit: "%", label: "Tube height on stage (% of the real height)" },
+  tubeDiameter: { min: 70, max: 140, step: 1, unit: "%", label: "Tube diameter on stage (% of the real diameter)" },
+  tubeX: { min: -40, max: 40, step: 1, unit: "%", label: "Tube position in the hero, sideways (% of its height)" },
+  tubeY: { min: -40, max: 40, step: 1, unit: "%", label: "Tube position in the hero, up and down (% of its height)" },
+  tabletThickness: { min: 8, max: 45, step: 1, unit: "%", label: "Tablet thickness (% of the tube diameter)" },
+  tabletDiameter: { min: 50, max: 100, step: 1, unit: "%", label: "Tablet diameter (% of the tube's bore)" },
+  tabletCount: { min: 0, max: 22, step: 1, unit: "", label: "Tablets in the tube (0: as many as fit)", integer: true },
+};
 
 /** Stage values checked and clamped, defaults where missing or invalid. */
 export function effStage(raw: unknown): Required<EffStage> {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
   const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : d);
   const D = EFF_DEFAULT_STAGE;
-  return {
-    glass: r.glass !== false,
-    glassSize: num(r.glassSize, 50, 160, D.glassSize),
-    tabletThickness: num(r.tabletThickness, 8, 45, D.tabletThickness),
-    tabletColor: hex(r.tabletColor, D.tabletColor),
-    speckleColor: hex(r.speckleColor, D.speckleColor),
-  };
+  const nums = Object.fromEntries(
+    Object.entries(EFF_STAGE_RANGES).map(([k, x]) => {
+      const v = r[k];
+      const n = typeof v === "number" && Number.isFinite(v) ? Math.min(x.max, Math.max(x.min, v)) : D[k as StageNumber];
+      return [k, x.integer ? Math.round(n) : n];
+    }),
+  ) as Record<StageNumber, number>;
+  return { glass: r.glass !== false, ...nums, tabletColor: hex(r.tabletColor, D.tabletColor), speckleColor: hex(r.speckleColor, D.speckleColor) };
 }
+
+/** Stage values that change the tube's or the tablets' geometry (the scene rebuilds for them). */
+export const EFF_STAGE_GEOMETRY = ["tubeScale", "tubeHeight", "tubeDiameter", "tabletThickness", "tabletDiameter", "tabletCount", "tabletColor", "speckleColor"] as const;
 
 /** The pieces as the site drew them before E3 (same positions, same colours). */
 export const EFF_DEFAULT_PARTS: EffPart[] = [
@@ -171,11 +231,10 @@ export function effFields(): { art: GroupField; assembly: GroupField; stage: Gro
     assembly: { kind: "group", label: "Exploded view", fields: { parts } },
     stage: {
       kind: "group",
-      label: "Hero: glass and tablets",
+      label: "Hero: glass, tube and tablets",
       fields: {
         glass: { kind: "boolean", label: "Show the glass of water" },
-        glassSize: { kind: "number", min: 50, max: 160, label: "Glass size (% of the drawn glass)" },
-        tabletThickness: { kind: "number", min: 8, max: 45, label: "Tablet thickness (% of the tube diameter)" },
+        ...Object.fromEntries(Object.entries(EFF_STAGE_RANGES).map(([k, x]) => [k, { kind: "number", min: x.min, max: x.max, step: x.step, unit: x.unit, slider: true, ...(x.integer ? { integer: true } : {}), label: x.label } satisfies NumberField])),
         tabletColor: text("Tablet colour (hex)", 7),
         speckleColor: text("Tablet speckle colour (hex)", 7),
       },

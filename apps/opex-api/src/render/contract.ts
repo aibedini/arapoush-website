@@ -24,7 +24,27 @@ const Scene = z
     tablet: z.string().optional(),
     crown: z.string().optional(),
     parts: z.object({ spiral: z.array(ScenePart), plain: z.array(ScenePart) }).describe("Exploded pieces per cap variant, top to bottom."),
-    stage: z.object({ glass: z.boolean(), glassSize: z.number(), tabletThickness: z.number(), tabletColor: z.string(), speckleColor: z.string() }).optional().describe("The hero's glass and tablets (E4)."),
+    stage: z
+      .object({
+        glass: z.boolean(),
+        glassSize: z.number(),
+        glassHeight: z.number().optional(),
+        glassWidth: z.number().optional(),
+        glassX: z.number().optional(),
+        glassZ: z.number().optional(),
+        tubeScale: z.number().optional(),
+        tubeHeight: z.number().optional(),
+        tubeDiameter: z.number().optional(),
+        tubeX: z.number().optional(),
+        tubeY: z.number().optional(),
+        tabletThickness: z.number(),
+        tabletDiameter: z.number().optional(),
+        tabletCount: z.number().int().optional(),
+        tabletColor: z.string(),
+        speckleColor: z.string(),
+      })
+      .optional()
+      .describe("The hero's glass, tube and tablets (E4, E6): sizes in percent, positions in percent of the tube height, tabletCount 0 = as many as fit. Size renders keep the real millimetres."),
     capModel: z.object({ src: z.string(), diameter: z.number(), variants: z.array(z.string()) }).optional().describe("The real cap model (E5): replaces the drawn cap and cage for its variants."),
   })
   .describe("Print, marks and exploded parts from the draft (site paths); the renderer passes it to window.__effScene.setContent. Absent on jobs queued before E2.");

@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { getAt } from "@arapoush/schema";
+import { EFF_DEFAULT_STAGE, getAt } from "@arapoush/schema";
 import { testApp, signIn, stepUp, as } from "../testing.ts";
 import { partLookup, renderInput, touchesRender } from "./routes.ts";
 
@@ -64,7 +64,7 @@ test("render input: the print, marks and exploded parts go to the renderer, stud
   assert.deepEqual(input.scene?.parts.spiral.map((p) => p.id), ["cap", "tip"]);
   assert.deepEqual(input.scene?.parts.plain.map((p) => p.id), ["cap", "seal", "tip"], "unapproved models and hidden parts are left out");
   assert.equal(input.scene?.parts.spiral[1]?.mount?.kind, "closure", "an operator-defined kind is placed by its role");
-  assert.deepEqual(input.scene?.stage, { glass: false, glassSize: 160, tabletThickness: 20, tabletColor: "#f6f3ec", speckleColor: "#e8893a" }, "stage values clamped, bad colours default");
+  assert.deepEqual(input.scene?.stage, { ...EFF_DEFAULT_STAGE, glass: false, glassSize: 160 }, "stage values clamped, bad colours default");
   assert.equal(input.scene?.parts.plain[1]?.mount?.src, "/media/ast_01ABCDEFGHJKMNPQRSTVWXYZ02.glb");
 });
 
