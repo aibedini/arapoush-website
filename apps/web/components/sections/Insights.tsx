@@ -27,8 +27,8 @@ export default function Insights({ t, locale, posts }: SectionProps) {
   const [atEnd, setAtEnd] = useState(false);
   const fmt = new Intl.DateTimeFormat(localeMeta[locale].intl, { year: "numeric", month: "short", day: "numeric" });
   const blogHref = t.nav.journal ? `/${locale}/blog` : null;
-  // Real journal posts once there are three to fill the row; until then the section's own teasers.
-  const items = posts && posts.length >= 3 && t.nav.journal
+  // Real journal posts as soon as one is published; the section's own teasers only while the journal is empty or off.
+  const items = posts && posts.length > 0 && t.nav.journal
     ? posts.slice(0, 6).map((p, i) => ({
         id: p.id,
         date: p.publishedAt,

@@ -15,6 +15,7 @@ RUN pnpm --filter @arapoush/opex-renderer deploy --prod --legacy /out
 
 FROM node:22-alpine
 # Chromium from Alpine (security updates with the base image), fonts for the logo texture.
+# Newer Alpine chromium deps already create a system `render` group (GPU devices); reuse it.
 RUN apk add --no-cache chromium nss freetype harfbuzz ttf-freefont font-noto tini \
   && (grep -q '^render:' /etc/group || addgroup -S render) \
   && (id -u render >/dev/null 2>&1 || adduser -S render -G render)
