@@ -59,6 +59,8 @@ test("every documented route answers as its contract says", async () => {
     assert.ok(asset.id, JSON.stringify(asset));
     await ok("GET", "/v1/manage/media?q=dot", R);
     await ok("GET", `/v1/manage/media/${asset.url.split("/").pop()}/raw`, R);
+    await ok("PATCH", `/v1/manage/media/${asset.id}`, A, { name: "dot-renamed.png" });
+    await ok("POST", `/v1/manage/media/${asset.id}/edit`, A, { crop: { x: 0, y: 0, width: 4, height: 8 }, rotate: 90 });
 
     // ── OAuth metadata ──
     await ok("GET", "/.well-known/jwks.json", {});

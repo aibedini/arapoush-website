@@ -157,6 +157,8 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   // Media
   "POST /v1/manage/media": "media.upload",
   "GET /v1/manage/media": "media.read",
+  "POST /v1/manage/media/:id/edit": "media.upload",
+  "PATCH /v1/manage/media/:id": "media.upload",
   "GET /v1/manage/media/:file/raw": "media.read",
   // Catalogue and renders
   "POST /v1/manage/catalogue/tube/models": "catalogue.write",

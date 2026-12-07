@@ -136,6 +136,8 @@ export const ACTION: Record<string, string> = {
   "oauth.refresh.reuse_detected": "استفادهٔ دوباره از توکن (هشدار)",
   "media.upload": "بارگذاری رسانه",
   "media.rejected": "رسانهٔ ردشده",
+  "media.edit": "ویرایش رسانه (کپی جدید)",
+  "media.rename": "تغییر نام رسانه",
   "audit.verify": "بررسی زنجیرهٔ گزارش",
   "audit.export": "خروجی گزارش",
 };

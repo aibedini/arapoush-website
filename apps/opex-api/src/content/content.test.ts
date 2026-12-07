@@ -400,3 +400,42 @@ test("backfill: hero posters rendered before the real cap move to the new render
     await t.close();
   }
 });
+
+test("media: edits are saved as a new asset (crop, rotate, flip); renames keep the URL", async () => {
+  const t = await testApp(env(), { seed: true });
+  try {
+    const op = await signIn(t.app, t, "operator");
+    const viewer = await signIn(t.app, t, "viewer");
+    const boundary = "----opex";
+    const png = await sharp({ create: { width: 300, height: 200, channels: 4, background: { r: 200, g: 10, b: 10, alpha: 1 } } }).png().toBuffer();
+    const payload = Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="red.png"\r\nContent-Type: image/png\r\n\r\n`), png, Buffer.from(`\r\n--${boundary}--\r\n`)]);
+    const src = (await t.app.inject({ method: "POST", url: "/v1/manage/media?compress=original", headers: { ...as(op), "content-type": `multipart/form-data; boundary=${boundary}` }, payload })).json();
+    const edit = (body: object, who = op) => t.app.inject({ method: "POST", url: `/v1/manage/media/${src.id}/edit`, headers: as(who), payload: body });
+
+    // Rotating 90° makes the image 200×300; the crop reads that frame.
+    const r = await edit({ rotate: 90, crop: { x: 0, y: 100, width: 200, height: 150 } });
+    assert.equal(r.statusCode, 200, r.body);
+    const copy = r.json();
+    assert.notEqual(copy.id, src.id, "the original never changes");
+    assert.equal(copy.mime, "image/png", "original compression keeps the format");
+    assert.equal(copy.width, 200);
+    assert.equal(copy.height, 150);
+    assert.equal(copy.original_name, "red-edit.png");
+    const named = (await edit({ flip_h: true, name: "red-mirror.png", compress: "max" })).json();
+    assert.equal(named.original_name, "red-mirror.png");
+    assert.equal(named.mime, "image/webp");
+
+    assert.equal((await edit({ crop: { x: 250, y: 0, width: 100, height: 10 } })).json().code, "BAD_CROP");
+    assert.equal((await edit({ rotate: 45 })).statusCode, 400);
+    assert.equal((await edit({ rotate: 90 }, viewer)).statusCode, 403);
+
+    const ren = await t.app.inject({ method: "PATCH", url: `/v1/manage/media/${src.id}`, headers: as(op), payload: { name: "  قرمز.png " } });
+    assert.equal(ren.json().original_name, "قرمز.png");
+    const found = (await t.app.inject({ method: "GET", url: `/v1/manage/media?q=${encodeURIComponent("قرمز")}`, headers: { cookie: op.cookie } })).json();
+    assert.equal(found[0].id, src.id);
+    const missing = await t.app.inject({ method: "PATCH", url: "/v1/manage/media/ast_00000000000000000000000000", headers: as(op), payload: { name: "x" } });
+    assert.equal(missing.statusCode, 404);
+  } finally {
+    await t.close();
+  }
+});

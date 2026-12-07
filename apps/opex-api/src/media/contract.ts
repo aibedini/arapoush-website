@@ -4,6 +4,18 @@ import { COMPRESSION } from "./inspect.ts";
 
 export const AssetSchema = z.object({ id: z.string(), url: z.string(), mime: z.string(), bytes: z.number(), width: z.number().nullable(), height: z.number().nullable(), status: z.string(), scan: z.string() }).meta({ id: "Asset" });
 const File = z.object({ file: z.string().regex(/^ast_[0-9A-Z]{26}\.\w+$/).describe("ast_….webp | .jpg | .png | .gif | .avif | .svg | .pdf | .ai | .glb (3D models) | .mp4 | .webm | .woff2 | .woff | .ttf | .otf") });
+const AssetId = z.object({ id: z.string().regex(/^ast_[0-9A-Z]{26}$/).describe("Asset id (ast_…)") });
+const EditBody = z.object({
+  crop: z
+    .object({ x: z.number().int().min(0), y: z.number().int().min(0), width: z.number().int().min(1), height: z.number().int().min(1) })
+    .optional()
+    .describe("Pixels of the rotated and flipped image. Omit to keep the whole image."),
+  rotate: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0).describe("Clockwise degrees."),
+  flip_h: z.boolean().default(false).describe("Mirror left to right."),
+  flip_v: z.boolean().default(false).describe("Mirror top to bottom."),
+  name: z.string().trim().min(1).max(200).optional().describe("Library name of the copy (default: the original name with “-edit”)."),
+  compress: z.enum(COMPRESSION).default("original").describe("As in uploadMedia; `original` keeps the source format at full quality."),
+});
 const Bytes = { description: "The file.", contentType: "application/octet-stream" };
 
 const S = "media/routes.ts";
@@ -55,6 +67,49 @@ export const MEDIA = {
         schema: z.array(z.object({ id: z.string(), mime: z.string(), bytes: z.number(), width: z.number().nullable(), height: z.number().nullable(), original_name: z.string(), status: z.string(), scan: z.string().nullable(), public: z.boolean(), created_at: Iso, uploaded_by: z.string().nullable() })),
       },
     },
+  }),
+  edit: route({
+    id: "editMedia",
+    method: "POST",
+    path: "/v1/manage/media/:id/edit",
+    audience: "manage",
+    tags,
+    summary: "Save an edited copy of an image (crop, rotate, flip)",
+    description:
+      "Raster images only (JPEG, PNG, WebP, AVIF, GIF; animated images keep their first frame). The transform runs in this order: `rotate` (clockwise), `flip_h`, `flip_v`, then `crop` in pixels of the rotated and flipped image. The original is never changed (an asset id never changes content): the result is stored as a new asset, inspected and scanned like an upload, then compressed as `compress` asks (default `original`: the source format at full quality). An identical result returns the existing asset.",
+    auth: "session",
+    role: "operator",
+    source: S,
+    params: AssetId,
+    body: EditBody,
+    requestExample: { crop: { x: 120, y: 0, width: 1600, height: 900 }, rotate: 0, flip_h: false, name: "hero-16x9.webp", compress: "original" },
+    rateLimit: "60 per hour per IP",
+    responses: { 200: { description: "The new (or identical existing) asset.", schema: AssetSchema.extend({ original_name: z.string() }) } },
+    errors: [
+      { status: 404, code: "NOT_FOUND", when: "No such asset, or its file is missing." },
+      { status: 400, code: "NOT_EDITABLE", when: "Not a raster image (SVG, PDF, video, font, 3D model)." },
+      { status: 400, code: "BAD_CROP", when: "The crop rectangle falls outside the rotated image." },
+      { status: 400, code: "MEDIA_REJECTED", when: "The result failed inspection or the scanner is down." },
+    ],
+    audit: ["media.edit", "media.upload"],
+  }),
+  rename: route({
+    id: "renameMedia",
+    method: "PATCH",
+    path: "/v1/manage/media/:id",
+    audience: "manage",
+    tags,
+    summary: "Rename an asset in the library",
+    description: "Changes only the name shown in the library and used by search. The public URL (`/media/<id>.<ext>`) stays the same.",
+    auth: "session",
+    role: "operator",
+    source: S,
+    params: AssetId,
+    body: z.object({ name: z.string().trim().min(1).max(200) }),
+    requestExample: { name: "cover-tube-white.webp" },
+    responses: { 200: { description: "Renamed.", schema: z.object({ id: z.string(), original_name: z.string() }) } },
+    errors: [{ status: 404, code: "NOT_FOUND", when: "No such asset." }],
+    audit: ["media.rename"],
   }),
   raw: route({
     id: "getMediaRaw",

@@ -1,8 +1,9 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import sharp from "sharp";
 import path from "node:path";
 import type { Deps } from "../app.ts";
 import { audit, type Actor, type RequestInfo } from "../audit/audit.ts";
-import { badRequest } from "../http/problem.ts";
+import { badRequest, notFound } from "../http/problem.ts";
 import { sha256, ulid } from "../ids.ts";
 import { checkPdf, checkSvg, clamScan, MIME, PASSTHROUGH, reencode, Rejected, sniff, type Compression, type Kind } from "./inspect.ts";
 
@@ -93,3 +94,55 @@ export async function ingest(deps: Deps, o: { buf: Buffer; name: string; actor: 
 }
 
 export const extOf = (mime: string) => EXT_OF[mime] ?? "webp";
+
+const EDITABLE = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
+export type Edit = { crop?: { x: number; y: number; width: number; height: number }; rotate: 0 | 90 | 180 | 270; flip_h: boolean; flip_v: boolean; name?: string; compress: Compression };
+
+/** Name of an edited copy: `photo.png` → `photo-edit.png`. */
+export const editName = (name: string) => {
+  const m = /^(.*?)(\.[a-z0-9]{2,5})?$/i.exec(name)!;
+  return `${m[1]}-edit${m[2] ?? ""}`.slice(0, 200);
+};
+
+/**
+ * Saves an edited copy of a raster image: rotate (clockwise), flip, then crop in the rotated frame.
+ * The source never changes; the result goes through `ingest` like an upload (inspection, scan,
+ * compression, de-duplication), so it gets its own id and URL.
+ */
+export async function editAsset(deps: Deps, o: { id: string; edit: Edit; actor: Actor; request: RequestInfo }) {
+  const { db, config } = deps;
+  const tenant = config.TENANT;
+  const [src] = await db.q<{ id: string; mime: string; original_name: string | null }>(`SELECT id, mime, original_name FROM assets WHERE id = $1 AND tenant_id = $2 AND status = 'clean'`, [o.id, tenant]);
+  if (!src) throw notFound("Media");
+  if (!EDITABLE.includes(src.mime)) throw badRequest("NOT_EDITABLE", "Only raster images (JPEG, PNG, WebP, AVIF, GIF) can be edited");
+  const file = path.join(config.MEDIA_DIR, `${src.id}.${extOf(src.mime)}`);
+  if (!existsSync(file)) throw notFound("Media");
+
+  const { crop, rotate, flip_h, flip_v } = o.edit;
+  let img = sharp(readFileSync(file), { limitInputPixels: 50_000_000, failOn: "error" }).rotate();
+  if (rotate) img = img.rotate(rotate);
+  if (flip_h) img = img.flop();
+  if (flip_v) img = img.flip();
+  // Bake rotation and flips first, so the crop reads the frame the editor showed.
+  const { data, info } = await img.png().toBuffer({ resolveWithObject: true });
+  let out = sharp(data);
+  if (crop) {
+    if (crop.x + crop.width > info.width || crop.y + crop.height > info.height) throw badRequest("BAD_CROP", `Crop falls outside the ${info.width}×${info.height} image`);
+    out = out.extract({ left: crop.x, top: crop.y, width: crop.width, height: crop.height });
+  }
+  // Keep the source format (lossless or full quality) so `original` does not change it.
+  const kind = src.mime.split("/")[1];
+  const buf =
+    kind === "jpeg"
+      ? await out.jpeg({ quality: 100, chromaSubsampling: "4:4:4" }).toBuffer()
+      : kind === "webp"
+        ? await out.webp({ lossless: true }).toBuffer()
+        : kind === "avif"
+          ? await out.avif({ lossless: true }).toBuffer()
+          : await out.png().toBuffer();
+  const name = o.edit.name ?? editName(src.original_name ?? `${src.id}.${extOf(src.mime)}`);
+  const asset = await ingest(deps, { buf, name, actor: o.actor, request: o.request, compress: o.edit.compress, allow: ["jpeg", "png", "webp", "avif"] });
+  await db.tx((q) => audit(q, tenant, { action: "media.edit", actor: o.actor, request: o.request, resource: { type: "asset", id: asset.id, from: src.id, crop: crop ?? null, rotate, flip_h, flip_v } }));
+  const [row] = await db.q<{ original_name: string | null }>(`SELECT original_name FROM assets WHERE id = $1`, [asset.id]);
+  return { ...asset, original_name: row?.original_name ?? name };
+}
