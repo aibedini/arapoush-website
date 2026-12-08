@@ -335,6 +335,22 @@
               }
             }
           },
+          "403": {
+            "description": "`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "MODULE_NOT_LICENSED",
+                  "status": 403,
+                  "code": "MODULE_NOT_LICENSED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`RATE_LIMITED`: More than 30 per minute per IP.",
             "content": {
@@ -469,6 +485,22 @@
           "401": {
             "description": "Wrong password or code (the HTML form again, with an error); or the sign-in step expired."
           },
+          "403": {
+            "description": "`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "MODULE_NOT_LICENSED",
+                  "status": 403,
+                  "code": "MODULE_NOT_LICENSED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`RATE_LIMITED`: More than 10 per minute per IP.",
             "content": {
@@ -572,6 +604,22 @@
                   "title": "UNAUTHENTICATED",
                   "status": 401,
                   "code": "UNAUTHENTICATED",
+                  "instance": "req_01J…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "MODULE_NOT_LICENSED",
+                  "status": 403,
+                  "code": "MODULE_NOT_LICENSED",
                   "instance": "req_01J…"
                 }
               }
@@ -876,7 +924,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1040,7 +1088,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`GRANT_DENIED`: An item touches a field, locale or action you have no grant for.\n\n`FIELD_LOCKED`: An item touches a locked or operator-only field.",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.\n\n`GRANT_DENIED`: An item touches a field, locale or action you have no grant for.\n\n`FIELD_LOCKED`: An item touches a locked or operator-only field.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1347,7 +1395,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1526,7 +1574,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1689,7 +1737,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`GRANT_DENIED`: No cr.withdraw grant.",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.\n\n`GRANT_DENIED`: No cr.withdraw grant.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1885,7 +1933,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`GRANT_DENIED`: No read grant on this type.",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.\n\n`GRANT_DENIED`: No read grant on this type.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2098,7 +2146,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`GRANT_DENIED`: No read grant on this type.",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.\n\n`GRANT_DENIED`: No read grant on this type.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2309,7 +2357,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2475,7 +2523,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`GRANT_DENIED`: No media.upload grant.",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.\n\n`GRANT_DENIED`: No media.upload grant.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2651,7 +2699,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2722,6 +2770,22 @@
                     "type": "string"
                   },
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "title": "MODULE_NOT_LICENSED",
+                  "status": 403,
+                  "code": "MODULE_NOT_LICENSED",
+                  "instance": "req_01J…"
                 }
               }
             }
@@ -2863,7 +2927,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3021,7 +3085,7 @@
             }
           },
           "403": {
-            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).",
+            "description": "`SCOPE_DENIED`: The token lacks the scope this route needs.\n\n`NETWORK_DENIED`: The call does not come from the partner's allowed network (or mTLS certificate, when configured).\n\n`MODULE_NOT_LICENSED`: The partners module is not part of this install's licence.",
             "content": {
               "application/problem+json": {
                 "schema": {

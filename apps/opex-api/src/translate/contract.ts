@@ -21,6 +21,7 @@ const Refusals = [
   { status: 400, code: "SAME_LANGUAGE", when: "A target is the source language." },
   { status: 503, code: "AI_OFF", when: "No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server)." },
   { status: 502, code: "AI_FAILED", when: "The AI service failed or declined; try again (nothing was saved)." },
+  { status: 402, code: "AI_CREDIT_EXHAUSTED", when: "The prepaid AI credit is spent; the vendor tops it up." },
 ];
 const Result = z.object({
   segments: z.number().int().describe("Values sent for translation (summed over targets)."),

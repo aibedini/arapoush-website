@@ -14,7 +14,37 @@ export const OperatorPermissionsBody = z.strictObject({
 const Escalation = { status: 403, code: "ESCALATION", when: "You cannot give permissions you do not have." };
 const Unknown = { status: 400, code: "UNKNOWN_PERMISSION", when: "A permission key is not in the catalogue." };
 
+const Label = z.object({ en: z.string(), fa: z.string() });
+
 export const AUTHZ = {
+  license: route({
+    id: "getLicense",
+    method: "GET",
+    path: "/v1/manage/license",
+    audience: "manage",
+    tags,
+    summary: "The licensed modules of this install",
+    description:
+      "OPEX is sold as modules. A module's console routes answer 403 MODULE_NOT_LICENSED without it (whatever the role says), and its public routes are closed. " +
+      "The licence is installed on the server with the CLI (`license:install`); no console route changes it.",
+    auth: "session",
+    role: "viewer",
+    source: S,
+    responses: {
+      200: {
+        description: "Licence state and every module with whether it is licensed.",
+        schema: z.object({
+          mode: z.enum(["unlicensed", "licensed", "invalid"]).describe("unlicensed: no licence installed and none required (every module runs); invalid: a licence is required or installed but does not hold (only core runs)."),
+          licensee: z.string().nullable(),
+          expiresAt: z.string().nullable(),
+          expired: z.boolean().describe("After the end date the console is read-only (403 LICENSE_EXPIRED on writes)."),
+          reason: z.string().nullable().describe("Why an invalid licence does not hold: missing, unsigned, bad_signature, other_tenant, other_domain, malformed."),
+          modules: z.array(z.object({ key: z.string(), label: Label, requires: z.array(z.string()), licensed: z.boolean() })),
+        }),
+        example: { mode: "licensed", licensee: "Arapoush", expiresAt: null, expired: false, reason: null, modules: [{ key: "core", label: { en: "OPEX core", fa: "هستهٔ OPEX" }, requires: [], licensed: true }, { key: "blog", label: { en: "OPEX magazine (blog)", fa: "مجلهٔ OPEX (بلاگ)" }, requires: [], licensed: false }] },
+      },
+    },
+  }),
   permissions: route({
     id: "listPermissions",
     method: "GET",
@@ -30,7 +60,7 @@ export const AUTHZ = {
       200: {
         description: "Catalogue, grouped by area.",
         schema: z.object({
-          permissions: z.array(z.object({ key: z.string(), group: z.string(), label: z.object({ en: z.string(), fa: z.string() }), danger: z.boolean().optional() })),
+          permissions: z.array(z.object({ key: z.string(), group: z.string(), module: z.string().describe("The module the permission belongs to (GET /v1/manage/license)."), label: z.object({ en: z.string(), fa: z.string() }), danger: z.boolean().optional() })),
           builtin: z.array(z.object({ key: z.string(), name: z.object({ en: z.string(), fa: z.string() }), permissions: z.array(z.string()) })),
           routes: z.record(z.string(), z.string()).describe("METHOD /path → permission"),
         }),

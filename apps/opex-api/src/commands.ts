@@ -8,6 +8,15 @@ import { seedContent } from "./content/seed.ts";
 import { exportArchive, verifyArchive } from "./audit/archive.ts";
 import { auditNow, SYSTEM_REQUEST } from "./audit/audit.ts";
 import { enqueueWebhook } from "./webhooks/outbox.ts";
+import { MODULE_KEYS, entitlements, forgetEntitlements, generateLicenseKeys, issueLicense, licenseView, readLicense, type LicensePayload } from "./authz/modules.ts";
+import { addCredit, creditView, setEnforced } from "./ai/credit.ts";
+
+const CLI_ACTOR = { kind: "system" as const, id: "cli", display: "CLI" };
+/** "--name value" options after the positional arguments. */
+const opt = (args: string[], name: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : undefined;
+};
 
 const b64 = (n: number) => randomBytes(n).toString("base64url");
 
@@ -81,6 +90,102 @@ export const COMMANDS: Record<string, (deps: Deps, args: string[]) => Promise<vo
       console.log(`${f}: ${r.ok ? "ok" : `FAILED (${r.reason})`}${db ? `, ${db}` : ""}`);
     }
     if (bad) process.exitCode = 2;
+  },
+
+  /**
+   * license:keygen — the vendor's licence key pair. Keep the private key off the customer's server;
+   * put the public key in OPEX_LICENSE_PUBLIC_KEY there.
+   */
+  "license:keygen": async () => {
+    const k = generateLicenseKeys();
+    console.log(`OPEX_LICENSE_PUBLIC_KEY=${k.publicKey}`);
+    console.log(`OPEX_LICENSE_PRIVATE_KEY=${k.privateKey}   # vendor only; never on the customer's server`);
+  },
+
+  /**
+   * license:issue --licensee <name> --modules a,b,c [--domains example.com] [--expires 2027-12-31] [--tenant t]
+   * Prints a licence token, signed with OPEX_LICENSE_PRIVATE_KEY when it is set. `--modules all` = every module.
+   */
+  "license:issue": async ({ config }, args) => {
+    const licensee = opt(args, "licensee");
+    const list = opt(args, "modules");
+    if (!licensee || !list) throw new Error("Usage: cli license:issue --licensee <name> --modules core,website,… | all [--domains a.com,b.com] [--expires YYYY-MM-DD] [--tenant t]");
+    const modules = list === "all" ? [...MODULE_KEYS] : list.split(",").map((m) => m.trim()).filter(Boolean);
+    const unknown = modules.filter((m) => !MODULE_KEYS.has(m));
+    if (unknown.length) throw new Error(`Unknown modules: ${unknown.join(", ")} (known: ${[...MODULE_KEYS].join(", ")})`);
+    const expires = opt(args, "expires");
+    if (expires && Number.isNaN(Date.parse(expires))) throw new Error("--expires is a date, e.g. 2027-12-31");
+    const payload: LicensePayload = {
+      v: 1,
+      licensee,
+      tenant: opt(args, "tenant") ?? config.TENANT,
+      domains: (opt(args, "domains") ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean),
+      modules: [...new Set(["core", ...modules])],
+      issuedAt: new Date().toISOString(),
+      expiresAt: expires ? new Date(expires).toISOString() : null,
+    };
+    const key = process.env.OPEX_LICENSE_PRIVATE_KEY;
+    if (!key) console.error("note: OPEX_LICENSE_PRIVATE_KEY is not set, so the licence is unsigned (accepted only while OPEX_LICENSE_PUBLIC_KEY is unset)");
+    console.log(issueLicense(payload, key));
+  },
+
+  /** license:install <token> — checks the token against this server's key and domain, then stores it. */
+  "license:install": async (deps, [tok]) => {
+    if (!tok) throw new Error("Usage: cli license:install <token>");
+    const r = readLicense(tok, deps.config.OPEX_LICENSE_PUBLIC_KEY?.trim() || undefined, { tenant: deps.config.TENANT, host: new URL(deps.config.SITE_URL).hostname });
+    if (!r.ok) throw new Error(`Licence refused: ${r.reason}`);
+    await deps.db.q(
+      `INSERT INTO licenses (tenant_id, token, installed_by) VALUES ($1,$2,'cli')
+       ON CONFLICT (tenant_id) DO UPDATE SET token = EXCLUDED.token, installed_by = EXCLUDED.installed_by, installed_at = clock_timestamp()`,
+      [deps.config.TENANT, tok.trim()],
+    );
+    await auditNow(deps.db, deps.config.TENANT, { action: "license.install", actor: CLI_ACTOR, request: SYSTEM_REQUEST, resource: { licensee: r.payload.licensee, modules: r.payload.modules, expiresAt: r.payload.expiresAt } });
+    forgetEntitlements();
+    console.log(`installed: ${r.payload.licensee}, modules ${r.payload.modules.join(", ")}${r.payload.expiresAt ? `, until ${r.payload.expiresAt}` : ""} (the API picks it up within 30 seconds)`);
+  },
+
+  /** license:show — what this install may use. */
+  "license:show": async ({ db, config }) => {
+    const v = licenseView(await entitlements(db.q, config));
+    console.log(`mode: ${v.mode}${v.licensee ? `, licensee: ${v.licensee}` : ""}${v.expiresAt ? `, expires: ${v.expiresAt}${v.expired ? " (EXPIRED)" : ""}` : ""}${v.reason ? `, reason: ${v.reason}` : ""}`);
+    for (const m of v.modules) console.log(`  ${m.licensed ? "✓" : "✗"} ${m.key.padEnd(14)} ${m.label.en}`);
+  },
+
+  /** license:uninstall — back to no licence (every module runs only while OPEX_LICENSE_PUBLIC_KEY is unset). */
+  "license:uninstall": async ({ db, config }) => {
+    await db.q(`DELETE FROM licenses WHERE tenant_id = $1`, [config.TENANT]);
+    await auditNow(db, config.TENANT, { action: "license.uninstall", actor: CLI_ACTOR, request: SYSTEM_REQUEST });
+    forgetEntitlements();
+    console.log("licence uninstalled");
+  },
+
+  /** ai-credit:topup <usd> [note] — adds prepaid AI credit and turns the limit on. */
+  "ai-credit:topup": async (deps, [usd, ...note]) => {
+    await addCredit(deps, "topup", Number(usd), note.join(" ") || null, "cli");
+    await auditNow(deps.db, deps.config.TENANT, { action: "ai.credit.topup", actor: CLI_ACTOR, request: SYSTEM_REQUEST, resource: { usd: Number(usd) } });
+    console.log(`balance: $${(await creditView(deps.db.q, deps.config.TENANT)).balanceUsd.toFixed(2)}`);
+  },
+
+  /** ai-credit:adjust <usd> [note] — a correction (negative takes credit away). */
+  "ai-credit:adjust": async (deps, [usd, ...note]) => {
+    await addCredit(deps, "adjust", Number(usd), note.join(" ") || null, "cli");
+    await auditNow(deps.db, deps.config.TENANT, { action: "ai.credit.adjust", actor: CLI_ACTOR, request: SYSTEM_REQUEST, resource: { usd: Number(usd) } });
+    console.log(`balance: $${(await creditView(deps.db.q, deps.config.TENANT)).balanceUsd.toFixed(2)}`);
+  },
+
+  /** ai-credit:show — balance and this month's usage. */
+  "ai-credit:show": async ({ db, config }) => {
+    const v = await creditView(db.q, config.TENANT);
+    console.log(`limit: ${v.enforced ? "on" : "off (unlimited)"}; balance $${v.balanceUsd.toFixed(4)}; topped up $${v.toppedUpUsd.toFixed(2)}; spent $${v.spentUsd.toFixed(4)} (this month $${v.monthSpentUsd.toFixed(4)})`);
+    for (const f of v.byFeature) console.log(`  ${f.feature.padEnd(14)} $${f.usd.toFixed(4)}  ${f.calls} jobs`);
+  },
+
+  /** ai-credit:limit on|off — off lets AI run past a zero balance (usage is still counted). */
+  "ai-credit:limit": async ({ db, config }, [state]) => {
+    if (state !== "on" && state !== "off") throw new Error("Usage: cli ai-credit:limit on|off");
+    await setEnforced(db.q, config.TENANT, state === "on");
+    await auditNow(db, config.TENANT, { action: "ai.credit.limit", actor: CLI_ACTOR, request: SYSTEM_REQUEST, resource: { enforced: state === "on" } });
+    console.log(`AI credit limit ${state}`);
   },
 
   /** Asks the website to refresh every page from OPEX (after a deploy or a restore). */

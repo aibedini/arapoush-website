@@ -5,6 +5,7 @@ import { requireOperator, requireStepUp } from "../auth/guards.ts";
 import { actorOf } from "../auth/principal.ts";
 import { badRequest, conflict, forbidden, notFound } from "../http/problem.ts";
 import { AUTHZ } from "./contract.ts";
+import { entitlements, licenseView, moduleOfPermission } from "./modules.ts";
 import { BUILTIN_ROLES, EDITABLE_BUILTIN, PERMISSIONS, PERMISSION_KEYS, ROUTE_PERMISSIONS, effectivePermissions } from "./permissions.ts";
 
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -24,8 +25,10 @@ export async function authzModule(app: FastifyInstance, deps: Deps) {
     if (missing.length) throw forbidden("ESCALATION", "You cannot give permissions you do not have", { missing });
   };
 
+  app.get("/v1/manage/license", { preHandler: requireOperator(deps) }, async () => licenseView(await entitlements(db.q, config)));
+
   app.get("/v1/manage/permissions", { preHandler: requireOperator(deps) }, async () => ({
-    permissions: PERMISSIONS,
+    permissions: PERMISSIONS.map((p) => ({ ...p, module: moduleOfPermission(p.key) ?? "core" })),
     builtin: Object.entries(BUILTIN_ROLES).map(([key, r]) => ({ key, name: r.name, permissions: r.permissions })),
     routes: ROUTE_PERMISSIONS,
   }));

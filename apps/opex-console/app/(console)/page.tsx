@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useApi } from "@/lib/hooks";
 import { actionLabel, ago, num, RESULT } from "@/lib/fa";
 import { ErrorNote, Loading, PageHead } from "@/components/ui";
+import AiCredit, { type Credit } from "@/components/AiCredit";
 
 type Dash = {
   crs: { pending?: number; rebase?: number; approved7d?: number };
@@ -38,6 +39,8 @@ function Stat({ k, v, s, tone, href }: { k: string; v: number | undefined; s?: s
 
 export default function Dashboard() {
   const { data, error, loading } = useApi<Dash>("/v1/manage/dashboard");
+  // The AI credit stays in sight: balance, state and this month's use.
+  const credit = useApi<Credit>("/v1/manage/ai/credit");
   return (
     <>
       <PageHead title="داشبورد" sub="وضعیت محتوا، درخواست‌های تغییر و امنیت در یک نگاه" />
@@ -57,6 +60,7 @@ export default function Dashboard() {
               <Stat k="دسترسی‌های ردشده (۲۴ ساعت)" v={data.security24h.denies} tone="bad" href="/audit?result=denied" />
               <Stat k="وب‌هوک‌های ناموفق" v={(data.webhooks.dead ?? 0) + (data.webhooks.retrying ?? 0)} s={`${num(data.webhooks.dead ?? 0)} متوقف`} tone="bad" />
             </div>
+            {credit.data && <AiCredit data={credit.data} />}
             <div className="cols-2">
               <section className="card" aria-labelledby="recent-h">
                 <div className="card-head">

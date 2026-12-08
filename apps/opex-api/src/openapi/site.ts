@@ -55,7 +55,7 @@ export const SITE: Record<string, RouteContract> = {
     method: "GET",
     path: "/api/opex/preview",
     summary: "Open a draft preview (link from the OPEX console or a partner preview)",
-    description: "Stores the signed token in an HttpOnly cookie (`opex_preview`, 30 minutes; SameSite=None over https so it works inside the console frame), turns on draft mode and redirects to `path`. With `edit=1` the visual editor's bridge loads too (`opex_edit` cookie). `exit=1` leaves preview.",
+    description: "Stores the signed token in an HttpOnly cookie (`opex_preview`, 30 minutes; SameSite=None over https so it works inside the console frame), turns on draft mode and redirects to `path`. With `edit=1` the visual editor's bridge loads too (`opex_edit` cookie), when OPEX allows it (`edit` in the preview answer: the visual_editor module is licensed and it is not a partner link). `exit=1` leaves preview.",
     source: "apps/web/app/api/opex/preview/route.ts",
     query: z.object({
       token: z.string().max(2000).optional(),

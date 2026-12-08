@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { latinSlug, LOCALE_INFO, type BlogBlock, type Locale } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
@@ -10,7 +10,8 @@ import { ingest } from "../media/service.ts";
 import { assertAi } from "../translate/ai.ts";
 import { AI } from "./contract.ts";
 import { ai as engine } from "./engine.ts";
-import { aiStatus, loadAiConfig, MASK, resolveAi, saveAiConfig, storedKey } from "./settings.ts";
+import { creditView, metered } from "./credit.ts";
+import { aiStatus, loadAiConfig, MASK, resolveAi, saveAiConfig, storedKey, type TextAi } from "./settings.ts";
 
 const BRAND =
   "Arapoush is an Iranian manufacturer of multi-layer (laminated) plastic tubes, seamless extruded tubes, effervescent tablet tubes and tube printing, for cosmetics, pharma, hygiene and food brands. Its journal publishes expert, practical articles for buyers and packaging engineers.";
@@ -76,6 +77,7 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
   const op = requireOperator(deps);
 
   app.get("/v1/manage/ai/status", { preHandler: viewer }, async () => aiStatus(deps));
+  app.get("/v1/manage/ai/credit", { preHandler: viewer }, async () => creditView(db.q, tenant));
   app.get("/v1/manage/ai/settings", { preHandler: viewer }, async () => loadAiConfig(deps));
   app.put("/v1/manage/ai/settings", { preHandler: op }, async (req) => {
     const body = AI.putSettings.body.parse(req.body);
@@ -87,7 +89,7 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
     const text = (await resolveAi(deps)).text;
     if (!text) return { ok: false, provider: null, model: null, error: "No text service is set up" };
     try {
-      const r = await engine.json(text, req.log, { system: "You check that an API key works.", user: 'Reply with {"ok": true}.', schema: z.object({ ok: z.boolean() }), maxTokens: 2000, effort: "low" });
+      const r = await metered(deps, "ai.test", req.principal!.id, () => engine.json(text, req.log, { system: "You check that an API key works.", user: 'Reply with {"ok": true}.', schema: z.object({ ok: z.boolean() }), maxTokens: 2000, effort: "low" }), { check: false });
       return { ok: r.ok === true, provider: text.provider, model: text.model, error: null };
     } catch (e) {
       return { ok: false, provider: text.provider, model: text.model, error: (e as Error).message.slice(0, 300) };
@@ -108,12 +110,12 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
     const b = AI.suggest.body.parse(req.body);
     const ai = await assertAi(deps);
     const lang = LOCALE_INFO[b.locale].name;
-    const r = await engine.json(ai, req.log, {
+    const r = await metered(deps, "blog.suggest", req.principal!.id, () => engine.json(ai, req.log, {
       system: `${BRAND} You are its SEO editor. Suggest search metadata for a journal article. Everything except slugEnglish is in ${lang}.`,
       user: `Title: ${b.title}\nExcerpt: ${b.excerpt}\nExisting tags: ${b.tags.slice(0, 200).join(", ") || "(none)"}\n\nArticle text:\n${b.text.slice(0, 40_000)}`,
       schema: Suggestion,
       effort: "low",
-    });
+    }));
     await auditNow(db, tenant, { action: "blog.ai.suggest", actor: actorOf(req), request: req.info, resource: { type: "blog_post", locale: b.locale, provider: ai.provider } });
     return {
       slug: latinSlug(r.slugEnglish).slice(0, 90),
@@ -130,6 +132,10 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
   app.post("/v1/manage/blog/ai/draft", { preHandler: op, config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (req) => {
     const b = AI.draft.body.parse(req.body);
     const ai = await assertAi(deps);
+    return metered(deps, "blog.draft", req.principal!.id, () => draft(req, b, ai));
+  });
+
+  async function draft(req: FastifyRequest, b: z.infer<typeof AI.draft.body>, ai: TextAi) {
     const lang = LOCALE_INFO[b.locale as Locale].name;
     const warnings: string[] = [];
     let material = "";
@@ -176,7 +182,7 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
       },
       warnings,
     };
-  });
+  }
 
   // ── Blog: a generated cover image ──
   app.post("/v1/manage/blog/ai/cover", { preHandler: op, config: { rateLimit: { max: 6, timeWindow: "1 minute" } } }, async (req) => {
@@ -187,7 +193,7 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
       `Editorial featured image for a packaging-industry journal article titled "${b.title}". ${b.topic ? `Topic: ${b.topic}. ` : ""}` +
       `${b.style || "Photorealistic studio or factory photography, clean modern composition, soft natural light, brand colours navy blue and warm orange as accents"}. ` +
       "Wide 3:2 landscape. No text, letters, logos, watermarks or brand names anywhere in the image.";
-    const buf = await engine.image(img, req.log, prompt);
+    const buf = await metered(deps, "blog.cover", req.principal!.id, () => engine.image(img, req.log, prompt));
     const asset = await ingest(deps, { buf, name: `ai-cover-${latinSlug(b.title).slice(0, 60) || "image"}.png`, actor: actorOf(req), request: req.info, allow: ["png", "jpeg", "webp"] });
     await auditNow(db, tenant, { action: "blog.ai.cover", actor: actorOf(req), request: req.info, resource: { type: "asset", id: asset.id, model: img.model } });
     return { image: { src: asset.url, ...(asset.width ? { width: asset.width } : {}), ...(asset.height ? { height: asset.height } : {}), alt: cut(b.title, 300) } };

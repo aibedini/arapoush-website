@@ -16,6 +16,7 @@ import { getAt, setAt } from "@arapoush/schema";
 import { applyItems } from "../cr/merge.ts";
 import { loadSettings, publicSettings } from "../settings/service.ts";
 import { mediaFiles, signMedia } from "../media/preview.ts";
+import { entitlements } from "../authz/modules.ts";
 
 /** Website page that shows each content type (first locale; the editor can switch language there). */
 export function pageFor(type: string, locale = "fa") {
@@ -138,6 +139,8 @@ export async function previewModule(app: FastifyInstance, deps: Deps) {
     const unpublished = partner || !used.length ? [] : await db.q<{ id: string }>(`SELECT id FROM assets WHERE tenant_id = $1 AND id = ANY($2::text[]) AND status = 'clean' AND NOT public`, [tenant, used.map((f) => f.split(".")[0]!)]);
     const ids = new Set(unpublished.map((a) => a.id));
     const signed = signMedia(config, entries, new Set(used.filter((f) => ids.has(f.split(".")[0]!))));
-    return { preview: true, cr: payload.cr ?? null, partner, entries: signed };
+    // The visual editor's in-place editing needs its module; without it the page opens as a plain preview.
+    const edit = !partner && (await entitlements(db.q, config)).modules.has("visual_editor");
+    return { preview: true, cr: payload.cr ?? null, partner, edit, entries: signed };
   });
 }

@@ -48,11 +48,23 @@ export function useAction() {
   return { busy, error, done, run, setError, setDone };
 }
 
-export type Me = { id: string; display: string; role: string; stepUpValid: boolean; permissions: string[]; mustChangePassword?: boolean };
+export type Me = {
+  id: string;
+  display: string;
+  role: string;
+  stepUpValid: boolean;
+  permissions: string[];
+  mustChangePassword?: boolean;
+  /** Modules this install is licensed for (an older API sends none: everything is open). */
+  modules?: string[];
+  license?: { mode: "unlicensed" | "licensed" | "invalid"; expired: boolean };
+};
 export const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext);
 /** One function of the console (S1): the API decides, the console only hides what would be refused. */
 export const can = (me: Me | null, perm: string) => !!me && (me.role === "super_admin" || me.permissions?.includes(perm));
+/** Whether a module of the product is licensed here (the API refuses its routes otherwise). */
+export const hasModule = (me: Me | null, module: string) => !!me && (!me.modules || me.modules.includes(module));
 const RANK: Record<string, number> = { viewer: 1, auditor: 2, operator: 3, super_admin: 4 };
 /** Built-in role rank (custom roles: decided by their permissions, see `can`). */
 export const atLeast = (me: Me | null, role: "viewer" | "auditor" | "operator" | "super_admin") => !!me && (RANK[me.role] ?? 0) >= RANK[role]!;

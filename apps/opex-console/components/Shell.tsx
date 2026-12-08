@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, onStepUp, setCsrf } from "@/lib/api";
-import { can, MeContext, type Me } from "@/lib/hooks";
+import { can, hasModule, MeContext, type Me } from "@/lib/hooks";
 import { ROLE } from "@/lib/fa";
 import { Dialog, ErrorNote, Loading } from "./ui";
 import {
@@ -35,6 +35,7 @@ import {
   Article,
   Translate,
   Sparkle,
+  SealCheck,
   Notebook,
   type Icon,
 } from "@phosphor-icons/react";
@@ -45,6 +46,8 @@ type Item = {
   icon: Icon;
   /** Shown when the operator has this permission (S1). */
   perm?: string;
+  /** Shown only when this module is licensed (the API refuses it otherwise). */
+  module?: string;
   external?: boolean;
 };
 /** Platform version, from lib/releases.json at build time (next.config.ts). */
@@ -56,24 +59,24 @@ const NAV: { group: string; items: Item[] }[] = [
     group: "کار روزانه",
     items: [
       { href: "/", label: "داشبورد", icon: SquaresFour, perm: "dashboard.read" },
-      { href: "/tickets", label: "صندوق تیکت‌ها", icon: Tray, perm: "tickets.read" },
+      { href: "/tickets", label: "صندوق تیکت‌ها", icon: Tray, perm: "tickets.read", module: "helpdesk" },
       { href: "/requests", label: "درخواست‌های تغییر", icon: GitPullRequest, perm: "cr.read" },
     ],
   },
   {
     group: "وب‌سایت",
     items: [
-      { href: "/blog", label: "بلاگ (مجله)", icon: Article, perm: "blog.read" },
-      { href: "/visual", label: "ویرایشگر بصری", icon: PaintBrush, perm: "preview.use" },
-      { href: "/slider", label: "اسلایدساز", icon: Slideshow, perm: "content.read" },
-      { href: "/fonts", label: "فونت‌ها", icon: TextAUnderline, perm: "content.read" },
+      { href: "/blog", label: "بلاگ (مجله)", icon: Article, perm: "blog.read", module: "blog" },
+      { href: "/visual", label: "ویرایشگر بصری", icon: PaintBrush, perm: "preview.use", module: "visual_editor" },
+      { href: "/slider", label: "اسلایدساز", icon: Slideshow, perm: "content.read", module: "slider" },
+      { href: "/fonts", label: "فونت‌ها", icon: TextAUnderline, perm: "content.read", module: "slider" },
       { href: "/content", label: "محتوا (فیلدها)", icon: TextAa, perm: "content.read" },
-      { href: "/translate", label: "ترجمه با هوش مصنوعی", icon: Translate, perm: "content.write" },
-      { href: "/catalogue", label: "کاتالوگ تیوب", icon: Package, perm: "catalogue.write" },
-      { href: "/studio", label: "استودیو سه‌بعدی", icon: Cube, perm: "catalogue.write" },
-      { href: "/forms", label: "فرم‌ها", icon: ListChecks, perm: "forms.read" },
+      { href: "/translate", label: "ترجمه با هوش مصنوعی", icon: Translate, perm: "content.write", module: "ai_translate" },
+      { href: "/catalogue", label: "کاتالوگ تیوب", icon: Package, perm: "catalogue.write", module: "tube" },
+      { href: "/studio", label: "استودیو سه‌بعدی", icon: Cube, perm: "catalogue.write", module: "studio_3d" },
+      { href: "/forms", label: "فرم‌ها", icon: ListChecks, perm: "forms.read", module: "forms" },
       { href: "/media", label: "رسانه", icon: Images, perm: "media.read" },
-      { href: "/seo", label: "سئو و هوش مصنوعی", icon: ChartLineUp, perm: "seo.read" },
+      { href: "/seo", label: "سئو و هوش مصنوعی", icon: ChartLineUp, perm: "seo.read", module: "seo" },
     ],
   },
   {
@@ -81,11 +84,12 @@ const NAV: { group: string; items: Item[] }[] = [
     items: [
       { href: "/settings", label: "تنظیمات سایت", icon: GearSix, perm: "settings.read" },
       { href: "/ai", label: "هوش مصنوعی (کلیدها)", icon: Sparkle, perm: "settings.read" },
+      { href: "/license", label: "ماژول‌ها و اعتبار", icon: SealCheck, perm: "dashboard.read" },
       { href: "/backups", label: "پشتیبان‌گیری", icon: Database, perm: "backup.read" },
-      { href: "/helpdesk", label: "تیم‌ها و پاسخ‌های آماده", icon: UsersThree, perm: "teams.read" },
+      { href: "/helpdesk", label: "تیم‌ها و پاسخ‌های آماده", icon: UsersThree, perm: "teams.read", module: "helpdesk" },
       { href: "/operators", label: "کاربران و دسترسی‌ها", icon: IdentificationCard, perm: "users.read" },
-      { href: "/partners", label: "شرکا (آراسی‌ام‌اس)", icon: Handshake, perm: "partners.read" },
-      { href: "/access", label: "دسترسی‌های شرکا", icon: Key, perm: "grants.read" },
+      { href: "/partners", label: "شرکا (آراسی‌ام‌اس)", icon: Handshake, perm: "partners.read", module: "partners" },
+      { href: "/access", label: "دسترسی‌های شرکا", icon: Key, perm: "grants.read", module: "partners" },
       { href: "/policies", label: "سیاست‌های تأیید", icon: ShieldCheck, perm: "policies.read" },
       { href: "/webhooks", label: "وب‌هوک‌ها", icon: PlugsConnected, perm: "webhooks.read" },
       { href: "/audit", label: "گزارش رویدادها", icon: ClockCounterClockwise, perm: "audit.read" },
@@ -213,7 +217,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               const items = g.items.filter((n) =>
                 me.mustChangePassword
                   ? n.href === "/account"
-                  : !n.perm || can(me, n.perm),
+                  : (!n.perm || can(me, n.perm)) && (!n.module || hasModule(me, n.module)),
               );
               if (!items.length) return null;
               return (

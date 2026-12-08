@@ -327,7 +327,7 @@ export async function blogCommunityModule(app: FastifyInstance, deps: Deps) {
     const src = rev?.data.translations[from];
     if (!src || !src.title) throw notFound("Source translation");
     const segs = toSegments(src);
-    const out = await translate(deps, req.log, { from, targets: [{ to, segments: segs }] });
+    const out = await translate(deps, req.log, { from, targets: [{ to, segments: segs }] }, req.principal!.id);
     await auditNow(db, tenant, { action: "blog.post.translate", actor: actorOf(req), request: req.info, resource: { type: "blog_post", id, from, to, segments: segs.length } });
     return fromSegments(src, out.get(to)!);
   });

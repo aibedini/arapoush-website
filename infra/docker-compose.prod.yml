@@ -78,6 +78,7 @@ services:
       BALE_API_URL: ${BALE_API_URL:-https://tapi.bale.ai}
       # Blog: AI translation drafts in the editor (optional).
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPEX_LICENSE_PUBLIC_KEY: ${OPEX_LICENSE_PUBLIC_KEY:-}
       SUPPORT_ADDRESS: ${SUPPORT_ADDRESS:-support@arapoush.com}
       SUPPORT_NAME: ${SUPPORT_NAME:-Arapoush}
       IMAP_URL: ${IMAP_URL:-}

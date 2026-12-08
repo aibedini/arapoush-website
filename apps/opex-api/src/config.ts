@@ -65,6 +65,12 @@ const Env = z.object({
   BACKUP_KEY: z.string().min(32).optional(),
   /** Address the SEO engine crawls (S5); inside Docker the site's internal URL. Default: SITE_URL. */
   SEO_CRAWL_URL: z.string().url().optional(),
+  /**
+   * Module licence (see authz/modules.ts): the vendor's Ed25519 public key (PEM, or base64 SPKI DER).
+   * When set, a licence signed with the matching private key is required: without one only the core
+   * module runs. Unset: an installed licence is read unsigned, and with none every module runs.
+   */
+  OPEX_LICENSE_PUBLIC_KEY: z.string().optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 

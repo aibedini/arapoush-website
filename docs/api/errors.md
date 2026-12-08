@@ -6,6 +6,7 @@ Generated from the route contracts by `pnpm docs:api`; do not edit.
 
 | Code | HTTP | Meaning | Routes |
 |---|---|---|---|
+| `AI_CREDIT_EXHAUSTED` | 402 | The prepaid AI credit is spent; the vendor tops it up. / The prepaid AI credit is spent (`balanceUsd`); the vendor tops it up. | 7 routes |
 | `AI_FAILED` | 502 | The AI service failed or declined; try again. / The AI service failed or declined; try again (nothing was saved). / The provider refused (wrong key) or did not answer. | 8 routes |
 | `AI_IMAGE_OFF` | 503 | No image service is set up (Settings → AI). | `POST /v1/manage/blog/ai/cover` |
 | `AI_NO_INPUT` | 400 | No links (links mode) or no topic (topic mode), or none of the links could be read. | `POST /v1/manage/blog/ai/draft` |
@@ -43,11 +44,13 @@ Generated from the route contracts by `pnpm docs:api`; do not edit.
 | `JOB_STATE` | 409 | The job is not running (finished, failed or superseded). | `POST /v1/render/jobs/:id/assets`<br>`POST /v1/render/jobs/:id/complete`<br>`POST /v1/render/jobs/:id/fail` |
 | `KEY_TAKEN` | 400 | A team with this key exists. | `POST /v1/manage/teams` |
 | `LAST_ADMIN` | 409 | The last active super admin cannot be deleted. / The last active super admin cannot be demoted or disabled. | `DELETE /v1/manage/operators/:id`<br>`PATCH /v1/manage/operators/:id` |
+| `LICENSE_EXPIRED` | 403 | The licence has expired: the console is read-only until a new one is installed. | 107 routes |
 | `MEDIA_NOT_CLEAN` | 400 | Some media is not scanned clean yet (`assets`). / Some media is not scanned clean yet. / A referenced image is not scanned clean yet. | `POST /v1/manage/blog/posts/:id/publish`<br>`POST /v1/manage/entries/:type/publish`<br>`POST /v1/manage/entries/:type/rollback` |
 | `MEDIA_REJECTED` | 400 | Type not allowed, active content, unreadable, malware, or the scanner is down (`detail` says which). / The result failed inspection or the scanner is down. / Type not allowed, active content, unreadable file or malware (`detail` says which). | `POST /v1/manage/blog/ai/cover`<br>`POST /v1/manage/media`<br>`POST /v1/manage/media/:id/edit`<br>`POST /v1/partner/media`<br>`POST /v1/render/jobs/:id/assets` |
 | `MFA_ENROLLED` | 409 | An authenticator is already set up. | `POST /v1/manage/auth/mfa/enroll` |
+| `MODULE_NOT_LICENSED` | 403 | The route belongs to a module this install's licence does not include (`modules` lists it). / The partners module is not part of this install's licence. | 186 routes |
 | `MOUNTING_REQUIRED` | 400 | Set the mounting first: a model is never placed by guess. / Set the mounting first: a part is never placed by guess. | `POST /v1/manage/catalogue/parts/:id/approve`<br>`POST /v1/manage/catalogue/tube/models/:id/approve` |
-| `NETWORK_DENIED` | 403 | The caller's network is not in CONSOLE_ALLOWED_CIDRS. / The call does not come from the partner's allowed network (or mTLS certificate, when configured). | 193 routes |
+| `NETWORK_DENIED` | 403 | The caller's network is not in CONSOLE_ALLOWED_CIDRS. / The call does not come from the partner's allowed network (or mTLS certificate, when configured). | 195 routes |
 | `NEWSLETTER_OFF` | 403 | The newsletter is switched off. | `POST /v1/delivery/blog/subscribe` |
 | `NO_BOT` | 400 | The bot for this messenger is not set up. / The bot is not set up. | `GET /v1/manage/helpdesk/bots/:channel/chats`<br>`POST /v1/manage/me/prefs/test` |
 | `NO_CHART` | 400 | None of the files could be read as a size chart (`warnings` says why). | `POST /v1/manage/catalogue/tube/import` |
@@ -57,18 +60,18 @@ Generated from the route contracts by `pnpm docs:api`; do not edit.
 | `NO_FILE` | 400 | No file part. / Body is not application/octet-stream. | `POST /v1/manage/media`<br>`POST /v1/partner/media`<br>`POST /v1/render/jobs/:id/assets` |
 | `NOT_A_BACKUP` | 400 | The file is not an OPEX backup, the key is wrong or it is damaged. | `POST /v1/manage/backups/restore` |
 | `NOT_EDITABLE` | 400 | Not a raster image (SVG, PDF, video, font, 3D model). | `POST /v1/manage/media/:id/edit` |
-| `NOT_FOUND` | 404 | No such session. / No such operator (or it was deleted). / No such operator. | 112 routes |
+| `NOT_FOUND` | 404 | No such session. / No such operator (or it was deleted). / No such operator. | 117 routes |
 | `NOT_YOUR_POST` | 403 | The post was written by someone else and you lack blog.edit_others. / Someone else's post and you lack blog.edit_others. | `POST /v1/manage/blog/posts/:id/submit`<br>`POST /v1/manage/blog/posts/:id/translate`<br>`POST /v1/manage/translate/blog/:id`<br>`PUT /v1/manage/blog/posts/:id` |
 | `NOTHING_LIVE` | 400 | No translation is enabled and complete (title, slug, body). | `POST /v1/manage/blog/posts/:id/publish` |
 | `NOTHING_TO_CHANGE` | 400 | No fields given. | `PATCH /v1/manage/partners/:id` |
 | `NOTHING_TO_PUBLISH` | 400 | No draft. | `POST /v1/manage/entries/:type/publish` |
 | `OTHER_TENANT` | 400 | The backup belongs to another tenant. | `POST /v1/manage/backups/restore` |
-| `PASSWORD_CHANGE_REQUIRED` | 403 | Signed in with a temporary password: change it (POST /v1/manage/auth/password) first. | 168 routes |
+| `PASSWORD_CHANGE_REQUIRED` | 403 | Signed in with a temporary password: change it (POST /v1/manage/auth/password) first. | 169 routes |
 | `PATH_NOT_FOUND` | 400 | A path does not exist in the draft. / An item path does not exist in the draft. | `PATCH /v1/manage/entries/:type`<br>`POST /v1/partner/change-requests` |
 | `POLICY_TOO_BROAD` | 400 | Auto-approve policies must name the content types they cover. | `POST /v1/manage/policies`<br>`PUT /v1/manage/policies/:id` |
 | `PRIVATE_ADDRESS` | 400 | The URL resolves to an internal address (production). | `PUT /v1/manage/partners/:id/webhook` |
-| `RATE_LIMITED` | 429 | More than 600 requests per minute from one IP. / More than 10 per minute per IP. / More than 6 per hour. | 227 routes |
-| `ROLE_DENIED` | 403 | The caller lacks the `audit.read` permission (role + own additions − removals). / The caller lacks the `audit.export` permission (role + own additions − removals). / The caller lacks the `dashboard.read` permission (role + own additions − removals). | 168 routes |
+| `RATE_LIMITED` | 429 | More than 600 requests per minute from one IP. / More than 10 per minute per IP. / More than 6 per hour. | 229 routes |
+| `ROLE_DENIED` | 403 | The caller lacks the `audit.read` permission (role + own additions − removals). / The caller lacks the `audit.export` permission (role + own additions − removals). / The caller lacks the `dashboard.read` permission (role + own additions − removals). | 169 routes |
 | `ROLE_EXISTS` | 409 | The key is taken (or is a built-in role). | `POST /v1/manage/roles` |
 | `ROLE_IN_USE` | 409 | Operators still have this custom role. | `DELETE /v1/manage/roles/:key` |
 | `ROLE_LOCKED` | 403 | The super_admin role always has every permission. | `PUT /v1/manage/roles/:key` |
@@ -87,7 +90,7 @@ Generated from the route contracts by `pnpm docs:api`; do not edit.
 | `TOO_MANY_INQUIRIES` | 429 | This visitor IP sent more than the form's limit in 10 minutes. | `POST /v1/delivery/forms/:slug` |
 | `TOO_MANY_LINKS` | 400 | More links than the blog allows. | `POST /v1/delivery/blog/comments` |
 | `TUBE_CLOSURE` | 400 | A tube closure: approve it with `/v1/manage/catalogue/tube/models/:id/approve`. | `POST /v1/manage/catalogue/parts/:id/approve` |
-| `UNAUTHENTICATED` | 401 | No valid console session. / Wrong email or password, account locked or not active (same message for all). / Challenge expired; sign in again. | 215 routes |
+| `UNAUTHENTICATED` | 401 | No valid console session. / Wrong email or password, account locked or not active (same message for all). / Challenge expired; sign in again. | 217 routes |
 | `UNKNOWN_ASSET` | 400, 403 | A value names an asset that is not yours and not public. / An asset was not uploaded by the renderer. | `POST /v1/partner/change-requests`<br>`POST /v1/render/jobs/:id/complete` |
 | `UNKNOWN_FORM` | 400 | No published form with this slug. | `POST /v1/delivery/forms/:slug` |
 | `UNKNOWN_ITEM` | 400 | A decision names an item not in this request. / No such set item. | `POST /v1/manage/change-requests/:id/amend`<br>`POST /v1/manage/change-requests/:id/approve` |
