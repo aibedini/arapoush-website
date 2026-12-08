@@ -8336,19 +8336,60 @@
            }
           }
          },
-         "maps": {
-          "kind": "group",
-          "fields": {
-           "google": {
-            "kind": "url"
+         "routes": {
+          "kind": "list",
+          "of": {
+           "kind": "group",
+           "fields": {
+            "app": {
+             "kind": "enum",
+             "values": [
+              "google",
+              "neshan",
+              "balad",
+              "waze",
+              "apple",
+              "osm",
+              "other"
+             ],
+             "label": "Map app"
+            },
+            "name": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "label": "Button text",
+             "help": "خالی بماند: نام اپ."
+            },
+            "url": {
+             "kind": "url",
+             "label": "Link"
+            }
            },
-           "neshan": {
-            "kind": "url"
-           },
-           "balad": {
-            "kind": "url"
-           }
-          }
+           "label": "Directions buttons",
+           "help": "هر اپ مسیریابی (گوگل‌مپ، نشان، بلد، ویز، …) را اضافه کنید و پیوند مکان را از همان اپ کپی کنید. بدون پیوند، دکمه با مختصات (geo) ساخته می‌شود و گوگل‌مپ نشانی را جست‌وجو می‌کند. ترتیب فهرست ترتیب دکمه‌هاست؛ اولی پیوند نقشهٔ کشیده‌شده هم هست."
+          },
+          "label": "Directions buttons",
+          "help": "هر اپ مسیریابی (گوگل‌مپ، نشان، بلد، ویز، …) را اضافه کنید و پیوند مکان را از همان اپ کپی کنید. بدون پیوند، دکمه با مختصات (geo) ساخته می‌شود و گوگل‌مپ نشانی را جست‌وجو می‌کند. ترتیب فهرست ترتیب دکمه‌هاست؛ اولی پیوند نقشهٔ کشیده‌شده هم هست."
+         },
+         "media": {
+          "kind": "enum",
+          "values": [
+           "mapAndPhoto",
+           "map",
+           "photo"
+          ],
+          "label": "Pictures",
+          "help": "عکس هر مکان در «تصویرها ← places» با همان شناسهٔ مکان است؛ روی عکس در صفحه هم می‌شود کلیک کرد و عوضش کرد."
+         },
+         "digits": {
+          "kind": "enum",
+          "values": [
+           "latin",
+           "persian"
+          ],
+          "label": "Digits of the numbers",
+          "help": "تلفن، فکس، تلگرام و کد پستی در صفحهٔ فارسی؛ انگلیسی و ترکی همیشه ارقام انگلیسی دارند."
          }
         }
        },

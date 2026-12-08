@@ -39,9 +39,11 @@ const FA: Record<string, string> = {
   "Tube position in the hero, up and down (% of its height)": "جای تیوب: بالا و پایین", "Tablet thickness (% of the tube diameter)": "ضخامت قرص (٪ قطر تیوب)",
   "Tablet diameter (% of the tube's bore)": "قطر قرص (٪ دهانهٔ داخلی تیوب)", "Tablets in the tube (0: as many as fit)": "تعداد قرص در تیوب (۰: هر چند تا جا شود)",
   "Tablet colour (hex)": "رنگ قرص (hex)", "Tablet speckle colour (hex)": "رنگ دانه‌های قرص (hex)",
+  "Directions buttons": "دکمه‌های مسیریابی", "Map app": "اپ نقشه", "Button text": "متن دکمه", "Link": "پیوند",
+  "Pictures": "تصویرهای کارت (یک یا دو تایی)", "Digits of the numbers": "ارقام شماره‌ها", "Locations style": "چیدمان مکان‌ها",
   "Share image (Open Graph)": "تصویر اشتراک‌گذاری (Open Graph)", "Hide from search engines (noindex)": "پنهان از موتورهای جست‌وجو (noindex)",
 };
-const ENUM_FA: Record<string, string> = { start: "سمت شروع", end: "سمت پایان", light: "روشن", dark: "تیره", s: "کم", m: "متوسط", l: "زیاد", richText: "متن", imageText: "تصویر و متن", cta: "دعوت به اقدام", faq: "پرسش‌های پرتکرار", form: "فرم", spacer: "فاصله", product3d: "محصول سه‌بعدی", both: "سه‌بعدی و عکس", model: "فقط سه‌بعدی", photo: "فقط عکس", hero: "اسلایدر", products: "محصولات", applications: "کاربردها", insights: "مقاله‌ها", partners: "مشتریان", certifications: "گواهینامه‌ها" };
+const ENUM_FA: Record<string, string> = { start: "سمت شروع", end: "سمت پایان", light: "روشن", dark: "تیره", s: "کم", m: "متوسط", l: "زیاد", richText: "متن", imageText: "تصویر و متن", cta: "دعوت به اقدام", faq: "پرسش‌های پرتکرار", form: "فرم", spacer: "فاصله", product3d: "محصول سه‌بعدی", both: "سه‌بعدی و عکس", model: "فقط سه‌بعدی", photo: "فقط عکس", hero: "اسلایدر", products: "محصولات", applications: "کاربردها", insights: "مقاله‌ها", partners: "مشتریان", certifications: "گواهینامه‌ها", mapAndPhoto: "نقشه و عکس (دوتایی)", map: "فقط نقشه", latin: "ارقام انگلیسی (021)", persian: "ارقام فارسی (۰۲۱)", google: "گوگل‌مپ", neshan: "نشان", balad: "بلد", waze: "ویز", apple: "اپل مپ", osm: "اوپن‌استریت‌مپ", other: "اپ یا سایت دیگر" };
 export const faLabel = (key: string, schemaLabel?: string) => (schemaLabel && FA[schemaLabel]) || FA[key] || schemaLabel || nice(key);
 
 /** Which language(s) the localized inputs show: one at a time keeps long forms readable. */

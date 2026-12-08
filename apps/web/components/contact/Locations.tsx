@@ -1,16 +1,17 @@
 import Image from "next/image";
 import p from "@/components/printing/Printing.module.css";
 import type { Img } from "@/lib/content/media";
-import { mapLinks, t, telHref, type Contact, type Place } from "@/lib/contactText";
+import { mapLinks, placeDigits, t, telHref, toLatin, type Contact, type Place } from "@/lib/contactText";
 import { FaxIcon, PhoneIcon, PinIcon, SendIcon } from "./ContactIcons";
 import s from "./Contact.module.css";
 
 type Labels = Contact["locations"]["labels"];
 
 /**
- * Head office and factory: a photo and a location map side by side, the address and lines, and
- * directions in Google Maps, Neshan and Balad. The map is a drawn plan (no third-party embed, no
- * cookies, nothing to load); the buttons open the real map apps.
+ * Head office and factory: a photo and a location map side by side (or one of them, per place), the
+ * address and lines, and directions buttons for any map apps the operator lists (Google Maps, Neshan,
+ * Balad, Waze, …). The map is a drawn plan (no third-party embed, no cookies, nothing to load); the
+ * buttons open the real map apps. Numbers show in Latin or Persian digits, per place.
  * `split` places the two sites side by side; `stacked` gives each the full width.
  */
 export default function Locations({ c, locale, images }: { c: Contact["locations"]; locale: string; images: { id: string; image: Img }[] }) {
@@ -37,21 +38,30 @@ export default function Locations({ c, locale, images }: { c: Contact["locations
 function PlaceCard({ place, l, locale, image }: { place: Place; l: Labels; locale: string; image?: Img }) {
   const links = mapLinks(place, locale);
   const name = t(place.name, locale);
+  const n = (text: string) => placeDigits(text, place, locale);
+  const media = place.media ?? "mapAndPhoto";
+  const photo = media !== "map" && image?.src ? image : undefined;
+  // The drawn map opens the first directions button; a photo-only place without a photo keeps it.
+  const map = links.length > 0 && (media !== "photo" || !photo);
   return (
     <article className={s.place} data-reveal aria-labelledby={`place-${place.id}`}>
-      <div className={`${s.placeMedia} ${image ? "" : s.placeMediaMapOnly}`}>
-        {image && (
-          <div className={s.placePhoto}>
-            <Image src={image.src} width={image.width} height={image.height} alt={name} sizes="(max-width: 700px) 50vw, 25vw" loading="lazy" data-no-mirror />
-          </div>
-        )}
-        <a className={s.map} href={links[0]!.href} target="_blank" rel="noopener noreferrer" aria-label={`${t(l.map, locale)}: ${name} (${links[0]!.name})`}>
-          <MapArt />
-          <span className={s.mapPin} aria-hidden="true">
-            <PinIcon />
-          </span>
-        </a>
-      </div>
+      {(photo || map) && (
+        <div className={`${s.placeMedia} ${photo && map ? "" : s.placeMediaMapOnly}`}>
+          {photo && (
+            <div className={s.placePhoto}>
+              <Image src={photo.src} width={photo.width} height={photo.height} alt={name} sizes={map ? "(max-width: 700px) 50vw, 25vw" : "(max-width: 700px) 100vw, 50vw"} loading="lazy" data-no-mirror />
+            </div>
+          )}
+          {map && (
+            <a className={s.map} href={links[0]!.href} target="_blank" rel="noopener noreferrer" aria-label={`${t(l.map, locale)}: ${name} (${links[0]!.name})`}>
+              <MapArt />
+              <span className={s.mapPin} aria-hidden="true">
+                <PinIcon />
+              </span>
+            </a>
+          )}
+        </div>
+      )}
       <div className={s.placeBody}>
         <h3 id={`place-${place.id}`} className={s.h3}>
           <PinIcon className={s.h3Icon} />
@@ -61,7 +71,7 @@ function PlaceCard({ place, l, locale, image }: { place: Place; l: Labels; local
           {t(place.address, locale)}
           {place.postalCode && (
             <span className={s.line}>
-              {t(l.postalCode, locale)}: <span dir="ltr">{place.postalCode}</span>
+              {t(l.postalCode, locale)}: <span dir="ltr">{n(place.postalCode)}</span>
             </span>
           )}
         </address>
@@ -73,9 +83,9 @@ function PlaceCard({ place, l, locale, image }: { place: Place; l: Labels; local
                 {t(l.phones, locale)}
               </dt>
               <dd className={s.chips}>
-                {place.phones.map((n) => (
-                  <a key={n} href={telHref(n)} className={s.chip} dir="ltr">
-                    {n}
+                {place.phones.map((num) => (
+                  <a key={num} href={telHref(num)} className={s.chip} dir="ltr">
+                    {n(num)}
                   </a>
                 ))}
               </dd>
@@ -89,7 +99,7 @@ function PlaceCard({ place, l, locale, image }: { place: Place; l: Labels; local
               </dt>
               <dd>
                 <span dir="ltr" className={s.ltr}>
-                  {place.fax}
+                  {n(place.fax)}
                 </span>
               </dd>
             </div>
@@ -101,22 +111,24 @@ function PlaceCard({ place, l, locale, image }: { place: Place; l: Labels; local
                 {t(l.telegram, locale)}
               </dt>
               <dd>
-                <a href={`https://t.me/+98${place.telegram.replace(/\D/g, "").slice(1)}`} className={`u-link ${s.ltr}`} dir="ltr" target="_blank" rel="noopener noreferrer">
-                  {place.telegram}
+                <a href={`https://t.me/+98${toLatin(place.telegram).replace(/\D/g, "").slice(1)}`} className={`u-link ${s.ltr}`} dir="ltr" target="_blank" rel="noopener noreferrer">
+                  {n(place.telegram)}
                 </a>
               </dd>
             </div>
           )}
         </dl>
-        <div className={s.mapLinks}>
-          <span className={s.mapLinksLabel}>{t(l.openIn, locale)}</span>
-          {links.map((m) => (
-            <a key={m.id} href={m.href} className={s.mapBtn} data-app={m.id} target="_blank" rel="noopener noreferrer">
-              <span className={s.mapDot} aria-hidden="true" />
-              {m.name}
-            </a>
-          ))}
-        </div>
+        {links.length > 0 && (
+          <div className={s.mapLinks}>
+            <span className={s.mapLinksLabel}>{t(l.openIn, locale)}</span>
+            {links.map((m) => (
+              <a key={m.id} href={m.href} className={s.mapBtn} data-app={m.id} target="_blank" rel="noopener noreferrer">
+                <span className={s.mapDot} aria-hidden="true" />
+                {m.name}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </article>
   );
