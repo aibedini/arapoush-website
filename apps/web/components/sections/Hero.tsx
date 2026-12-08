@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { atDevice, type Slide, type SlideTransition } from "@arapoush/schema";
+import { atDevice, ctaButtonsOf, ctaHref, safeFormSlug, type CtaButton, type Slide, type SlideTransition } from "@arapoush/schema";
 import RollText from "@/components/ui/RollText";
 import { Magnetic } from "@animate-ui/react/primitives/effects/magnetic";
 import { Shine } from "@animate-ui/react/primitives/effects/shine";
@@ -14,7 +14,7 @@ import { ArrowRightCircle, ChevronLeftBold, ChevronRightBold, ChevronRightSoft, 
 import { Picture, SlideLayer } from "./hero/SlideMedia";
 import { slideVideos } from "./hero/sliderCss";
 import styles from "./Hero.module.css";
-import { inquiryHref } from "@/lib/site";
+import { inquiryHref, localeHref } from "@/lib/site";
 
 const LOAD_SLIDES = "arapoush:hero-slides";
 const text = (v: unknown) => (typeof v === "string" ? v : "");
@@ -79,11 +79,11 @@ function animateLayers(tl: gsap.core.Timeline, root: HTMLElement, index: number,
 }
 
 /** Client half of the hero. `css` is the per-slide design, built on the server (`HeroSection`). */
-export default function Hero(props: SectionProps & { css: string }) {
+export default function Hero(props: SectionProps & { css: string; formPages: string[] }) {
   return props.t.media.slider.slides.length ? <HeroSlider {...props} /> : null;
 }
 
-function HeroSlider({ t, css, locale }: SectionProps & { css: string }) {
+function HeroSlider({ t, css, locale, formPages }: SectionProps & { css: string; formPages: string[] }) {
   const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -459,25 +459,15 @@ function HeroSlider({ t, css, locale }: SectionProps & { css: string }) {
           })}
         </div>
 
-        <div className={styles.ctas} data-ctas>
-          <div data-cta>
-            <Magnetic strength={0.22} range={110} className={styles.magnet}>
-              <Shine asChild enableOnHover color="#ffffff" opacity={0.25}>
-                <a href={inquiryHref(locale)} data-inquiry className="btn">
-                  <RollText text={t.hero.quote} />
-                  <span className="icon">
-                    <ArrowRightCircle color="#A9ACAF" />
-                  </span>
-                </a>
-              </Shine>
-            </Magnetic>
-          </div>
-          <button type="button" className={`btn btn--ghost ${styles.story}`} data-cta data-story>
-            <span className="icon">
-              <PlayCircle color="currentColor" />
-            </span>
-            <RollText text={t.hero.story} />
-          </button>
+        {/* Buttons of each slide, stacked in one cell; only the active slide's are shown. */}
+        <div className={styles.ctasStack}>
+          {slides.map((s, i) => (
+            <div key={s.key} className={styles.ctas} data-ctas data-index={i} aria-hidden={i !== active} inert={i !== active}>
+              {ctaButtonsOf(s.ctas).map((b, j) => (
+                <SlideButton key={b.key} b={b} id={`${i}-${j}`} locale={locale} formPages={formPages} primary={j === 0} />
+              ))}
+            </div>
+          ))}
         </div>
       </div>
 
@@ -547,6 +537,55 @@ function HeroSlider({ t, css, locale }: SectionProps & { css: string }) {
         {slideLabel(active)}
       </p>
     </section>
+  );
+}
+
+const STYLE_CLASS: Record<string, string> = { solid: "btn", light: "btn btn--light", ghost: `btn btn--ghost ${styles.story}`, outline: `btn ${styles.outline}`, link: styles.textLink! };
+
+/** One button of a slide: opens the request form or another form in a dialog, follows a link, or scrolls to a section. */
+function SlideButton({ b, id, locale, formPages, primary }: { b: CtaButton; id: string; locale: string; formPages: string[]; primary: boolean }) {
+  const label = text(b.text);
+  if (!label) return null;
+  const action = b.action ?? "inquiry";
+  const style = b.style ?? "solid";
+  const icon = b.icon ?? (style === "ghost" ? "play" : "arrow");
+  const slug = action === "form" ? safeFormSlug(b.form) : undefined;
+  const subject = text(b.subject) || undefined;
+  const opens = action === "inquiry" || (action === "form" && slug);
+  const href = slug ? (formPages.includes(slug) ? `/${locale}/forms/${slug}` : inquiryHref(locale)) : localeHref(locale, ctaHref(b, locale, inquiryHref(locale)));
+  const external = action === "link" && /^https?:/i.test(href);
+  const link = (
+    <a
+      href={href}
+      className={STYLE_CLASS[style] ?? "btn"}
+      data-cta-btn={id}
+      {...(opens ? { "data-inquiry": "", "data-inquiry-subject": subject, "data-inquiry-department": action === "inquiry" ? b.department || undefined : undefined, "data-inquiry-form": slug } : {})}
+      {...(b.newTab && action === "link" ? { target: "_blank", rel: external ? "noopener noreferrer" : "noopener" } : {})}
+      {...(primary && style === "solid" ? {} : { "data-cta": "" })}
+    >
+      {icon === "play" && (
+        <span className="icon">
+          <PlayCircle color="currentColor" />
+        </span>
+      )}
+      <RollText text={label} />
+      {icon === "arrow" && (
+        <span className="icon">
+          <ArrowRightCircle color="#A9ACAF" />
+        </span>
+      )}
+    </a>
+  );
+  // The first solid button keeps the designed magnetic pull and shine.
+  if (!(primary && style === "solid")) return link;
+  return (
+    <div data-cta data-cta-wrap={id}>
+      <Magnetic strength={0.22} range={110} className={styles.magnet}>
+        <Shine asChild enableOnHover color="#ffffff" opacity={0.25}>
+          {link}
+        </Shine>
+      </Magnetic>
+    </div>
   );
 }
 

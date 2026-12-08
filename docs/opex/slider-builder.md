@@ -27,6 +27,38 @@ hover, arrows, numbers); a slide may override the transition and interval.
 Transitions: `wipe` (the original), `fade`, `slide`, `zoom`, `circle`, `curtain`, `none`. Reduced
 motion always uses `none`.
 
+### Copy text size
+
+The copy slot has `titleSize` and `leadSize` (px), `titleWeight` and `titleLineHeight`, per device
+like every visual field. Empty means the designed size (`t-display` / `t-lead`). They apply to
+published slides as well: the fields are optional, so an existing slide just gains them.
+
+### Buttons
+
+`slide.ctas.buttons` (up to 6) holds the slide's own buttons. Each has a localized `text`, a
+`style` (`solid`, `light`, `ghost`, `outline`, `link`), an `icon` (`arrow`, `play`, `none`), colours
+(`color`, `background`, `border`, `hoverColor`, `hoverBackground`; hover colours also apply on touch
+press) and an `action`:
+
+| action | goes to | site markup |
+|---|---|---|
+| `inquiry` | the request dialog (`request` form); optional `department`, `subject` | `data-inquiry` |
+| `form` | another published form (`form` = slug) in the same dialog | `data-inquiry-form` |
+| `link` | `href`: a site path (locale added), `https://`, `mailto:` or `tel:`; `newTab` | plain link |
+| `section` | `href` = a section id on the page (`products`) | `#id` |
+
+`ctaHref()` checks every link (no `javascript:` or `//host`). A button may be hidden per device.
+The group's layout is responsive: `join` (`separate` / `joined` into one bar), `direction`
+(`row` / `column`), `gap` (px), `align`, `place`, offsets.
+
+Slides saved before buttons were editable have no `buttons`: `ctaButtonsOf()` gives them the two
+designed buttons (request a quote, our story → `/about`), and the old per-device `secondary` switch
+becomes the story button's hidden state. The console stores the list (and drops `secondary`) on the
+first change.
+
+On the site each slide has its own button group (`[data-ctas][data-index]`), stacked in one cell;
+only the active slide's group is visible and reachable (`inert`).
+
 ### Devices
 
 Every visual field is responsive. The top-level value is the desktop value; `tablet` and `mobile`

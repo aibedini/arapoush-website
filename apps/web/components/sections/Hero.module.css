@@ -164,9 +164,49 @@
   color: var(--hero-lead);
   transition: color 0.8s ease;
 }
+.ctasStack {
+  display: grid;
+}
 .ctas {
+  grid-area: 1 / 1;
   display: flex;
   gap: calc(32 * var(--u));
+  transition: opacity 0.4s ease;
+}
+/* Another slide's buttons: kept in the cell (no layout jump) but not shown or reachable. */
+.ctas[aria-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ctas :global(.btn):hover {
+  color: var(--btn-fg-hover, var(--btn-fg));
+}
+.outline {
+  --btn-bg: transparent;
+  --btn-fg: var(--hero-ui, var(--navy));
+  --btn-border: currentColor;
+  --btn-sweep: rgba(3, 29, 47, 0.08);
+}
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--btn-fg, var(--hero-ui, var(--navy)));
+  font: 600 14px/1.22 var(--font-ui);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition: color 0.28s ease;
+}
+.textLink:hover {
+  color: var(--btn-fg-hover, var(--btn-fg, var(--hero-ui, var(--navy))));
+}
+.textLink :global(.icon) {
+  width: 24px;
+  height: 24px;
 }
 .magnet {
   display: inline-flex;
@@ -509,6 +549,10 @@
   filter: brightness(1.08);
 }
 @media (hover: none) {
+  .ctas :global(.btn):active,
+  .textLink:active {
+    color: var(--btn-fg-hover, var(--btn-fg));
+  }
   .layerBtn:active {
     transform: scale(0.97);
   }

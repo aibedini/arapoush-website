@@ -19,6 +19,16 @@ function visitorIp(req: Request) {
   return (xff || req.headers.get("x-real-ip") || "").slice(0, 64) || undefined;
 }
 
+/** A published form's public definition (labels and fields), for buttons that open it in a dialog. */
+export async function GET(_req: Request, ctx: { params: Promise<{ form: string }> }) {
+  const { form } = await ctx.params;
+  if (!opexEnabled() || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(form)) return Response.json({ fallback: true }, { status: 404 });
+  await ensureContent();
+  const def = getForm(form);
+  if (!def) return Response.json({ fallback: true }, { status: 404 });
+  return Response.json(def, { headers: { "cache-control": "public, max-age=60" } });
+}
+
 export async function POST(req: Request, ctx: { params: Promise<{ form: string }> }) {
   const { form } = await ctx.params;
   if (!opexEnabled() || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(form)) return Response.json({ fallback: true }, { status: 404 });
