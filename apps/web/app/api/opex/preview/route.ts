@@ -46,7 +46,7 @@ async function verify(token: string): Promise<{ ok: boolean; partner: boolean; e
   if (!base || !bearer) return { ok: false, partner: false, edit: false };
   try {
     const res = await fetch(`${base}/v1/delivery/preview`, { cache: "no-store", headers: { authorization: `Bearer ${bearer}`, "opex-preview": token }, signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return { ok: false, partner: false };
+    if (!res.ok) return { ok: false, partner: false, edit: false };
     const body = (await res.json()) as { partner?: boolean; edit?: boolean };
     const partner = body.partner === true;
     // Older OPEX releases do not send `edit`: then every non-partner link may edit, as before.
