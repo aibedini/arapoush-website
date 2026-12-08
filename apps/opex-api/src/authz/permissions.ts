@@ -118,6 +118,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   "GET /v1/manage/notifications": SELF,
   "POST /v1/manage/notifications/read": SELF,
   "GET /v1/manage/permissions": SELF,
+  "GET /v1/manage/license": SELF,
   // Users and roles
   "GET /v1/manage/operators": "users.read",
   "GET /v1/manage/operators/:id": "users.read",
@@ -278,6 +279,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   "POST /v1/manage/translate/blog/:id": "blog.write",
   "POST /v1/manage/translate/blog-taxonomy": "blog.manage",
   "GET /v1/manage/ai/status": "blog.read",
+  "GET /v1/manage/ai/credit": "dashboard.read",
   "GET /v1/manage/ai/settings": "settings.read",
   "PUT /v1/manage/ai/settings": "settings.write",
   "POST /v1/manage/ai/test": "settings.write",

@@ -13,7 +13,32 @@ const Lang = z.enum(LOCALES);
 const Failures = [
   { status: 503, code: "AI_OFF", when: "No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server)." },
   { status: 502, code: "AI_FAILED", when: "The AI service failed or declined; try again." },
+  { status: 402, code: "AI_CREDIT_EXHAUSTED", when: "The prepaid AI credit is spent (`balanceUsd`); the vendor tops it up." },
 ];
+const Credit = z.object({
+  enforced: z.boolean().describe("AI jobs stop at a zero balance (on since the first top-up)."),
+  balanceUsd: z.number().describe("Dollars left: top-ups and adjustments minus usage."),
+  toppedUpUsd: z.number(),
+  spentUsd: z.number(),
+  monthSpentUsd: z.number(),
+  warnBelowUsd: z.number(),
+  state: z.enum(["unlimited", "ok", "low", "exhausted"]),
+  byFeature: z.array(z.object({ feature: z.string(), label: z.string(), usd: z.number(), calls: z.number() })).describe("This month's usage by tool."),
+  recent: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(["topup", "usage", "adjust"]),
+      usd: z.number().describe("Positive for top-ups, negative for usage."),
+      feature: z.string().nullable(),
+      model: z.string().nullable(),
+      inputTokens: z.number(),
+      outputTokens: z.number(),
+      images: z.number(),
+      note: z.string().nullable(),
+      at: z.string(),
+    }),
+  ),
+});
 const Status = z.object({
   text: z.boolean().describe("A text service is set up (translation, drafting, suggestions)."),
   provider: z.enum(["anthropic", "deepseek", "openai"]).nullable(),
@@ -26,6 +51,23 @@ const Masked = z.object({
 });
 
 export const AI = {
+  credit: route({
+    ...manage,
+    tags: settingsTags,
+    id: "aiCredit",
+    method: "GET",
+    path: "/v1/manage/ai/credit",
+    summary: "Prepaid AI credit: balance and usage",
+    description: "Every AI call is booked at the provider's list price. The vendor tops up from the server's CLI (`ai-credit:topup`); there is no console route to add credit.",
+    role: "viewer",
+    responses: {
+      200: {
+        description: "Balance, this month's usage and the latest entries.",
+        schema: Credit,
+        example: { enforced: true, balanceUsd: 42.18, toppedUpUsd: 50, spentUsd: 7.82, monthSpentUsd: 3.1, warnBelowUsd: 5, state: "ok", byFeature: [{ feature: "translate", label: "ترجمه", usd: 2.4, calls: 12 }], recent: [] },
+      },
+    },
+  }),
   status: route({
     ...manage,
     tags: settingsTags,

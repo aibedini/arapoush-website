@@ -178,6 +178,7 @@ input:disabled, textarea:disabled, select:disabled { background: var(--surface-2
 .note.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
 .note.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .note.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.note.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
 .muted { color: var(--muted); }
 .small { font-size: 0.8rem; }
 .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
@@ -899,3 +900,7 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
 .ce-handle[data-h="sw"] { inset-inline-start: 0; inset-block-start: 100%; cursor: nesw-resize; }
 .ce-handle[data-h="se"] { inset-inline-start: 100%; inset-block-start: 100%; cursor: nwse-resize; }
 .ce-preview { position: relative; inline-size: 100%; border-radius: 8px; overflow: hidden; background: #e9eef3; display: grid; place-items: center; }
+.module-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.module-list li { display: flex; align-items: center; gap: 10px; padding-block: 6px; border-block-start: 1px solid var(--line); }
+.module-list li > span:nth-child(2) { flex: 1; }
+.module-list .ok { color: var(--ok); }

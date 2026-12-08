@@ -51,7 +51,7 @@ export const DELIVERY = {
     auth: "delivery",
     source: "delivery/preview.ts",
     headers: [{ name: "opex-preview", required: true, description: "The preview token from the preview link." }],
-    responses: { 200: { description: "Draft entries (and draft forms); a partner link gets published entries plus its change request.", schema: z.object({ preview: z.literal(true), cr: z.string().nullable(), partner: z.boolean().describe("A partner link: published content plus the partner's change request only."), entries: z.record(z.string(), EntryOut) }) } },
+    responses: { 200: { description: "Draft entries (and draft forms); a partner link gets published entries plus its change request.", schema: z.object({ preview: z.literal(true), cr: z.string().nullable(), partner: z.boolean().describe("A partner link: published content plus the partner's change request only."), edit: z.boolean().describe("The visual editor may open in-place editing (not a partner link, and the visual_editor module is licensed)."), entries: z.record(z.string(), EntryOut) }) } },
     errors: [{ status: 401, code: "UNAUTHENTICATED", when: "Missing, expired or forged preview token." }],
   }),
   managePreview: route({

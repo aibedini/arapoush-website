@@ -114,6 +114,26 @@
       "name": "AI",
       "item": [
         {
+          "name": "Prepaid AI credit: balance and usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/ai/credit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "ai",
+                "credit"
+              ]
+            },
+            "description": "Every AI call is booked at the provider's list price. The vendor tops up from the server's CLI (`ai-credit:topup`); there is no console route to add credit.\n\nSource: ai/routes.ts"
+          }
+        },
+        {
           "name": "The models a provider offers now (read from its API), for the settings page's model list",
           "request": {
             "method": "POST",
@@ -5960,6 +5980,25 @@
       "name": "Operators",
       "item": [
         {
+          "name": "The licensed modules of this install",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/license",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "license"
+              ]
+            },
+            "description": "OPEX is sold as modules. A module's console routes answer 403 MODULE_NOT_LICENSED without it (whatever the role says), and its public routes are closed. The licence is installed on the server with the CLI (`license:install`); no console route changes it.\n\nSource: authz/routes.ts"
+          }
+        },
+        {
           "name": "All console operators (deleted ones are left out)",
           "request": {
             "method": "GET",
@@ -8431,7 +8470,7 @@
                 }
               ]
             },
-            "description": "Stores the signed token in an HttpOnly cookie (`opex_preview`, 30 minutes; SameSite=None over https so it works inside the console frame), turns on draft mode and redirects to `path`. With `edit=1` the visual editor's bridge loads too (`opex_edit` cookie). `exit=1` leaves preview.\n\nSource: apps/web/app/api/opex/preview/route.ts"
+            "description": "Stores the signed token in an HttpOnly cookie (`opex_preview`, 30 minutes; SameSite=None over https so it works inside the console frame), turns on draft mode and redirects to `path`. With `edit=1` the visual editor's bridge loads too (`opex_edit` cookie), when OPEX allows it (`edit` in the preview answer: the visual_editor module is licensed and it is not a partner link). `exit=1` leaves preview.\n\nSource: apps/web/app/api/opex/preview/route.ts"
           }
         },
         {

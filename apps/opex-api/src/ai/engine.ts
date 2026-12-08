@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Problem } from "../http/problem.ts";
 import { assertPublicUrl } from "../net/ssrf.ts";
 import type { ImageAi, TextAi } from "./settings.ts";
+import { recordUsage } from "./credit.ts";
 
 type Log = { warn: (o: object, msg: string) => void };
 
@@ -33,6 +34,21 @@ const failed = (log: Log, e: unknown, what: string, provider: keyof typeof NAME)
   log.warn({ err: reason, provider }, `${what} failed`);
   return new Problem(502, "AI_FAILED", `The AI service did not answer (${NAME[provider]}: ${reason}); try again`, { reason });
 };
+
+type AnthropicUsage = { input_tokens?: number | null; output_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null; server_tool_use?: { web_search_requests?: number | null } | null } | null | undefined;
+/** Books a Claude answer's tokens (and web searches) against the AI credit. */
+export function recordAnthropic(model: string, u: AnthropicUsage) {
+  if (!u) return;
+  recordUsage({
+    provider: "anthropic",
+    model,
+    // Cache writes cost 1.25× input; counted as input so credit is never undercounted.
+    input: (u.input_tokens ?? 0) + Math.ceil((u.cache_creation_input_tokens ?? 0) * 1.25),
+    cacheRead: u.cache_read_input_tokens ?? 0,
+    output: u.output_tokens ?? 0,
+    searches: u.server_tool_use?.web_search_requests ?? 0,
+  });
+}
 
 /** A provider error worth one more try (rate limit, overload, a blank or broken answer). */
 class Retry extends Error {}
@@ -105,7 +121,13 @@ async function chatJson(ai: TextAi & { provider: "deepseek" | "openai" }, o: { s
       }
       throw e;
     }
-    const body = (await res.json()) as { choices?: { message?: { content?: string | null }; finish_reason?: string }[] };
+    const body = (await res.json()) as {
+      choices?: { message?: { content?: string | null }; finish_reason?: string }[];
+      usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_cache_hit_tokens?: number };
+    };
+    // Every answer is billed, also one that is retried below.
+    const hit = body.usage?.prompt_cache_hit_tokens ?? 0;
+    recordUsage({ provider: ai.provider, model: ai.model, input: Math.max(0, (body.usage?.prompt_tokens ?? 0) - hit), cacheRead: hit, output: body.usage?.completion_tokens ?? 0 });
     const c = body.choices?.[0];
     if (c?.finish_reason === "length") throw new Error("the answer was cut off (max_tokens)");
     try {
@@ -136,6 +158,7 @@ async function json<S extends z.ZodType>(ai: TextAi, log: Log, o: { system: stri
         system: o.system,
         messages: [{ role: "user", content: o.user }],
       });
+      recordAnthropic(ai.model, res.usage);
       if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") throw new Error(res.stop_reason);
       if (!res.parsed_output) throw new Error("empty output");
       return res.parsed_output as z.infer<S>;
@@ -169,6 +192,7 @@ async function research(ai: TextAi, log: Log, o: { topic: string; language: stri
         tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 8 }],
         messages,
       });
+      recordAnthropic(ai.model, res.usage);
       for (const b of res.content) {
         if (b.type === "text") notes += b.text;
         if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content) if (r.type === "web_search_result" && /^https:\/\//.test(r.url)) sources.set(r.url, r.title);
@@ -229,6 +253,7 @@ async function image(ai: ImageAi, log: Log, prompt: string): Promise<Buffer> {
       signal: AbortSignal.timeout(240_000),
     });
     if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
+    recordUsage({ provider: "openai", model: ai.model, images: 1 });
     const body = (await res.json()) as { data?: { b64_json?: string; url?: string }[] };
     const d = body.data?.[0];
     if (d?.b64_json) return Buffer.from(d.b64_json, "base64");

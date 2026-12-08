@@ -14,6 +14,7 @@ import type { Q } from "../db/index.ts";
 import { BUILTIN_ROLES, effectivePermissions, rolePermissions } from "../authz/permissions.ts";
 import { accessExpired, clearSessionCookie, createSession, setSessionCookie } from "./sessions.ts";
 import { newTotpSecret, verifyTotp } from "./totp.ts";
+import { entitlements, licensedPermissions } from "../authz/modules.ts";
 
 const LOCK_AFTER = 5;
 const Login = LoginBody;
@@ -177,7 +178,18 @@ export async function authModule(app: FastifyInstance, deps: Deps) {
 
   app.get("/v1/manage/auth/me", { preHandler: requireOperator(deps) }, async (req) => {
     const p = req.principal!;
-    return { id: p.id, display: p.display, role: p.role, stepUpValid: !!p.stepUpAt && Date.now() - p.stepUpAt.getTime() < 300_000, permissions: [...(p.permissions ?? [])].sort(), mustChangePassword: !!p.mustChangePassword };
+    const ent = await entitlements(db.q, config);
+    return {
+      id: p.id,
+      display: p.display,
+      role: p.role,
+      stepUpValid: !!p.stepUpAt && Date.now() - p.stepUpAt.getTime() < 300_000,
+      // Only what works on this install: permissions of unlicensed modules are left out (the console hides them).
+      permissions: [...licensedPermissions(p.permissions ?? new Set(), ent)].sort(),
+      mustChangePassword: !!p.mustChangePassword,
+      modules: [...ent.modules].sort(),
+      license: { mode: ent.mode, expired: ent.expired },
+    };
   });
 
   // The console keeps the CSRF token in memory only; after a reload it fetches a fresh one.

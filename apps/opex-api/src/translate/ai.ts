@@ -4,7 +4,8 @@ import { z } from "zod";
 import { LOCALE_INFO, type Locale } from "@arapoush/schema";
 import type { Deps } from "../app.ts";
 import { Problem } from "../http/problem.ts";
-import { ai as engines } from "../ai/engine.ts";
+import { ai as engines, recordAnthropic } from "../ai/engine.ts";
+import { metered } from "../ai/credit.ts";
 import { resolveAi, type TextAi } from "../ai/settings.ts";
 
 /** One string to translate. `max` is the field's length limit, passed to the model as a hint. */
@@ -140,6 +141,7 @@ async function ask(ai: TextAi, client: Anthropic | null, log: Log, system: strin
     system,
     messages: [{ role: "user", content: user }],
   });
+  recordAnthropic(ai.model, res.usage);
   if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") throw new Error(res.stop_reason);
   if (!res.parsed_output) throw new Error("empty output");
   return res.parsed_output.segments;
@@ -224,11 +226,12 @@ export async function assertAi(deps: Deps): Promise<TextAi> {
   return ai;
 }
 
-export async function translate(deps: Deps, log: Log, job: TranslateJob): Promise<TranslateResult> {
+export async function translate(deps: Deps, log: Log, job: TranslateJob, actor: string | null = null): Promise<TranslateResult> {
   const targets = job.targets.filter((t) => t.segments.length);
   if (!targets.length) return new Map(job.targets.map((t) => [t.to, new Map()]));
   const ai = await assertAi(deps);
-  const out = await engine.translate(ai, log, { ...job, targets });
+  // Booked against the prepaid AI credit; refused when it is spent.
+  const out = await metered(deps, "translate", actor, () => engine.translate(ai, log, { ...job, targets }));
   for (const t of job.targets) if (!out.has(t.to)) out.set(t.to, new Map());
   return out;
 }

@@ -2,6 +2,7 @@ import { BUILTIN_ROLES, SELF, permissionFor } from "../authz/permissions.ts";
 import { z, type ZodType } from "zod";
 import { ProblemSchema, type Audience, type ErrorSpec, type RouteContract } from "./contract.ts";
 import { WEBHOOKS } from "./webhooks.ts";
+import { publicModuleOf } from "../authz/modules.ts";
 
 /**
  * Builds OpenAPI 3.1 documents from the route contracts. Deterministic: the same contracts always
@@ -110,6 +111,8 @@ export function genericErrors(c: RouteContract): ErrorSpec[] {
     const perm = permissionFor(c.method, c.path);
     if (perm && perm !== SELF) e.push({ status: 403, code: "ROLE_DENIED", when: `The caller lacks the \`${perm}\` permission (role + own additions − removals).` });
     if (perm && perm !== SELF) e.push({ status: 403, code: "PASSWORD_CHANGE_REQUIRED", when: "Signed in with a temporary password: change it (POST /v1/manage/auth/password) first." });
+    if (perm && perm !== SELF) e.push({ status: 403, code: "MODULE_NOT_LICENSED", when: "The route belongs to a module this install's licence does not include (`modules` lists it)." });
+    if (perm && perm !== SELF && c.method !== "GET") e.push({ status: 403, code: "LICENSE_EXPIRED", when: "The licence has expired: the console is read-only until a new one is installed." });
     if (c.stepUp) e.push({ status: 403, code: "STEP_UP_REQUIRED", when: "No authenticator confirmation in the last 5 minutes (POST /v1/manage/auth/step-up, then retry)." });
   }
   if (c.auth === "partner") {
@@ -131,6 +134,9 @@ export function genericErrors(c: RouteContract): ErrorSpec[] {
     e.push({ status: 401, code: "UNAUTHENTICATED", when: "Bad request signature (`detail` says why): missing or malformed, not covering the required components, wrong alg, `created` outside ±60 s, content digest mismatch, unknown keyid, does not verify, or a replayed nonce." });
     e.push({ status: 409, code: "IDEMPOTENCY_KEY_REUSED", when: "The same Idempotency-Key with a different request." });
   }
+  const pm = publicModuleOf(c.path);
+  if (pm === "partners") e.push({ status: 403, code: "MODULE_NOT_LICENSED", when: "The partners module is not part of this install's licence." });
+  else if (pm && !e.some((x) => x.status === 404)) e.push({ status: 404, code: "NOT_FOUND", when: `The ${pm} module is not part of this install's licence.` });
   e.push({ status: 429, code: "RATE_LIMITED", when: c.rateLimit ? `More than ${c.rateLimit}.` : "More than 600 requests per minute from one IP." });
   return e;
 }

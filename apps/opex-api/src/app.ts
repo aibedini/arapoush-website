@@ -10,6 +10,7 @@ import type { Db } from "./db/index.ts";
 import { ulid } from "./ids.ts";
 import { Problem } from "./http/problem.ts";
 import type { RequestInfo } from "./audit/audit.ts";
+import { entitlements, publicModuleOf } from "./authz/modules.ts";
 
 export type Deps = { config: Config; db: Db };
 export type Module = (app: FastifyInstance, deps: Deps) => Promise<void> | void;
@@ -98,6 +99,13 @@ export async function buildApp(deps: Deps, modules: Module[] = [], opts: BuildOp
     req.info = requestInfo(req);
     reply.header("X-Request-Id", req.id);
     reply.header("Cache-Control", "no-store");
+  });
+
+  // Public routes of an unlicensed module (blog, forms, partner API, renderer) are closed.
+  app.addHook("onRequest", async (req) => {
+    const m = publicModuleOf(req.url);
+    if (!m || (await entitlements(deps.db.q, config)).modules.has(m)) return;
+    throw m === "partners" ? new Problem(403, "MODULE_NOT_LICENSED", "This module is not part of the licence", { modules: [m] }) : new Problem(404, "NOT_FOUND");
   });
 
   app.setErrorHandler((err, req, reply) => {

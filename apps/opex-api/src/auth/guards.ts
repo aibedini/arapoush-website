@@ -6,6 +6,7 @@ import { ipAllowed } from "./cidr.ts";
 import { actorOf, type OperatorRole } from "./principal.ts";
 import { csrfMatches, loadConsoleSession } from "./sessions.ts";
 import { SELF, permissionFor } from "../authz/permissions.ts";
+import { entitlements, modulesForRoute } from "../authz/modules.ts";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -29,6 +30,19 @@ export function requireOperator(deps: Deps, _min: OperatorRole = "viewer") {
     if (need === SELF) return;
     // A temporary password (new account or admin reset) only opens self-service until it is changed.
     if (s.mustChangePassword) throw forbidden("PASSWORD_CHANGE_REQUIRED", "Change your temporary password first");
+    // Modules (licensing) sit above roles: an unlicensed module's routes are closed to everybody,
+    // whatever the role says (a role keeps such permissions; they do nothing until the module is bought).
+    const ent = await entitlements(deps.db.q, deps.config);
+    const url = req.routeOptions.url ?? "";
+    const missing = modulesForRoute(url, need, req.params).filter((m) => !ent.modules.has(m));
+    if (missing.length) {
+      await deny(deps, req, "console.module", `Module not licensed: ${missing.join(", ")}`);
+      throw forbidden("MODULE_NOT_LICENSED", "This module is not part of your licence", { modules: missing });
+    }
+    if (ent.expired && MUTATING.has(req.method)) {
+      await deny(deps, req, "console.license", "Licence expired");
+      throw forbidden("LICENSE_EXPIRED", "The licence has expired: the console is read-only until it is renewed", { expiresAt: ent.expiresAt });
+    }
     if (!need || !s.permissions.has(need)) {
       await deny(deps, req, "console.permission", `Missing permission ${need ?? "(route not mapped)"}`);
       throw forbidden("ROLE_DENIED", "Your role does not allow this", { permission: need ?? null });

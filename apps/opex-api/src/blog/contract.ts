@@ -519,6 +519,7 @@ export const BLOG_EXTRA = {
       { status: 403, code: "NOT_YOUR_POST", when: "Someone else's post and you lack blog.edit_others." },
       { status: 503, code: "AI_OFF", when: "No AI service is set up (Settings → AI, or ANTHROPIC_API_KEY on the server)." },
       { status: 502, code: "AI_FAILED", when: "The AI service failed or declined; try again." },
+      { status: 402, code: "AI_CREDIT_EXHAUSTED", when: "The prepaid AI credit is spent; the vendor tops it up." },
     ],
     audit: ["blog.post.translate"],
   }),

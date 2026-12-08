@@ -32,24 +32,26 @@ export async function GET(req: Request) {
   const https = url.protocol === "https:";
   jar.set("opex_preview", token, { httpOnly: true, secure: https, sameSite: https ? "none" : "lax", path: "/", maxAge: 30 * 60 });
   // Visual editor (P12): the page loads its in-place editing bridge.
-  if (url.searchParams.get("edit") === "1" && !verdict.partner) jar.set("opex_edit", "1", { httpOnly: true, secure: https, sameSite: https ? "none" : "lax", path: "/", maxAge: 30 * 60 });
+  if (url.searchParams.get("edit") === "1" && verdict.edit) jar.set("opex_edit", "1", { httpOnly: true, secure: https, sameSite: https ? "none" : "lax", path: "/", maxAge: 30 * 60 });
   else jar.delete("opex_edit");
   // Optional page query (e.g. the configurator on one closure); same characters OPEX allows.
   const q = url.searchParams.get("q") ?? "";
   redirect(/^[\w=&.-]{1,200}$/.test(q) ? `${path}?${q}` : path);
 }
 
-/** Asks OPEX whether the token is valid (and whether it is a partner link, which never edits). */
-async function verify(token: string): Promise<{ ok: boolean; partner: boolean }> {
+/** Asks OPEX whether the token is valid, whether it is a partner link, and whether in-place editing is allowed (visual editor module). */
+async function verify(token: string): Promise<{ ok: boolean; partner: boolean; edit: boolean }> {
   const base = process.env.OPEX_DELIVERY_URL?.replace(/\/$/, "");
   const bearer = process.env.OPEX_DELIVERY_TOKEN;
-  if (!base || !bearer) return { ok: false, partner: false };
+  if (!base || !bearer) return { ok: false, partner: false, edit: false };
   try {
     const res = await fetch(`${base}/v1/delivery/preview`, { cache: "no-store", headers: { authorization: `Bearer ${bearer}`, "opex-preview": token }, signal: AbortSignal.timeout(5000) });
     if (!res.ok) return { ok: false, partner: false };
-    const body = (await res.json()) as { partner?: boolean };
-    return { ok: true, partner: body.partner === true };
+    const body = (await res.json()) as { partner?: boolean; edit?: boolean };
+    const partner = body.partner === true;
+    // Older OPEX releases do not send `edit`: then every non-partner link may edit, as before.
+    return { ok: true, partner, edit: body.edit ?? !partner };
   } catch {
-    return { ok: false, partner: false };
+    return { ok: false, partner: false, edit: false };
   }
 }
