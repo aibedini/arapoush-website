@@ -9993,11 +9993,37 @@
       "lat": null,
       "lng": null
      },
-     "maps": {
-      "google": null,
-      "neshan": null,
-      "balad": null
-     }
+     "routes": [
+      {
+       "app": "google",
+       "name": {
+        "fa": "گوگل‌مپ",
+        "en": "Google Maps",
+        "tr": "Google Haritalar"
+       },
+       "url": ""
+      },
+      {
+       "app": "neshan",
+       "name": {
+        "fa": "نشان",
+        "en": "Neshan",
+        "tr": "Neshan"
+       },
+       "url": ""
+      },
+      {
+       "app": "balad",
+       "name": {
+        "fa": "بلد",
+        "en": "Balad",
+        "tr": "Balad"
+       },
+       "url": ""
+      }
+     ],
+     "media": "mapAndPhoto",
+     "digits": "latin"
     },
     {
      "id": "factory",
@@ -10022,11 +10048,37 @@
       "lat": null,
       "lng": null
      },
-     "maps": {
-      "google": null,
-      "neshan": null,
-      "balad": null
-     }
+     "routes": [
+      {
+       "app": "google",
+       "name": {
+        "fa": "گوگل‌مپ",
+        "en": "Google Maps",
+        "tr": "Google Haritalar"
+       },
+       "url": ""
+      },
+      {
+       "app": "neshan",
+       "name": {
+        "fa": "نشان",
+        "en": "Neshan",
+        "tr": "Neshan"
+       },
+       "url": ""
+      },
+      {
+       "app": "balad",
+       "name": {
+        "fa": "بلد",
+        "en": "Balad",
+        "tr": "Balad"
+       },
+       "url": ""
+      }
+     ],
+     "media": "mapAndPhoto",
+     "digits": "latin"
     }
    ]
   },
@@ -10463,6 +10515,14 @@
       "src": "/images/contact/office.webp",
       "width": 960,
       "height": 504
+     }
+    },
+    {
+     "id": "factory",
+     "image": {
+      "src": "/images/about/factory/entrance.webp",
+      "width": 1000,
+      "height": 563
      }
     }
    ]

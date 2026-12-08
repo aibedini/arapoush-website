@@ -573,6 +573,18 @@
 .mapBtn[data-app="balad"] .mapDot {
   background: #6b3fd4;
 }
+.mapBtn[data-app="waze"] .mapDot {
+  background: #33ccff;
+}
+.mapBtn[data-app="apple"] .mapDot {
+  background: #1d1d1f;
+}
+.mapBtn[data-app="osm"] .mapDot {
+  background: #7ebc6f;
+}
+.mapBtn[data-app="other"] .mapDot {
+  background: var(--sub);
+}
 
 /* ── Forms ── */
 .formLayout {

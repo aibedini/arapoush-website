@@ -85,6 +85,43 @@ export function repairImages(type: string, data: unknown, source: unknown): { da
   return { data, repaired };
 }
 
+/**
+ * Contact locations (2026-12-08): the three fixed map links (`maps`) became a list of directions
+ * buttons (`routes`), and each place chose its pictures (`media`) and digits (`digits`). Entries
+ * imported before keep their links (pasted ones carry over) and get the seed's defaults; a place
+ * without a photo gets the seed's photo of the same id (the factory). Returns what it changed.
+ */
+export function migrateLocations(type: string, data: unknown, source: unknown): { data: unknown; migrated: string[] } {
+  if (type !== "page.contact" || !Array.isArray(getAt(data, "/locations/places"))) return { data, migrated: [] };
+  const seedRoutes = ((getAt(source, "/locations/places") as Record<string, unknown>[] | undefined)?.[0]?.routes ?? []) as { app: string }[];
+  const seedPhotos = (getAt(source, "/images/places") ?? []) as { id: string }[];
+  const next = structuredClone(data) as Record<string, unknown>;
+  const places = getAt(next, "/locations/places") as Record<string, unknown>[];
+  const migrated: string[] = [];
+  for (const p of places) {
+    if (!p || typeof p !== "object") continue;
+    const at = `/locations/places[id=${String(p.id)}]`;
+    if (p.routes === undefined) {
+      const maps = (p.maps ?? {}) as Record<string, string | null | undefined>;
+      p.routes = seedRoutes.map((r) => ({ ...structuredClone(r), url: maps[r.app] ?? "" }));
+      migrated.push(`${at}/routes`);
+    }
+    if (p.maps !== undefined) delete p.maps, migrated.push(`${at}/maps (removed)`);
+    if (p.media === undefined) (p.media = "mapAndPhoto"), migrated.push(`${at}/media`);
+    if (p.digits === undefined) (p.digits = "latin"), migrated.push(`${at}/digits`);
+  }
+  const photos = getAt(next, "/images/places");
+  if (Array.isArray(photos)) {
+    for (const p of places) {
+      const photo = seedPhotos.find((x) => x.id === p?.id);
+      if (!photo || photos.some((x: { id?: string }) => x?.id === p.id)) continue;
+      photos.push(structuredClone(photo));
+      migrated.push(`/images/places[id=${photo.id}]`);
+    }
+  }
+  return { data: migrated.length ? next : data, migrated };
+}
+
 export async function backfillContent(deps: Deps): Promise<string[]> {
   const { db, config } = deps;
   const tenant = config.TENANT;
@@ -113,11 +150,13 @@ export async function backfillContent(deps: Deps): Promise<string[]> {
       });
       const fixed = repairImages(type, data, source);
       data = fixed.data;
-      if (!added.length && !stale.length && !fixed.repaired.length) return;
+      const moved = migrateLocations(type, data, source);
+      data = moved.data;
+      if (!added.length && !stale.length && !fixed.repaired.length && !moved.migrated.length) return;
       for (const p of added) data = setAt(data, p, structuredClone(getAt(source, p)));
       for (const r of stale) data = setAt(data, r.path, getAt(source, r.path));
       const live = e.published_revision_id === e.draft_revision_id;
-      const note = [added.length ? `New fields: ${added.join(", ")}` : "", stale.length ? `Updated seed copy: ${stale.map((r) => r.path).join(", ")}` : "", fixed.repaired.length ? `Images restored: ${fixed.repaired.join(", ")}` : ""].filter(Boolean).join("; ");
+      const note = [added.length ? `New fields: ${added.join(", ")}` : "", stale.length ? `Updated seed copy: ${stale.map((r) => r.path).join(", ")}` : "", fixed.repaired.length ? `Images restored: ${fixed.repaired.join(", ")}` : "", moved.migrated.length ? `Locations: ${moved.migrated.join(", ")}` : ""].filter(Boolean).join("; ");
       await saveDraft(q, tenant, { typeKey: type, data, baseRevisionId: e.draft_revision_id, actor: MIGRATION, request: SYSTEM_REQUEST, note });
       if (live) await publish(q, tenant, { typeKey: type, actor: MIGRATION, request: SYSTEM_REQUEST, trigger: "seed" });
       filled.push(type);

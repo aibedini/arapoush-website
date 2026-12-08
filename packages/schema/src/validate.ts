@@ -78,6 +78,8 @@ function walk(field: Field, v: unknown, path: string, issues: Issue[]): unknown 
     case "url": {
       const one = (s: unknown, p: string) => {
         if (typeof s !== "string") return err(issues, p, "TYPE", "Expected a URL"), s;
+        // An empty link means "no link" (a cleared field, a new list item).
+        if (s.trim() === "") return "";
         try {
           return sanitizeUrl(s, { internal: field.internal });
         } catch (e) {
