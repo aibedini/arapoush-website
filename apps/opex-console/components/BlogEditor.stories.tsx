@@ -65,6 +65,28 @@ export const RichBody: Story = {
   },
 };
 
+/** SunEditor-style toolbar: icon buttons in groups, a paragraph-style drop-down with previews, alignment with icons. */
+export const Toolbar: Story = {
+  render: () => <BodyHarness initial={sample} />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    for (const name of ["واگرد", "پررنگ", "زیرخط", "کج", "خط‌خورده", "فهرست شماره‌دار", "فهرست نقطه‌ای", "پیوند", "افزودن تصویر", "افزودن جدول"]) await expect(c.getByRole("button", { name })).toBeInTheDocument();
+    // Put the caret in the first paragraph, then make it a level-3 heading from the drop-down.
+    const para = canvasElement.querySelector(".re-content .re-p") as HTMLElement;
+    await userEvent.click(para);
+    await userEvent.click(c.getByRole("button", { name: /قالب بند/ }));
+    const menu = c.getByRole("menu", { name: "قالب بند" });
+    await userEvent.click(within(menu).getByRole("menuitemradio", { name: "سرتیتر ۳" }));
+    await waitFor(() => expect(c.getByTestId("out").textContent).toContain('"level": 3'));
+    await expect(c.queryByRole("menu")).not.toBeInTheDocument();
+    // Alignment drop-down lists its choices with icons.
+    await userEvent.click(c.getByRole("button", { name: "چینش" }));
+    await expect(within(c.getByRole("menu", { name: "چینش" })).getAllByRole("menuitemradio")).toHaveLength(5);
+    await userEvent.keyboard("{Escape}");
+    await expect(c.queryByRole("menu")).not.toBeInTheDocument();
+  },
+};
+
 /** An empty article: the placeholder shows; markdown shortcuts make a heading. */
 export const Empty: Story = {
   render: () => <BodyHarness initial={[]} />,
