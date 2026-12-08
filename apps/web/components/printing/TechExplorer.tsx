@@ -91,7 +91,7 @@ export default function TechExplorer({ c, locale }: { c: Printing["tech"]; local
                 <RollText text={t(c.samples, locale)} />
                 <ArrowIcon className={styles.arrow} />
               </a>
-              <a href={inquiryHref(locale)} data-inquiry data-inquiry-subject={`${t(c.quote, locale)}: ${t(tech.name, locale)}`} className={`btn ${styles.ghost}`}>
+              <a href={inquiryHref(locale)} data-inquiry data-inquiry-subject={`${t(c.quote, locale)}: ${t(tech.name, locale)}`} className="btn btn--secondary">
                 <RollText text={t(c.quote, locale)} />
               </a>
             </div>

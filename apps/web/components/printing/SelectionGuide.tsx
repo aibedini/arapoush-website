@@ -160,10 +160,10 @@ export default function SelectionGuide({ c, techs, locale, images, contact = fil
               </>
             )}
             <div className={styles.guideActions}>
-              <a href={mail} className={`btn ${styles.lightBtn}`}>
+              <a href={mail} className="btn btn--light">
                 <RollText text={t(c.ask, locale)} />
               </a>
-              <a href="#compare" className={`btn ${styles.outlineLight}`}>
+              <a href="#compare" className="btn btn--outline-light">
                 <RollText text={t(c.steps[2], locale)} />
               </a>
             </div>

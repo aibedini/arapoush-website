@@ -45,7 +45,7 @@ export default function AboutHero({ c, locale, poster }: { c: Hero; locale: stri
               <RollText text={t(c.story, locale)} />
               <ArrowIcon className={ps.arrow} />
             </a>
-            <a href="#honours" className={`btn ${cinema ? styles.glass : ps.ghost}`}>
+            <a href="#honours" className={`btn ${cinema ? `btn--outline-light ${styles.glass}` : "btn--secondary"}`}>
               <RollText text={t(c.honours, locale)} />
             </a>
           </div>

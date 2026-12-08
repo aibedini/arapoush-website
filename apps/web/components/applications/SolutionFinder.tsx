@@ -142,7 +142,7 @@ export default function SolutionFinder({ c, industries, refs, locale }: { c: App
             <RollText text={t(c.ask, locale)} />
             <ArrowIcon className={styles.arrow} />
           </button>
-          <a href={configure} className={`btn ${styles.ghost}`}>
+          <a href={configure} className={`btn btn--ghost ${styles.ghost}`}>
             <RollText text={t(c.configure, locale)} />
           </a>
         </div>

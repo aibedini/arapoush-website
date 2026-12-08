@@ -35,6 +35,18 @@ export const Ghost: Story = {
   ),
 };
 
+/** Light on a light page (contact and printing heroes): on hover the fill turns navy and the text white. */
+export const Secondary: Story = {
+  render: (args) => (
+    <a href="#contact" className="btn btn--secondary">
+      <RollText {...args} />
+    </a>
+  ),
+  play: async ({ canvasElement, args }) => {
+    await expect(within(canvasElement).getByRole("link", { name: args.text })).toBeVisible();
+  },
+};
+
 export const LightOnDark: Story = {
   render: (args) => (
     <div style={{ background: "var(--navy)", padding: 32 }}>

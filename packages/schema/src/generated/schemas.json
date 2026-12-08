@@ -529,6 +529,253 @@
        }
       }
      }
+    },
+    "buttons": {
+     "kind": "group",
+     "label": "رنگ دکمه‌های سایت",
+     "help": "رنگ همهٔ دکمه‌های سایت، برای هر سبک دکمه. خانهٔ خالی یعنی رنگ طراحی‌شده. رنگ متن را با زمینه پرکنتراست نگه دارید.",
+     "fields": {
+      "primary": {
+       "kind": "group",
+       "fields": {
+        "bg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه"
+        },
+        "fg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن"
+        },
+        "border": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه"
+        },
+        "hoverBg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه با نشانگر (هاور)"
+        },
+        "hoverFg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن با نشانگر (هاور)"
+        },
+        "hoverBorder": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه با نشانگر (هاور)"
+        }
+       },
+       "label": "دکمهٔ اصلی (تیره)"
+      },
+      "secondary": {
+       "kind": "group",
+       "fields": {
+        "bg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه"
+        },
+        "fg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن"
+        },
+        "border": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه"
+        },
+        "hoverBg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه با نشانگر (هاور)"
+        },
+        "hoverFg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن با نشانگر (هاور)"
+        },
+        "hoverBorder": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه با نشانگر (هاور)"
+        }
+       },
+       "label": "دکمهٔ دوم (روشن روی زمینهٔ روشن)"
+      },
+      "light": {
+       "kind": "group",
+       "fields": {
+        "bg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه"
+        },
+        "fg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن"
+        },
+        "border": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه"
+        },
+        "hoverBg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه با نشانگر (هاور)"
+        },
+        "hoverFg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن با نشانگر (هاور)"
+        },
+        "hoverBorder": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه با نشانگر (هاور)"
+        }
+       },
+       "label": "دکمهٔ روشن روی زمینهٔ تیره"
+      },
+      "outlineLight": {
+       "kind": "group",
+       "fields": {
+        "bg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه"
+        },
+        "fg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن"
+        },
+        "border": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه"
+        },
+        "hoverBg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه با نشانگر (هاور)"
+        },
+        "hoverFg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن با نشانگر (هاور)"
+        },
+        "hoverBorder": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه با نشانگر (هاور)"
+        }
+       },
+       "label": "دکمهٔ خطی روی زمینهٔ تیره"
+      },
+      "ghost": {
+       "kind": "group",
+       "fields": {
+        "bg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه"
+        },
+        "fg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن"
+        },
+        "border": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه"
+        },
+        "hoverBg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ زمینه با نشانگر (هاور)"
+        },
+        "hoverFg": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ متن با نشانگر (هاور)"
+        },
+        "hoverBorder": {
+         "kind": "text",
+         "localized": false,
+         "max": 40,
+         "color": true,
+         "label": "رنگ حاشیه با نشانگر (هاور)"
+        }
+       },
+       "label": "دکمهٔ بی‌زمینه"
+      }
+     }
     }
    }
   }

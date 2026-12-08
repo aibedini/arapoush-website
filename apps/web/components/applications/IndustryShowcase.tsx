@@ -81,7 +81,7 @@ export default function IndustryShowcase({ c, locale }: { c: Applications["indus
                     <RollText text={t(c.configure, locale)} />
                     <ArrowIcon className={styles.arrow} />
                   </a>
-                  <a href="#quote" className={`btn ${styles.ghost}`} data-ask-industry={x.id}>
+                  <a href="#quote" className={`btn btn--ghost ${styles.ghost}`} data-ask-industry={x.id}>
                     <RollText text={t(c.quote, locale)} />
                   </a>
                   {x.more && (
