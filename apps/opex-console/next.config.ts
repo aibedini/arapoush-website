@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 
@@ -7,10 +8,14 @@ const api = process.env.OPEX_API_URL ?? "http://127.0.0.1:4000";
 // Site images (/images/…) are previewed from the website.
 const site = process.env.SITE_URL ?? "http://127.0.0.1:3210";
 
+// The console shows the platform version (newest entry of lib/releases.json, docs/releases.md).
+const version = (JSON.parse(readFileSync(path.join(__dirname, "lib/releases.json"), "utf8")) as { releases: { version: string }[] })
+  .releases[0].version;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The blog editor shows search-result previews with the real site address.
-  env: { NEXT_PUBLIC_SITE_URL: site },
+  env: { NEXT_PUBLIC_SITE_URL: site, NEXT_PUBLIC_OPEX_VERSION: version },
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../.."),
   async rewrites() {
