@@ -33,6 +33,8 @@ export type Part = {
   suggested?: Suggested | null;
 };
 type Line = { id: string; name: Loc };
+/** A closure seated on a body (`product.parts` → `assemblies`); the tube catalogue links these. */
+export type Assembly = { id: string; line: string; name: Loc; body?: string; closure: string };
 type Run = (label: string, fn: () => Promise<unknown>) => Promise<void>;
 
 const AXES: Axis[] = ["+Y", "-Y", "+X", "-X", "+Z", "-Z"];
@@ -98,6 +100,7 @@ export function PartsLibrary() {
   const [parts, setParts] = useState<Part[] | null>(null);
   const [lines, setLines] = useState<Line[]>(KNOWN);
   const [kinds, setKinds] = useState<KindDef[]>([]);
+  const [assemblies, setAssemblies] = useState<Assembly[]>([]);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [line, setLine] = useState("effervescent");
   const [current, setCurrent] = useState<string | null>(null);
@@ -106,10 +109,11 @@ export function PartsLibrary() {
   const [done, setDone] = useState("");
 
   const load = useCallback(async () => {
-    const [list, entry] = await Promise.all([api<Part[]>("/v1/manage/catalogue/parts"), api<{ draft: { id: string; data: { lines?: Line[]; kinds?: KindDef[] } } | null }>("/v1/manage/entries/product.parts")]);
+    const [list, entry] = await Promise.all([api<Part[]>("/v1/manage/catalogue/parts"), api<{ draft: { id: string; data: { lines?: Line[]; kinds?: KindDef[]; assemblies?: Assembly[] } } | null }>("/v1/manage/entries/product.parts")]);
     setParts(list);
     setDraftId(entry.draft?.id ?? null);
     setKinds(entry.draft?.data.kinds ?? []);
+    setAssemblies(entry.draft?.data.assemblies ?? []);
     const known = new Map(KNOWN.map((l) => [l.id, l]));
     for (const l of entry.draft?.data.lines ?? []) known.set(l.id, l);
     for (const p of list) if (!known.has(p.line)) known.set(p.line, { id: p.line, name: { fa: p.line } });
@@ -119,6 +123,14 @@ export function PartsLibrary() {
   useEffect(() => {
     load().catch(setError);
   }, [load]);
+  // ?line=tube&part=cad_… (from the tube catalogue) opens that line and part.
+  useEffect(() => {
+    const u = new URLSearchParams(location.search);
+    const l = u.get("line");
+    if (l && LINE_ID.test(l)) setLine(l);
+    const p = u.get("part");
+    if (p) setCurrent(p);
+  }, []);
 
   const run: Run = async (label, fn) => {
     setBusy(label);
@@ -165,7 +177,11 @@ export function PartsLibrary() {
           }}
         />
       </div>
-      {line === "tube" && <p className="note small">درب‌های تیوب چندلایه به کاتالوگ تیوب وصل‌اند و در «کاتالوگ تیوب ← مدل‌های سه‌بعدی» تأیید می‌شوند. بدنه و قطعه‌های دیگر تیوب را اینجا اضافه کنید.</p>}
+      {line === "tube" && (
+        <p className="note small">
+          بدنه‌ها، درب‌ها و نازل‌های تیوب چندلایه را اینجا بارگذاری و تأیید کنید، بعد در «مونتاژها» درب را روی بدنه سوار کنید. در «کاتالوگ تیوب ← مدل‌های سه‌بعدی» هر مونتاژ به درب، شکل، قطر و طول خودش لینک می‌شود و پیکربندی سایت دقیقاً همان را نشان می‌دهد.
+        </p>
+      )}
       <ErrorNote error={error} />
       {done && (
         <p className="note ok" role="status">
@@ -207,6 +223,21 @@ export function PartsLibrary() {
             )}
           </section>
           {part && <PartTools key={part.id} p={part} bodies={bodies} busy={busy} draftId={draftId} run={run} onDone={setDone} />}
+          <Assemblies
+            line={line}
+            parts={here}
+            assemblies={assemblies}
+            kinds={allKinds}
+            current={part}
+            draftId={draftId}
+            busy={busy}
+            run={run}
+            onDone={setDone}
+            onPreview={(a) => {
+              seat(a.closure, a.body ?? "");
+              setCurrent(a.closure);
+            }}
+          />
           <PartKinds kinds={kinds} parts={parts} draftId={draftId} busy={busy} run={run} onDone={setDone} />
         </div>
         <div className="wb-col">{part ? <PartStage key={part.id} p={part} bodies={bodies} /> : <div className="wb-stage wb-empty">فایل STEP یا GLB را در ستون کنار بارگذاری کنید تا اینجا سه‌بعدی ببینید.</div>}</div>
@@ -223,10 +254,21 @@ export function PartsLibrary() {
 type Draft = { look: Look | null; mount: Mount | null; bodyId: string; selected: number | null; info: ModelInfo | null };
 const drafts = new Map<string, Draft>();
 const listeners = new Map<string, Set<() => void>>();
+/** Bodies to show a closure on when its draft is first made (an assembly's preview). */
+const seatOn = new Map<string, string>();
+/** Shows the closure seated on the body (an assembly), now or when its stage opens. */
+function seat(closure: string, body: string) {
+  const d = drafts.get(closure);
+  if (!d) return void seatOn.set(closure, body);
+  drafts.set(closure, { ...d, bodyId: body });
+  for (const fn of listeners.get(closure) ?? []) fn();
+}
 function useDraft(p: Part, bodies: Part[]): [Draft, (d: Partial<Draft>) => void] {
   if (!drafts.has(p.id)) {
     const s = p.mounting ?? p.suggested ?? null;
-    drafts.set(p.id, { look: p.look ?? null, mount: s ? { axis: s.axis, anchorMm: s.anchorMm, neckDiameterMm: s.neckDiameterMm } : null, bodyId: bodies.find((b) => b.status === "approved")?.id ?? bodies[0]?.id ?? "", selected: null, info: null });
+    const seated = seatOn.get(p.id);
+    seatOn.delete(p.id);
+    drafts.set(p.id, { look: p.look ?? null, mount: s ? { axis: s.axis, anchorMm: s.anchorMm, neckDiameterMm: s.neckDiameterMm } : null, bodyId: seated ?? bodies.find((b) => b.status === "approved")?.id ?? bodies[0]?.id ?? "", selected: null, info: null });
   }
   const [, force] = useState(0);
   useEffect(() => {
@@ -503,14 +545,6 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
     s ? [s.confidence === "high" ? "ok" : "warn", `دهانه از روی هندسه پیدا شد (${s.confidence === "high" ? "مطمئن" : "نیاز به بررسی"}): رو به ${s.axis}، قطر گلو ${mm(s.neckDiameterMm)} میلی‌متر.`] : ["warn", "دهانه‌ای در هندسه پیدا نشد؛ جهت و محل اتصال را دستی تنظیم کنید."],
   ];
 
-  if (tubeClosure)
-    return (
-      <section className="wb-card">
-        <h2>درب تیوب</h2>
-        <p className="note small">این درب به کاتالوگ تیوب وصل است؛ در «کاتالوگ تیوب ← مدل‌های سه‌بعدی» بررسی و تأیید کنید.</p>
-      </section>
-    );
-
   return (
     <>
       <section className="wb-card" aria-labelledby="wb-meta">
@@ -518,7 +552,7 @@ function PartTools({ p, bodies, busy, draftId, run, onDone }: { p: Part; bodies:
         <div className="wb-fields">
           <label>
             <span>نوع قطعه</span>
-            <select value={kind} onChange={(e) => setKind(e.target.value)}>
+            <select value={kind} disabled={tubeClosure} title={tubeClosure ? "درب ثبت‌شده برای کاتالوگ تیوب همیشه «درب» می‌ماند." : undefined} onChange={(e) => setKind(e.target.value)}>
               {kinds.list.map((k) => (
                 <option key={k.id} value={k.id}>
                   {kinds.label(k.id)}
@@ -758,6 +792,156 @@ function PartKinds({ kinds, parts, draftId, busy, run, onDone }: { kinds: KindDe
           </button>
         </div>
       </form>
+    </section>
+  );
+}
+
+const ASM_ID = /^[A-Za-z][A-Za-z0-9-]{0,47}$/;
+const slugOf = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+
+/**
+ * Assemblies: an approved closure (cap, nozzle, pump…) seated on an approved body of the same line,
+ * or alone on the drawn tube. Saved into `product.parts` → `assemblies`; the tube catalogue links each
+ * one to a closure, shape, diameters and lengths, and the configurator shows exactly that assembly.
+ */
+function Assemblies({ line, parts, assemblies, kinds, current, draftId, busy, run, onDone, onPreview }: {
+  line: string;
+  parts: Part[];
+  assemblies: Assembly[];
+  kinds: KindDef[];
+  current: Part | null;
+  draftId: string | null;
+  busy: string;
+  run: Run;
+  onDone: (s: string) => void;
+  onPreview: (a: Assembly) => void;
+}) {
+  const role = (p: Part) => kinds.find((k) => k.id === p.kind)?.role ?? "closure";
+  const ok = parts.filter((p) => p.status === "approved");
+  const bodies = ok.filter((p) => role(p) === "body");
+  const closures = ok.filter((p) => role(p) === "closure");
+  const mine = assemblies.filter((a) => a.line === line);
+  const name = (id: string | undefined) => {
+    const p = parts.find((x) => x.id === id);
+    return p ? partName(p) : id ? `${id} (تأییدنشده یا حذف‌شده)` : "بدون بدنه (تیوب کشیده‌شده)";
+  };
+  const currentBody = current ? drafts.get(current.id)?.bodyId : undefined;
+  const [closure, setClosure] = useState(current && role(current) === "closure" && current.status === "approved" ? current.id : (closures[0]?.id ?? ""));
+  const [body, setBody] = useState(currentBody && bodies.some((b) => b.id === currentBody) ? currentBody : (bodies[0]?.id ?? ""));
+  const [fa, setFa] = useState("");
+  const [en, setEn] = useState("");
+  const [id, setId] = useState("");
+  const autoId = slugOf(en) || slugOf(`${line}-${parts.find((p) => p.id === closure)?.name?.en ?? ""}`) || `${line}-assembly`;
+  const finalId = id || autoId;
+  const taken = assemblies.some((a) => a.id === finalId);
+  const valid = !!closure && !!fa.trim() && ASM_ID.test(finalId) && !taken;
+  const save = (next: Assembly[], msg: string) =>
+    run("assemblies", async () => {
+      await api("/v1/manage/catalogue/parts/assemblies", { method: "PUT", body: { assemblies: next, base_revision_id: draftId } });
+      onDone(msg);
+    });
+  return (
+    <section className="wb-card" aria-labelledby="wb-asm">
+      <h2 id="wb-asm">مونتاژها (درب روی بدنه)</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        هر مونتاژ یک درب یا نازل تأییدشده است که روی یک بدنهٔ تأییدشده سوار شده؛ جای اتصال از «گلوی بدنه» و «اتصال به بدنه» می‌آید. کاتالوگ تیوب همین مونتاژها را به درب، شکل، قطر و طول لینک می‌کند.
+      </p>
+      {mine.length === 0 ? (
+        <p className="small muted">هنوز مونتاژی برای این لاین نیست.</p>
+      ) : (
+        <ul className="wb-parts">
+          {mine.map((a) => (
+            <li key={a.id} className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+              <span className="stack" style={{ gap: 2 }}>
+                <strong>{a.name.fa || a.name.en || a.id}</strong>
+                <span className="small muted">
+                  {name(a.closure)} ← {name(a.body)} · <code dir="ltr">{a.id}</code>
+                </span>
+              </span>
+              <span className="row" style={{ gap: 6 }}>
+                <button type="button" className="btn sm" onClick={() => onPreview(a)} aria-label={`پیش‌نمایش ${a.name.fa || a.id}`}>
+                  پیش‌نمایش
+                </button>
+                <button type="button" className="btn sm ghost" disabled={!!busy} aria-label={`حذف ${a.name.fa || a.id}`} onClick={() => save(assemblies.filter((x) => x.id !== a.id), `مونتاژ «${a.name.fa || a.id}» حذف شد.`)}>
+                  حذف
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {closures.length === 0 ? (
+        <p className="note small">برای ساخت مونتاژ، اول یک درب یا نازل این لاین را تأیید کنید.</p>
+      ) : (
+        <form
+          className="stack"
+          style={{ gap: 8 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid) return;
+            const a: Assembly = { id: finalId, line, name: { fa: fa.trim(), ...(en.trim() ? { en: en.trim() } : {}) }, ...(body ? { body } : {}), closure };
+            void save([...assemblies, a], `مونتاژ «${fa.trim()}» ذخیره شد. برای دیده شدن روی سایت، پیش‌نویس «product.parts» و کاتالوگ تیوب را منتشر کنید.`).then(() => {
+              setFa("");
+              setEn("");
+              setId("");
+            });
+          }}
+        >
+          <div className="wb-fields">
+            <label>
+              <span>درب، نازل یا قطعهٔ رو</span>
+              <select value={closure} onChange={(e) => setClosure(e.target.value)}>
+                {closures.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {partName(p)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>بدنه</span>
+              <select value={body} onChange={(e) => setBody(e.target.value)}>
+                <option value="">بدون بدنه (روی تیوب کشیده‌شده)</option>
+                {bodies.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {partName(p)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>نام مونتاژ (فارسی)</span>
+              <input value={fa} maxLength={120} placeholder="فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" onChange={(e) => setFa(e.target.value)} />
+            </label>
+            <label>
+              <span>نام انگلیسی</span>
+              <input dir="ltr" value={en} maxLength={120} placeholder="Flip-top 35 on round body" onChange={(e) => setEn(e.target.value)} />
+            </label>
+            <label>
+              <span>شناسه (لاتین)</span>
+              <input dir="ltr" value={id} maxLength={48} placeholder={autoId} aria-invalid={(!!id && !ASM_ID.test(id)) || taken || undefined} onChange={(e) => setId(e.target.value.trim())} />
+            </label>
+          </div>
+          {taken && (
+            <p className="small" role="alert">
+              مونتاژی با این شناسه هست.
+            </p>
+          )}
+          <div className="row">
+            <button type="button" className="btn sm ghost" disabled={!closure} onClick={() => onPreview({ id: finalId, line, name: { fa }, closure, ...(body ? { body } : {}) })}>
+              پیش‌نمایش روی صحنه
+            </button>
+            <button type="submit" className="btn sm primary" disabled={!valid || !!busy}>
+              ذخیرهٔ مونتاژ
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

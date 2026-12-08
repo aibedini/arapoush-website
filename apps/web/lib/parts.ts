@@ -22,11 +22,13 @@ export type Part = {
   /** Colour and finish chosen in the studio (absent: the file's own colours). */
   look?: import("@/components/sections/blocks/partScene").PartLook;
 };
-export type PartsLibrary = { lines: { id: string; name: Record<string, string> }[]; parts: Part[] };
+/** A closure seated on a body in the studio (`body` absent: the closure alone, on the drawn tube). */
+export type Assembly = { id: string; line: string; name: Record<string, string>; body?: string; closure: string };
+export type PartsLibrary = { lines: { id: string; name: Record<string, string> }[]; parts: Part[]; assemblies: Assembly[] };
 
 export function getParts(): PartsLibrary {
   const e = entry<Partial<PartsLibrary>>("product.parts");
-  return { lines: e?.lines ?? fallback.lines, parts: (e?.parts ?? (fallback.parts as Part[])) as Part[] };
+  return { lines: e?.lines ?? fallback.lines, parts: (e?.parts ?? (fallback.parts as Part[])) as Part[], assemblies: (e?.assemblies ?? (fallback.assemblies as Assembly[])) as Assembly[] };
 }
 
 export const findPart = (id: string | undefined) => (id ? getParts().parts.find((p) => p.id === id) : undefined);

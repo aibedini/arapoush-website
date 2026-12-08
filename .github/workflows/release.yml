@@ -1,6 +1,6 @@
 name: Release
 
-# After a merge into main: tag the commit v<version> from apps/opex-console/lib/releases.json and
+# After a merge into main: tag the commit v<version> from packages/schema/releases.json and
 # publish a GitHub release with its notes, so `arapoush update` (latest tag) deploys it.
 # Nothing happens when that version is already tagged. See docs/releases.md.
 on:
@@ -35,7 +35,7 @@ jobs:
             echo "v$V is already tagged"; exit 0
           fi
           node -e '
-            const r = require("./apps/opex-console/lib/releases.json").releases[0];
+            const r = require("./packages/schema/releases.json").releases[0];
             const t = { feat: "ویژگی", fix: "رفع اشکال", perf: "سرعت", docs: "مستندات", chore: "نگهداری" };
             const lines = r.changes.map((c) => `- **${t[c.type]}:** ${c.text}${c.pr ? ` (#${c.pr})` : ""}`);
             require("fs").writeFileSync("notes.md", [r.title, "", ...lines, ""].join("\n"));

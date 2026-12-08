@@ -8,7 +8,6 @@ import { canWrite, useAction, useApi, useMe } from "@/lib/hooks";
 import { ago, num } from "@/lib/fa";
 import { ErrorNote, Loading, PageHead } from "@/components/ui";
 import { PreviewFrames } from "@/components/PreviewFrames";
-import { ClosureModels } from "@/components/ClosureModels";
 import { clean, validate, type Catalogue, type Tab } from "./model";
 import { Overview, TAB_FA } from "./Overview";
 import { ShapesEditor } from "./ShapesEditor";
@@ -18,6 +17,7 @@ import { PrintsEditor } from "./PrintsEditor";
 import { StructuresEditor } from "./StructuresEditor";
 import { SamplesEditor } from "./SamplesEditor";
 import { ImportPanel } from "./ImportPanel";
+import { StudioLinks, type StudioAssembly, type StudioKind, type StudioPart } from "./StudioLinks";
 
 const KEY = "product.tube.catalogue";
 const TABS: Tab[] = ["overview", "shapes", "closures", "colours", "prints", "structures", "samples", "import", "models"];
@@ -41,6 +41,10 @@ const tabFromHash = (): Tab => {
 export function CatalogueManager() {
   const me = useMe();
   const view = useApi<EntryView>(`/v1/manage/entries/${KEY}`);
+  // The 3D studio: tube parts and the assemblies the links point at (product.parts draft).
+  const studioParts = useApi<StudioPart[]>("/v1/manage/catalogue/parts?line=tube");
+  const studio = useApi<{ draft: { data: { assemblies?: StudioAssembly[]; kinds?: StudioKind[] } } | null }>("/v1/manage/entries/product.parts");
+  const assemblies = useMemo(() => studio.data?.draft?.data.assemblies ?? [], [studio.data]);
   const act = useAction();
   const [data, setData] = useState<Catalogue | null>(null);
   const [tab, setTabState] = useState<Tab>("overview");
@@ -60,7 +64,7 @@ export function CatalogueManager() {
     setUndoCount(0);
   }, [orig]);
   const dirty = useMemo(() => !!data && !!orig && JSON.stringify(clean(data)) !== JSON.stringify(clean(orig)), [data, orig]);
-  const issues = useMemo(() => (data ? validate(data) : []), [data]);
+  const issues = useMemo(() => (data ? validate(data, studio.data ? assemblies.map((a) => a.id) : undefined) : []), [data, studio.data, assemblies]);
   const bad = issues.filter((i) => i.level === "bad").length;
 
   // Tabs live in the URL hash, so a link or a reload opens the same tab.
@@ -166,7 +170,7 @@ export function CatalogueManager() {
   const writable = canWrite(me);
   const disabled = !writable || act.busy;
   const unpublished = view.data.entry.draft_revision_id !== view.data.entry.published_revision_id;
-  const counts: Partial<Record<Tab, number>> = { shapes: data.shapes.length, closures: data.closures.length, prints: data.prints?.length ?? 0, structures: data.structures.length, samples: data.samples.length };
+  const counts: Partial<Record<Tab, number>> = { shapes: data.shapes.length, closures: data.closures.length, prints: data.prints?.length ?? 0, structures: data.structures.length, samples: data.samples.length, models: data.links3d?.length ?? 0 };
   const props = { cat: data, set, disabled };
   const pick = (t: Tab) => ({ selected: sel[t] ?? "", onSelect: (id: string) => setSel((s) => ({ ...s, [t]: id })) });
   const tabIssues = (t: Tab) => issues.filter((i) => i.tab === t);
@@ -269,21 +273,14 @@ export function CatalogueManager() {
         {tab === "samples" && <SamplesEditor {...props} issues={tabIssues("samples")} {...pick("samples")} />}
         {tab === "import" && <ImportPanel dirty={dirty} onApplied={view.reload} />}
         {tab === "models" && (
-          <div className="stack">
-            {dirty && (
-              <p className="note warn" role="status">
-                تغییرات ذخیره‌نشده دارید. تأیید یک مدل پیش‌نویس تازه می‌سازد؛ اول ذخیره کنید.
-              </p>
-            )}
-            <div className="card">
-              <div className="card-head">
-                <h2>مدل‌های سه‌بعدی درب‌ها (STEP / GLB)</h2>
-              </div>
-              <div className="card-body">
-                <ClosureModels onApproved={view.reload} />
-              </div>
-            </div>
-          </div>
+          <StudioLinks
+            {...props}
+            issues={tabIssues("models")}
+            parts={studioParts.data ?? (studioParts.error ? [] : null)}
+            assemblies={assemblies}
+            kinds={studio.data?.draft?.data.kinds ?? []}
+            onModelApproved={view.reload}
+          />
         )}
       </div>
 

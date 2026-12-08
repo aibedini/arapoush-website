@@ -36,7 +36,8 @@ export type SceneLook = {
    */
   label?: { src: string; mode: "wrap" | "front"; scale: number; y: number };
 };
-export type SceneSpec = { d: number; l: number; shape: ShapeModel; closure: ClosureModel; closureShape?: ClosureShape; closureModel?: ClosureModel3d; look?: SceneLook };
+/** `bodyModel`: a studio body (OPEX 3D studio assembly) shown instead of the drawn tube. */
+export type SceneSpec = { d: number; l: number; shape: ShapeModel; closure: ClosureModel; closureShape?: ClosureShape; closureModel?: ClosureModel3d; bodyModel?: ClosureModel3d; look?: SceneLook };
 export type SceneLabels = {
   /** Wall layers of the selected structure, outside → inside. */
   layers: { name: string; color: string }[];
@@ -55,6 +56,10 @@ export type SceneOptions = {
 type Built = {
   root: THREE.Group;
   closure: THREE.Group;
+  /** The neck's top (the mouth), where a closure's anchor and a studio body's neck meet. */
+  mouth: number;
+  /** The drawn body (shell, seal, neck), hidden when a studio body replaces it. */
+  drawn: THREE.Object3D[];
   lid: THREE.Object3D | null;
   layers: THREE.Group;
   rx: number;
@@ -194,6 +199,49 @@ export class TubeScene {
     this.frameModel(!prev);
     this.invalidate();
     if (cfg.closureModel) void this.mountModel(b, cfg.closureModel);
+    if (cfg.bodyModel) void this.mountBody(b, cfg.bodyModel);
+  }
+
+  private async loadGlb(src: string) {
+    const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/libs/meshopt_decoder.module.js")]);
+    return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src);
+  }
+
+  /**
+   * A studio body (from a linked assembly) in place of the drawn tube: its neck on the mouth, its
+   * opening facing the closure (down), millimetres to scene units, never scaled. It takes the visitor's
+   * body colour. If it fails to load, the drawn tube stays.
+   */
+  private async mountBody(b: Built, m: ClosureModel3d) {
+    try {
+      const gltf = await this.loadGlb(m.src);
+      if (this.built !== b) return disposeTree(gltf.scene);
+      gltf.scene.position.set(-(m.anchorMm[0] ?? 0), -(m.anchorMm[1] ?? 0), -(m.anchorMm[2] ?? 0));
+      const holder = new THREE.Group();
+      holder.add(gltf.scene);
+      // A body's `axis` points out of its opening; here the opening faces the closure below (−Y).
+      holder.quaternion.setFromUnitVectors(AXES[m.axis] ?? AXES["+Y"], new THREE.Vector3(0, -1, 0));
+      holder.scale.setScalar(0.1);
+      holder.position.y = b.mouth;
+      const tint = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(safeColor(this.cfg?.look?.body ?? "#fbfcfd")), roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.22 });
+      gltf.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = false;
+        mesh.material = tint;
+      });
+      holder.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(holder);
+      for (const o of b.drawn) o.visible = false;
+      b.root.add(holder);
+      b.L = Math.max(1, box.max.y);
+      b.rx = Math.max(0.2, (box.max.x - box.min.x) / 2);
+      b.rz = Math.max(0.2, (box.max.z - box.min.z) / 2);
+      this.frameModel(false);
+      this.invalidate();
+    } catch {
+      /* keep the drawn tube */
+    }
   }
 
   /**
@@ -203,16 +251,18 @@ export class TubeScene {
    */
   private async mountModel(b: Built, m: ClosureModel3d) {
     try {
-      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/libs/meshopt_decoder.module.js")]);
-      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(m.src);
+      const gltf = await this.loadGlb(m.src);
       if (this.built !== b) return disposeTree(gltf.scene);
       const [ax, ay, az] = [m.anchorMm[0] ?? 0, m.anchorMm[1] ?? 0, m.anchorMm[2] ?? 0];
       gltf.scene.position.set(-ax, -ay, -az);
       const holder = new THREE.Group();
       holder.add(gltf.scene);
-      // `axis` is the way the opening faces; the tube is below the neck top (−Y).
-      holder.quaternion.setFromUnitVectors(AXES[m.axis] ?? AXES["-Y"], new THREE.Vector3(0, -1, 0));
+      // `axis` points from the cap's opening into the tube. The tube stands on its cap here, so the
+      // body is above the mouth (+Y): the opening faces up and the inner ceiling sits on the mouth,
+      // as the OPEX studio seats it (there the body is below, so it maps to −Y).
+      holder.quaternion.setFromUnitVectors(AXES[m.axis] ?? AXES["-Y"], new THREE.Vector3(0, 1, 0));
       holder.scale.setScalar(0.1); // 1 unit = 10 mm
+      holder.position.y = b.mouth;
       holder.updateMatrixWorld(true);
       const chosen = capMaterial(this.cfg?.look?.cap);
       gltf.scene.traverse((o) => {
@@ -589,21 +639,26 @@ function buildTube(cfg: SceneSpec, font: string, layerColors: string[]): Built {
   }
   const shell = new THREE.Mesh(surface(rows, ox, oz, shoulderH, bodyTop), body);
   root.add(shell);
+  const drawn: THREE.Object3D[] = [shell];
 
   // Flat sealed crimp with its ribbed pattern.
   const flatHalf = (Math.PI * (r * ox + r * oz)) / 4;
   const seal = new THREE.Mesh(new THREE.BoxGeometry(flatHalf * 2, sealH, 0.07, 1, 1, 1), sealMaterial(flatHalf * 2, cfg.look?.body));
   seal.position.y = bodyTop + sealH / 2;
   root.add(seal);
+  drawn.push(seal);
 
   // Neck: threaded finish under the closure (visible when the closure is pulled off).
   const closure = new THREE.Group();
   let lid: THREE.Object3D | null = null;
   let floor: number;
+  let mouth: number;
   if (eye) {
     const tip = new THREE.Mesh(new THREE.CylinderGeometry(neckR * 0.55, neckR, 0.5, 32), plastic);
     tip.position.y = -0.25;
     root.add(tip);
+    drawn.push(tip);
+    mouth = -0.5;
     // Protective nozzle cap over the tip (long or short: shape3d.height).
     const capH = Math.max(0.9, r * (cfg.closureShape?.height ?? 1.3));
     const cap = new THREE.Mesh(
@@ -625,6 +680,8 @@ function buildTube(cfg: SceneSpec, font: string, layerColors: string[]): Built {
     neck.position.y = -neckH / 2;
     const thread = new THREE.Mesh(new THREE.TubeGeometry(new Helix(neckR, -neckH * 0.85, -neckH * 0.15, 2.2), 160, 0.035, 8), plastic);
     root.add(neck, thread);
+    drawn.push(neck, thread);
+    mouth = -neckH;
     const built = cfg.closure === "param" ? buildParam(cfg.closureShape ?? {}, r, neckR, cfg.shape === "oval", capMat, shadowed) : buildClosure(cfg.closure, r, neckR, capMat, shadowed);
     closure.add(built.group);
     lid = built.lid;
@@ -654,6 +711,8 @@ function buildTube(cfg: SceneSpec, font: string, layerColors: string[]): Built {
   return {
     root,
     closure,
+    mouth,
+    drawn,
     lid,
     layers,
     rx: r * ox,

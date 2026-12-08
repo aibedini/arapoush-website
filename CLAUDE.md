@@ -57,7 +57,7 @@ via `lib/sections.tsx`; copy lives in `lib/i18n/dictionaries/`. The OPEX content
 - Shared components in `apps/*/components` have stories (`docs/storybook.md`). A new or changed
   component updates its story, and `pnpm docs:stories` passes (axe violations fail it).
 - Every PR into main raises the version by one patch: `pnpm release "متن فارسی" --type feat|fix --pr <n>`
-  (adds to `apps/opex-console/lib/releases.json`, shown in the console's «تغییرات»). CI job `version`
+  (adds to `packages/schema/releases.json`, shown in the console's «تغییرات»). CI job `version`
   fails without it; merging tags `v<version>` and publishes a release. See `docs/releases.md`.
 - Conventional Commits; `pnpm changelog` regenerates `docs/changelog.md`. Contributing and branch
   protection are in `CONTRIBUTING.md`.

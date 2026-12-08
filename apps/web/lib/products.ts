@@ -1,6 +1,7 @@
 import tube from "@/content/products/multi-layer-tube.json";
 import effervescent from "@/content/products/effervescent-tube.json";
-import type { TubeProduct } from "@/lib/configurator/model";
+import type { Assembly3d, Part3d, TubeProduct } from "@/lib/configurator/model";
+import { getParts } from "@/lib/parts";
 import { entry } from "@/lib/content";
 
 /**
@@ -9,9 +10,31 @@ import { entry } from "@/lib/content";
  */
 export function getTubeProduct(): TubeProduct {
   const catalogue = entry<Record<string, unknown>>("product.tube.catalogue");
-  if (!catalogue) return tube as unknown as TubeProduct;
-  const page = entry<{ images?: unknown }>("product.tube.page");
-  return { ...tube, ...catalogue, images: page?.images ?? tube.images } as unknown as TubeProduct;
+  const base = (catalogue ? { ...tube, ...catalogue, images: entry<{ images?: unknown }>("product.tube.page")?.images ?? tube.images } : tube) as unknown as TubeProduct;
+  return { ...base, studio: studioAssemblies(base) };
+}
+
+/**
+ * The 3D studio assemblies the catalogue's links use, resolved from the published parts library
+ * (`product.parts`): only those, so the page carries no unused models. An assembly or part that is not
+ * published is left out, and the configurator falls back to the closure's own 3D.
+ */
+function studioAssemblies(t: TubeProduct): Record<string, Assembly3d> {
+  const wanted = new Set((t.links3d ?? []).map((l) => l.assembly));
+  if (!wanted.size) return {};
+  const lib = getParts();
+  const part = (id?: string): Part3d | undefined => {
+    const p = id ? lib.parts.find((x) => x.id === id) : undefined;
+    return p ? { src: p.src, axis: p.axis, anchorMm: p.anchorMm, neckDiameterMm: p.neckDiameterMm, sizeMm: p.sizeMm, ...(p.look ? { look: p.look as Part3d["look"] } : {}) } : undefined;
+  };
+  const out: Record<string, Assembly3d> = {};
+  for (const a of lib.assemblies) {
+    if (!wanted.has(a.id)) continue;
+    const closure = part(a.closure);
+    const body = part(a.body);
+    if (closure || body) out[a.id] = { ...(closure ? { closure } : {}), ...(body ? { body } : {}) };
+  }
+  return out;
 }
 
 

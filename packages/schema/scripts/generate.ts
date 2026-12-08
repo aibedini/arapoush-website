@@ -229,7 +229,9 @@ function tubeCatalogue(g: GroupField): GroupField {
   closure.fields.compat = { kind: "map", ...SHAPE, label: "Fits (shape → diameter)", of: { kind: "map", ...DIAMETER, of: { kind: "enum", values: ["chart", "confirm"] } } };
   closure.fields.colours = { kind: "map", ...SHAPE, label: "Colours (shape → diameter)", of: { kind: "map", ...DIAMETER, of: { kind: "list", of: { kind: "enum", values: [...COLOUR_IDS] } } } };
   closure.fields.shoulder = { kind: "enum", values: ["circular", "oval", "eyeNozzle"], label: "Tube shoulder (3D)" };
-  closure.fields.model = { kind: "enum", values: ["param", "flipTop", "screw", "nozzle", "standUp", "plain"], label: "3D family" };
+  // A built-in 3D family or one of `families` (operators add titles such as «نازل»; each maps onto a built-in).
+  closure.fields.model = { kind: "text", localized: false, label: "3D family (built-in or a custom family id)" };
+  shape.fields.model = { kind: "text", localized: false, label: "3D family (built-in or a custom family id)" };
   const ratio = (label: string, min: number, max: number): Field => ({ kind: "number", min, max, label });
   closure.fields.shape3d = {
     kind: "group",
@@ -275,6 +277,35 @@ function tubeCatalogue(g: GroupField): GroupField {
   closure.fields.aliases = { ...plainList, label: "Chart wordings" };
   structure.fields.diameters = { kind: "list", label: "Only these diameters (empty: all)", of: { kind: "number", integer: true } };
   structure.fields.closures = { ...plainList, label: "Only with these closures (empty: all)" };
+  const locName: Field = { kind: "text", localized: true, label: "Name" };
+  const id: Field = { kind: "text", localized: false, label: "Id (latin)" };
+  const nums = (label: string): Field => ({ kind: "list", label, of: { kind: "number", integer: true } });
+  // Custom titles for the shape and closure 3D families (e.g. «نازل»); `base` is the built-in geometry the
+  // drawn fallback uses until a studio assembly is linked.
+  g.fields.families = {
+    kind: "list",
+    key: "id",
+    label: "Custom 3D families (shape and closure titles)",
+    of: { kind: "group", fields: { id, name: locName, of: { kind: "enum", values: ["shape", "closure"], label: "For" }, base: { kind: "text", localized: false, label: "Built-in geometry it is drawn like" } } },
+  };
+  // 3D studio links: this closure on this shape, at these diameters and lengths → this studio assembly.
+  g.fields.links3d = {
+    kind: "list",
+    key: "id",
+    label: "3D studio links (closure + shape + diameter + length → assembly)",
+    of: {
+      kind: "group",
+      fields: {
+        id,
+        name: { ...locName, label: "Note" },
+        shape: { kind: "text", localized: false, label: "Shape id" },
+        closure: { kind: "text", localized: false, label: "Closure id" },
+        diameters: nums("Diameters (empty: all)"),
+        lengths: nums("Lengths (empty: all)"),
+        assembly: { kind: "text", localized: false, label: "Studio assembly id (product.parts → assemblies)" },
+      },
+    },
+  };
   return g;
 }
 
@@ -372,6 +403,23 @@ function partsLibrary(g: GroupField): GroupField {
             meshes: { kind: "list", label: "Per piece", of: { kind: "group", fields: { i: { kind: "number", integer: true, label: "Piece" }, finish: { kind: "enum", values: ["matte", "gloss", "metal", "brushed", "clear", "glass"], label: "Finish" }, hex: { kind: "text", localized: false, label: "Colour (hex)" } } } },
           },
         },
+      },
+    },
+  };
+  // Assemblies (3D studio): a body with the closure seated on it, as the studio shows them; the tube
+  // catalogue links each one to the closure, shape, diameters and lengths it stands for.
+  g.fields.assemblies = {
+    kind: "list",
+    key: "id",
+    label: "Assemblies (body + closure)",
+    of: {
+      kind: "group",
+      fields: {
+        id: { kind: "text", localized: false, label: "Assembly id" },
+        line: { kind: "text", localized: false, label: "Line" },
+        name,
+        body: { kind: "text", localized: false, label: "Body part id (empty: closure only)" },
+        closure: { kind: "text", localized: false, label: "Closure part id" },
       },
     },
   };

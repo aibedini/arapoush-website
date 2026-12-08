@@ -2301,7 +2301,7 @@
                 }
               }
             },
-            "description": "Writes the part (GLB, mounting, size, name, category) into `product.parts` → `parts`, replacing the earlier version of the same part, and adds its line to `lines` if new. The website shows it after the draft is published. Tube closures are approved with the tube route instead.\n\nSource: catalogue/routes.ts"
+            "description": "Writes the part (GLB, mounting, size, name, category) into `product.parts` → `parts`, replacing the earlier version of the same part, and adds its line to `lines` if new. The website shows it after the draft is published. Tube closures uploaded for a catalogue closure can be approved here too, so studio assemblies can use them.\n\nSource: catalogue/routes.ts"
           }
         },
         {
@@ -2349,6 +2349,46 @@
               }
             },
             "description": "Required before approval; changing it on an approved part sends it back to review.\n\nSource: catalogue/routes.ts"
+          }
+        },
+        {
+          "name": "Save the studio's assemblies: a body with a closure seated on it (saves a `product.parts` draft)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/catalogue/parts/assemblies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "catalogue",
+                "parts",
+                "assemblies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assemblies\": [\n    {\n      \"id\": \"flip35-round\",\n      \"line\": \"tube\",\n      \"name\": {\n        \"fa\": \"فلیپ‌تاپ ۳۵ روی بدنهٔ گرد\"\n      },\n      \"body\": \"cad_01JD…\",\n      \"closure\": \"cad_01JE…\"\n    }\n  ],\n  \"base_revision_id\": \"rev_01JD…\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "An assembly is what the studio shows when a closure (or nozzle, pump…) sits on a body: the body's neck and the closure's mounting put them together. The list replaces `product.parts` → `assemblies`. Both parts must be approved parts of the same line (`body` may be empty: the closure alone, on the drawn tube). The tube catalogue's `links3d` point at these ids, so an assembly a link still uses cannot be removed.\n\nSource: catalogue/routes.ts"
           }
         },
         {
@@ -7296,6 +7336,30 @@
               ]
             },
             "description": "Public once the asset is used in published content and clean. Immutable: an id never changes content. An unpublished clean asset is served (private, no-store) with a signed `pv` from the draft preview delivery, so previews show new uploads before publishing.\n\nSource: media/routes.ts"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Releases",
+      "item": [
+        {
+          "name": "Platform release history (needs `releases.read`)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/releases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "releases"
+              ]
+            },
+            "description": "The release notes (`packages/schema/releases.json`): one release per merged pull request, newest first, with its date and changes in Persian. Only operators with `releases.read` (super admins, or anyone given it) see the history; the console's «تغییرات» page reads it from here.\n\nSource: releases/routes.ts"
           }
         }
       ]

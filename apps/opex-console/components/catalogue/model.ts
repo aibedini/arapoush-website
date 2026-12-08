@@ -8,12 +8,14 @@ export type Loc = { fa?: string; en?: string; tr?: string };
 export type SizeRow = { l: number; ml?: number; status?: "chart" | "estimate" };
 export type Fit = "chart" | "confirm";
 export type ColourId = "white" | "coloured" | "clear" | "metallicSilver" | "metallicGold";
-export type ShapeDef = { id: string; model: "circular" | "oval" | "eyeNozzle"; name: Loc; image: string; sizes: Record<string, SizeRow[]>; aliases?: string[] };
+/** `model`: a built-in 3D family (SHAPE_MODELS) or the id of a custom family in `families`. */
+export type ShapeDef = { id: string; model: string; name: Loc; image: string; sizes: Record<string, SizeRow[]>; aliases?: string[] };
 export type Model3d = { src: string; modelId?: string; axis: string; anchorMm: number[]; neckDiameterMm: number; sizeMm?: number[] };
 export type ClosureShape = { body?: "round" | "octagon"; oval?: boolean; width?: number; height?: number; top?: "flat" | "dome" | "cone" | "bullet"; topHeight?: number; ribs?: number; pump?: boolean };
 export type ClosureDef = {
   id: string;
-  model: "param" | "flipTop" | "screw" | "nozzle" | "standUp" | "plain";
+  /** A built-in 3D family (CLOSURE_MODELS) or the id of a custom family in `families`. */
+  model: string;
   name: Loc;
   image: string;
   compat: Record<string, Record<string, Fit>>;
@@ -30,6 +32,13 @@ export type BodyColour = { id: string; name: Loc; hex: string };
 export type PrintDef = { id: string; name: Loc; effect: "flat" | "halftone" | "raised" | "foil" | "combo"; note?: Loc; colours?: number; foil?: string; artwork?: string; shapes?: string[]; diameters?: number[] };
 export type LayerDef = { id: string; color: string; name: Loc; text: Loc };
 export type StructureDef = { id: string; name: Loc; layers: LayerDef[]; shapes?: string[]; diameters?: number[]; closures?: string[] };
+/** A title operators add to the shape or closure 3D families (e.g. «نازل»), drawn like a built-in one until a studio assembly is linked. */
+export type FamilyDef = { id: string; name: Loc; of: "shape" | "closure"; base: string };
+/**
+ * A 3D studio link: this closure on this shape, at these diameters and lengths (empty: all), is shown
+ * as this studio assembly (`product.parts` → `assemblies`). The most specific matching link wins.
+ */
+export type Link3d = { id: string; name?: Loc; shape: string; closure: string; diameters?: number[]; lengths?: number[]; assembly: string };
 export type SampleDef = { id: string; image: string; shape: string; closure?: string; d?: number; print?: string; colour?: string; title: Loc };
 
 export type Catalogue = {
@@ -42,6 +51,8 @@ export type Catalogue = {
   prints?: PrintDef[];
   structures: StructureDef[];
   samples: SampleDef[];
+  families?: FamilyDef[];
+  links3d?: Link3d[];
   [k: string]: unknown;
 };
 
@@ -59,6 +70,36 @@ export const CLOSURE_MODELS: { id: ClosureDef["model"]; fa: string; hint: string
   { id: "standUp", fa: "ایستاده", hint: "درب پهن که تیوب روی آن می‌ایستد" },
   { id: "plain", fa: "ساده", hint: "بدون جزئیات" },
 ];
+/** Built-in families plus the custom titles for shapes or closures, for a 3D family select. */
+export const familyOptions = (c: Catalogue, of: FamilyDef["of"]) => [
+  ...(of === "shape" ? SHAPE_MODELS : CLOSURE_MODELS).map((m) => ({ id: m.id as string, fa: m.fa, custom: false })),
+  ...(c.families ?? []).filter((f) => f.of === of).map((f) => ({ id: f.id, fa: locName(f.name, f.id), custom: true })),
+];
+/** The built-in geometry a family is drawn with (custom titles map onto their `base`). */
+export const baseFamily = (c: Catalogue, of: FamilyDef["of"], id: string) => {
+  const builtin = (of === "shape" ? SHAPE_MODELS : CLOSURE_MODELS).map((m) => m.id as string);
+  if (builtin.includes(id)) return id;
+  const base = c.families?.find((f) => f.of === of && f.id === id)?.base;
+  return base && builtin.includes(base) ? base : builtin[0]!;
+};
+export const familyName = (c: Catalogue, of: FamilyDef["of"], id: string) => familyOptions(c, of).find((o) => o.id === id)?.fa ?? id;
+/** Shapes and closures using a custom family. */
+export const familyUses = (c: Catalogue, f: FamilyDef) => (f.of === "shape" ? c.shapes.filter((s) => s.model === f.id).map((s) => s.id) : c.closures.filter((x) => x.model === f.id).map((x) => x.id));
+
+/** How specific a link is: a link naming diameters beats one for all; naming lengths too beats both. */
+const linkScore = (l: Link3d) => (l.diameters?.length ? 2 : 0) + (l.lengths?.length ? 1 : 0);
+/** The link the configurator uses for a closure on a shape at a diameter and length (mirrors the website). */
+export function linkFor(c: Catalogue, q: { shape: string; closure: string; d: number; l: number }) {
+  let best: Link3d | undefined;
+  for (const x of c.links3d ?? []) {
+    if (x.shape !== q.shape || x.closure !== q.closure) continue;
+    if (x.diameters?.length && !x.diameters.includes(q.d)) continue;
+    if (x.lengths?.length && !x.lengths.includes(q.l)) continue;
+    if (!best || linkScore(x) > linkScore(best)) best = x;
+  }
+  return best;
+}
+
 export const PRINT_EFFECTS: { id: PrintDef["effect"]; fa: string }[] = [
   { id: "flat", fa: "رنگ تخت (فلکسو)" },
   { id: "halftone", fa: "ترام (افست)" },
@@ -103,6 +144,7 @@ export function shapeUses(c: Catalogue, id: string) {
     prints: (c.prints ?? []).filter((p) => p.shapes?.includes(id)).map((p) => p.id),
     structures: c.structures.filter((s) => s.shapes?.includes(id)).map((s) => s.id),
     samples: c.samples.filter((s) => s.shape === id).map((s) => s.id),
+    links3d: (c.links3d ?? []).filter((l) => l.shape === id).map((l) => l.id),
   };
 }
 
@@ -114,6 +156,7 @@ export function renameShape(c: Catalogue, from: string, to: string): Catalogue {
     prints: c.prints?.map((p) => (p.shapes ? { ...p, shapes: p.shapes.map((s) => (s === from ? to : s)) } : p)),
     structures: c.structures.map((s) => (s.shapes ? { ...s, shapes: s.shapes.map((x) => (x === from ? to : x)) } : s)),
     samples: c.samples.map((s) => (s.shape === from ? { ...s, shape: to } : s)),
+    ...(c.links3d ? { links3d: c.links3d.map((l) => (l.shape === from ? { ...l, shape: to } : l)) } : {}),
   };
 }
 
@@ -126,6 +169,7 @@ export function removeShape(c: Catalogue, id: string): Catalogue {
     prints: c.prints?.map((p) => (p.shapes ? { ...p, shapes: p.shapes.filter((s) => s !== id) } : p)),
     structures: c.structures.map((s) => (s.shapes ? { ...s, shapes: s.shapes.filter((x) => x !== id) } : s)),
     samples: c.samples.filter((s) => s.shape !== id),
+    ...(c.links3d ? { links3d: c.links3d.filter((l) => l.shape !== id) } : {}),
   };
 }
 
@@ -145,6 +189,7 @@ export function removeDiameter(c: Catalogue, shape: string, d: string): Catalogu
 export const closureUses = (c: Catalogue, id: string) => ({
   structures: c.structures.filter((s) => s.closures?.includes(id)).map((s) => s.id),
   samples: c.samples.filter((s) => s.closure === id).map((s) => s.id),
+  links3d: (c.links3d ?? []).filter((l) => l.closure === id).map((l) => l.id),
 });
 export function renameClosure(c: Catalogue, from: string, to: string): Catalogue {
   return {
@@ -152,6 +197,7 @@ export function renameClosure(c: Catalogue, from: string, to: string): Catalogue
     closures: c.closures.map((x) => (x.id === from ? { ...x, id: to } : x)),
     structures: c.structures.map((s) => (s.closures ? { ...s, closures: s.closures.map((x) => (x === from ? to : x)) } : s)),
     samples: c.samples.map((s) => (s.closure === from ? { ...s, closure: to } : s)),
+    ...(c.links3d ? { links3d: c.links3d.map((l) => (l.closure === from ? { ...l, closure: to } : l)) } : {}),
   };
 }
 export function removeClosure(c: Catalogue, id: string): Catalogue {
@@ -160,6 +206,7 @@ export function removeClosure(c: Catalogue, id: string): Catalogue {
     closures: c.closures.filter((x) => x.id !== id),
     structures: c.structures.map((s) => (s.closures ? { ...s, closures: s.closures.filter((x) => x !== id) } : s)),
     samples: c.samples.map((s) => (s.closure === id ? { ...s, closure: undefined } : s)),
+    ...(c.links3d ? { links3d: c.links3d.filter((l) => l.closure !== id) } : {}),
   };
 }
 
@@ -181,7 +228,8 @@ export type Issue = { tab: Tab; id?: string; level: "bad" | "warn"; text: string
 const dupes = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) !== i);
 
 /** What the manager flags before saving. `bad` would break the configurator; `warn` is unfinished. */
-export function validate(c: Catalogue): Issue[] {
+/** `assemblies`: the studio's assembly ids, when known, so a link to a removed assembly is flagged. */
+export function validate(c: Catalogue, assemblies?: string[]): Issue[] {
   const out: Issue[] = [];
   const push = (tab: Tab, level: Issue["level"], text: string, id?: string) => out.push({ tab, id, level, text });
   const shapeIds = c.shapes.map((s) => s.id);
@@ -195,13 +243,23 @@ export function validate(c: Catalogue): Issue[] {
     ["structures", "ساختار", c.structures.map((s) => s.id)],
     ["samples", "نمونه", c.samples.map((s) => s.id)],
     ["colours", "رنگ بدنه", (c.bodyColours ?? []).map((b) => b.id)],
+    ["models", "لینک سه‌بعدی", (c.links3d ?? []).map((l) => l.id)],
+    ["shapes", "عنوان سه‌بعدی", (c.families ?? []).map((f) => f.id)],
   ];
   for (const [tab, what, ids] of lists) {
     for (const id of new Set(dupes(ids))) push(tab, "bad", `شناسهٔ ${what} «${id}» تکراری است.`, id);
     for (const id of ids) if (!ID_RE.test(id)) push(tab, "bad", `شناسهٔ ${what} «${id || "خالی"}» معتبر نیست (حروف و عدد انگلیسی، با حرف شروع شود).`, id);
   }
 
+  const shapeFams = familyOptions(c, "shape").map((o) => o.id);
+  const closureFams = familyOptions(c, "closure").map((o) => o.id);
+  for (const f of c.families ?? []) {
+    const builtin = (f.of === "shape" ? SHAPE_MODELS : CLOSURE_MODELS).some((m) => m.id === f.base);
+    if (!builtin) push("shapes", "bad", `عنوان سه‌بعدی «${locName(f.name, f.id)}» شکل پایهٔ معتبر ندارد.`, f.id);
+    if ((f.of === "shape" ? SHAPE_MODELS : CLOSURE_MODELS).some((m) => m.id === f.id)) push("shapes", "bad", `شناسهٔ عنوان «${f.id}» با یک خانوادهٔ پیش‌فرض یکی است.`, f.id);
+  }
   for (const s of c.shapes) {
+    if (!shapeFams.includes(s.model)) push("shapes", "bad", `مدل سه‌بعدی شکل «${locName(s.name, s.id)}» («${s.model}») تعریف نشده است.`, s.id);
     if (!s.name.fa) push("shapes", "warn", `نام فارسی شکل «${s.id}» خالی است.`, s.id);
     const ds = diametersOf(s);
     if (!ds.length) push("shapes", "bad", `شکل «${locName(s.name, s.id)}» هیچ قطری ندارد.`, s.id);
@@ -224,6 +282,7 @@ export function validate(c: Catalogue): Issue[] {
       if (!s) push("closures", "bad", `«${n}» به شکل حذف‌شدهٔ «${shape}» اشاره دارد.`, x.id);
       else for (const d of Object.keys(m)) if (!s.sizes[d]) push("closures", "bad", `«${n}» به قطر ${d} اشاره دارد که «${locName(s.name, s.id)}» ندارد.`, x.id);
     }
+    if (!closureFams.includes(x.model)) push("closures", "bad", `خانوادهٔ سه‌بعدی «${n}» («${x.model}») تعریف نشده است.`, x.id);
     if (x.model === "param" && !x.shape3d) push("closures", "warn", `برای «${n}» شکل سه‌بعدی پارامتری تعریف نشده است.`, x.id);
     if (!x.image) push("closures", "warn", `«${n}» تصویر ندارد.`, x.id);
   }
@@ -254,5 +313,27 @@ export function validate(c: Catalogue): Issue[] {
     if (shape && s.d != null && !shape.sizes[String(s.d)]) push("samples", "warn", `قطر ${s.d} نمونهٔ «${t}» در این شکل نیست.`, s.id);
     if (!s.image) push("samples", "warn", `نمونهٔ «${t}» تصویر ندارد.`, s.id);
   }
+
+  for (const l of c.links3d ?? []) {
+    const shape = c.shapes.find((y) => y.id === l.shape);
+    const x = c.closures.find((y) => y.id === l.closure);
+    const what = `لینک «${locName(l.name, l.id)}»`;
+    if (!shape) push("models", "bad", `${what} به شکل ناموجود «${l.shape}» اشاره دارد.`, l.id);
+    if (!x) push("models", "bad", `${what} به درب ناموجود «${l.closure}» اشاره دارد.`, l.id);
+    if (!l.assembly) push("models", "bad", `${what} مونتاژ استودیو ندارد.`, l.id);
+    else if (assemblies && !assemblies.includes(l.assembly)) push("models", "bad", `${what} به مونتاژ «${l.assembly}» اشاره دارد که در استودیو نیست.`, l.id);
+    if (shape) {
+      for (const d of l.diameters ?? []) if (!shape.sizes[String(d)]) push("models", "bad", `${what}: شکل «${locName(shape.name, shape.id)}» قطر ${d} ندارد.`, l.id);
+      const ds = l.diameters?.length ? l.diameters.map(String) : diametersOf(shape);
+      const ls = new Set(ds.flatMap((d) => (shape.sizes[d] ?? []).map((r) => r.l)));
+      for (const len of l.lengths ?? []) if (!ls.has(len)) push("models", "warn", `${what}: طول ${len} در این قطرها نیست.`, l.id);
+      if (x && !(l.diameters?.length ? l.diameters : diametersOf(shape).map(Number)).some((d) => x.compat[shape.id]?.[String(d)])) push("models", "warn", `${what}: این درب روی این شکل و قطرها نمی‌نشیند.`, l.id);
+    }
+  }
+  const sameRule = (a: Link3d, b: Link3d) => a.shape === b.shape && a.closure === b.closure && JSON.stringify([...(a.diameters ?? [])].sort()) === JSON.stringify([...(b.diameters ?? [])].sort()) && JSON.stringify([...(a.lengths ?? [])].sort()) === JSON.stringify([...(b.lengths ?? [])].sort());
+  (c.links3d ?? []).forEach((l, i) => {
+    const twin = (c.links3d ?? []).slice(0, i).find((o) => sameRule(o, l));
+    if (twin) push("models", "warn", `لینک «${locName(l.name, l.id)}» همان شرط‌های «${locName(twin.name, twin.id)}» را دارد؛ فقط اولی به کار می‌رود.`, l.id);
+  });
   return out;
 }

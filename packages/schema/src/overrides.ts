@@ -79,6 +79,10 @@ export const OVERRIDES: Override[] = [
 
   // Every list keyed by id keeps its ids stable (grants, paths and the site rely on them).
   { type: "*", path: "*/id", set: { locked: true } },
+  // …except the tube catalogue's own 3D studio links and custom family titles: operators add and
+  // remove those every day (nothing outside the catalogue refers to their ids).
+  { type: "product.tube.catalogue", path: "/links3d/id", set: { locked: false } },
+  { type: "product.tube.catalogue", path: "/families/id", set: { locked: false } },
 ];
 
 /** Applies overrides in order; later rules win. Returns a new schema. */

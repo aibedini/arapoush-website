@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `pnpm release "متن تغییر" ["تغییر دوم" …] [--type fix] [--pr 28] [--title "عنوان"] [--minor|--major]`
-// Adds the next release (patch by default) to the top of apps/opex-console/lib/releases.json.
+// Adds the next release (patch by default) to the top of packages/schema/releases.json.
 // Every PR into main does this once (CI checks it); write the text in Persian, for operators.
 import { parseArgs } from "node:util";
 import { FILE, TYPES, bump, problems, read, write } from "./lib.mjs";

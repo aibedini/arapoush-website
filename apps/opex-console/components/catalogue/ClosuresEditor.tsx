@@ -7,7 +7,9 @@ import {
   COLOUR_IDS,
   FIT_FA,
   SHAPE_MODELS,
+  baseFamily,
   closureUses,
+  familyName,
   diametersOf,
   freshId,
   locName,
@@ -21,6 +23,7 @@ import {
   type Issue,
   type Tab,
 } from "./model";
+import { FamilySelect } from "./Families";
 import { ChipList, IdField, ImagePick, IssueList, ItemTools, LocFields, MasterList, move, numOrUndef } from "./parts";
 
 type Props = { cat: Catalogue; set: (fn: (c: Catalogue) => Catalogue) => void; issues: Issue[]; disabled: boolean; selected: string; onSelect: (id: string) => void; onTab: (t: Tab) => void };
@@ -61,10 +64,10 @@ export function ClosuresEditor({ cat, set, issues, disabled, selected, onSelect,
         items={cat.closures.map((c) => ({
           id: c.id,
           title: locName(c.name, c.id),
-          sub: `${CLOSURE_MODELS.find((m) => m.id === c.model)?.fa ?? c.model} · ${num(fitCount(c))} قطر`,
+          sub: `${familyName(cat, "closure", c.model)} · ${num(fitCount(c))} قطر`,
           image: c.image,
           issues: issues.filter((i) => i.tab === "closures" && i.id === c.id).length,
-          badge: c.model3d || c.models3d ? <span className="badge ok" title="مدل سه‌بعدی کارخانه">CAD</span> : undefined,
+          badge: (cat.links3d ?? []).some((l) => l.closure === c.id) ? <span className="badge ok" title="لینک‌شده به استودیو سه‌بعدی">3D</span> : c.model3d || c.models3d ? <span className="badge ok" title="مدل سه‌بعدی کارخانه">CAD</span> : undefined,
         }))}
         selected={x?.id ?? ""}
         onSelect={onSelect}
@@ -91,7 +94,7 @@ export function ClosuresEditor({ cat, set, issues, disabled, selected, onSelect,
           </div>
 
           <FitMatrix cat={cat} x={x} disabled={disabled} patch={patch} />
-          <Look cat={cat} x={x} disabled={disabled} patch={patch} onTab={onTab} />
+          <Look cat={cat} x={x} disabled={disabled} patch={patch} onTab={onTab} set={set} />
         </section>
       ) : (
         <div className="card empty">هنوز دربی تعریف نشده است.</div>
@@ -152,7 +155,8 @@ export function FitMatrix({ cat, x, disabled, patch }: { cat: Catalogue; x: Clos
           const ds = diametersOf(s);
           if (!ds.length) return null;
           const shapeName = locName(s.name, s.id);
-          const needs = x.shoulder && x.shoulder !== s.model && !(x.shoulder === "eyeNozzle" && s.model !== "oval");
+          const sm = baseFamily(cat, "shape", s.model);
+          const needs = x.shoulder && x.shoulder !== sm && !(x.shoulder === "eyeNozzle" && sm !== "oval");
           return (
             <div key={s.id} className="cm-matrix">
               <div className="row" style={{ justifyContent: "space-between" }}>
@@ -238,10 +242,12 @@ const RATIOS: { k: keyof ClosureShape; label: string; min: number; max: number; 
 ];
 
 /** How the closure is drawn: the 3D family, parametric shape and the approved factory model. */
-function Look({ cat, x, disabled, patch, onTab }: { cat: Catalogue; x: ClosureDef; disabled: boolean; patch: (p: Partial<ClosureDef>) => void; onTab: (t: Tab) => void }) {
+function Look({ cat, x, disabled, patch, onTab, set }: { cat: Catalogue; x: ClosureDef; disabled: boolean; patch: (p: Partial<ClosureDef>) => void; onTab: (t: Tab) => void; set: Props["set"] }) {
   const s = x.shape3d ?? {};
   const set3d = (p: Partial<ClosureShape>) => patch({ shape3d: { ...s, ...p } });
-  const param = x.model === "param" || x.model === "nozzle";
+  const base = baseFamily(cat, "closure", x.model);
+  const param = base === "param" || base === "nozzle";
+  const links = (cat.links3d ?? []).filter((l) => l.closure === x.id);
   return (
     <div className="card">
       <div className="card-head">
@@ -250,19 +256,12 @@ function Look({ cat, x, disabled, patch, onTab }: { cat: Catalogue; x: ClosureDe
       </div>
       <div className="card-body stack">
         <div className="cm-grid-2">
-          <label className="f">
-            <span>خانوادهٔ سه‌بعدی</span>
-            <select value={x.model} disabled={disabled} onChange={(e) => patch({ model: e.target.value as ClosureDef["model"] })} aria-describedby="cm-model-hint">
-              {CLOSURE_MODELS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.fa}
-                </option>
-              ))}
-            </select>
+          <div className="stack" style={{ gap: 4 }}>
+            <FamilySelect cat={cat} of="closure" label="خانوادهٔ سه‌بعدی" value={x.model} set={set} disabled={disabled} hintId="cm-model-hint" onChange={(model) => patch({ model })} />
             <small id="cm-model-hint" className="small muted">
-              {CLOSURE_MODELS.find((m) => m.id === x.model)?.hint}
+              {CLOSURE_MODELS.find((m) => m.id === baseFamily(cat, "closure", x.model))?.hint}
             </small>
-          </label>
+          </div>
           <label className="f">
             <span>شانهٔ تیوب</span>
             <select value={x.shoulder ?? ""} disabled={disabled} onChange={(e) => patch({ shoulder: (e.target.value || undefined) as ClosureDef["shoulder"] })}>
@@ -316,7 +315,14 @@ function Look({ cat, x, disabled, patch, onTab }: { cat: Catalogue; x: ClosureDe
         )}
         <div className="cm-model3d">
           <CubeTransparent size={22} aria-hidden />
-          {x.model3d || x.models3d ? (
+          {links.length > 0 ? (
+            <div className="stack" style={{ gap: 2 }}>
+              <span>
+                به استودیو سه‌بعدی وصل است: {num(links.length)} لینک ({[...new Set(links.map((l) => locName(cat.shapes.find((s) => s.id === l.shape)?.name, l.shape)))].join("، ")}). پیکربندی همان مونتاژ استودیو را نشان می‌دهد.
+              </span>
+              <span className="small muted">جایی که لینکی نیست، مدل قدیمی کارخانه یا شکل پارامتری بالا نشان داده می‌شود.</span>
+            </div>
+          ) : x.model3d || x.models3d ? (
             <div className="stack" style={{ gap: 2 }}>
               {x.model3d && (
                 <span>
@@ -334,10 +340,10 @@ function Look({ cat, x, disabled, patch, onTab }: { cat: Catalogue; x: ClosureDe
               <span className="small muted">پارامترهای بالا جایگزین می‌مانند برای قطرهای بدون مدل یا اگر فایل در دسترس نباشد.</span>
             </div>
           ) : (
-            <span>هنوز فایل STEP یا GLB کارخانه برای این درب تأیید نشده است.</span>
+            <span>هنوز به هیچ مونتاژ استودیو سه‌بعدی لینک نشده است؛ شکل پارامتری بالا نشان داده می‌شود.</span>
           )}
           <button type="button" className="btn sm" onClick={() => onTab("models")}>
-            مدل‌های سه‌بعدی
+            لینک به استودیو
           </button>
         </div>
       </div>

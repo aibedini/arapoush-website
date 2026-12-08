@@ -9,6 +9,8 @@ export type Localized = Record<string, string>;
 /** 3D geometry families the scene knows how to build. New ids map onto one of these. */
 export type ShapeModel = "circular" | "oval" | "eyeNozzle";
 export type ClosureModel = "flipTop" | "screw" | "nozzle" | "standUp" | "plain" | "param";
+const SHAPE_MODELS: ShapeModel[] = ["circular", "oval", "eyeNozzle"];
+const CLOSURE_MODELS: ClosureModel[] = ["flipTop", "screw", "nozzle", "standUp", "plain", "param"];
 /**
  * The parametric closure family (T2): any cap that is a turned or faceted body with an optional
  * top. Sizes are ratios of the tube radius, so one definition fits every diameter it is offered on.
@@ -37,7 +39,8 @@ export type CompatStatus = "chart" | "confirm";
 
 export type SizeRow = { l: number; ml?: number; status?: VolumeStatus };
 /** `aliases`: wordings in the Arapoush size charts that map onto this entry (chart import). */
-export type ShapeDef = { id: string; model: ShapeModel; name: Localized; image: string; sizes: Record<string, SizeRow[]>; aliases?: string[] };
+/** `model`: a built-in family, or a custom title in `families` that is drawn like its `base`. */
+export type ShapeDef = { id: string; model: ShapeModel | string; name: Localized; image: string; sizes: Record<string, SizeRow[]>; aliases?: string[] };
 /** Colour family ids, as in the size charts: white, coloured, transparent, metallic silver / gold. */
 export type ColourId = "white" | "coloured" | "clear" | "metallicSilver" | "metallicGold";
 /** `palette`: the swatches offered for a custom colour (the visitor may also pick any colour). */
@@ -58,7 +61,8 @@ export type PrintDef = { id: string; name: Localized; effect: PrintEffect; note?
 export type ClosureModel3d = { src: string; modelId?: string; axis: "+Y" | "-Y" | "+X" | "-X" | "+Z" | "-Z"; anchorMm: number[]; neckDiameterMm: number; sizeMm?: number[] };
 export type ClosureDef = {
   id: string;
-  model: ClosureModel;
+  /** A built-in family, or a custom title in `families` that is drawn like its `base`. */
+  model: ClosureModel | string;
   name: Localized;
   image: string;
   compat: Record<string, Record<string, CompatStatus>>;
@@ -79,6 +83,17 @@ export type LayerDef = { id: string; color: string; name: Localized; text: Local
 export type StructureDef = { id: string; name: Localized; layers: LayerDef[]; shapes?: string[]; diameters?: number[]; closures?: string[] };
 /** Tags a sample is ranked by: shape (required), closure, diameter, print method, cap colour family. */
 export type SampleDef = { id: string; image: string; shape: string; closure?: string; d?: number; print?: string; colour?: string; title: Localized };
+/** A title operators add to the shape or closure families (e.g. «نازل»), drawn like `base`. */
+export type FamilyDef = { id: string; name: Localized; of: "shape" | "closure"; base: string };
+/**
+ * OPEX 3D studio link: this closure on this shape, at these diameters and lengths (empty: all), is
+ * shown as studio assembly `assembly` (`product.parts` → `assemblies`). The most specific link wins.
+ */
+export type Link3d = { id: string; name?: Localized; shape: string; closure: string; diameters?: number[]; lengths?: number[]; assembly: string };
+/** A studio part as the scene mounts it (millimetres; body: axis out of its opening, closure: into it). */
+export type Part3d = ClosureModel3d & { look?: { finish: string; hex: string; meshes?: { i: number; finish: string; hex: string }[] } };
+/** A resolved studio assembly: the closure seated on the body (either may be missing). */
+export type Assembly3d = { body?: Part3d; closure?: Part3d };
 export type ProductImage = { ltr: string; rtl: string; width: number; height: number; alt: Localized };
 
 export type TubeProduct = {
@@ -92,6 +107,10 @@ export type TubeProduct = {
   prints?: PrintDef[];
   structures: StructureDef[];
   samples: SampleDef[];
+  families?: FamilyDef[];
+  links3d?: Link3d[];
+  /** The studio assemblies the links use, resolved from `product.parts` by getTubeProduct(). */
+  studio?: Record<string, Assembly3d>;
 };
 
 /**
@@ -143,17 +162,46 @@ export const sceneLook = (cat: TubeProduct, c: TubeConfig) => {
   };
 };
 
+/** The built-in geometry of a family id: itself, or the `base` of a custom title. */
+export function baseFamily(cat: TubeProduct, of: "shape", id: string | undefined): ShapeModel;
+export function baseFamily(cat: TubeProduct, of: "closure", id: string | undefined): ClosureModel;
+export function baseFamily(cat: TubeProduct, of: "shape" | "closure", id: string | undefined) {
+  const builtin: string[] = of === "shape" ? SHAPE_MODELS : CLOSURE_MODELS;
+  if (id && builtin.includes(id)) return id;
+  const base = cat.families?.find((f) => f.of === of && f.id === id)?.base;
+  return base && builtin.includes(base) ? base : of === "shape" ? "circular" : "plain";
+}
+
+const linkScore = (l: Link3d) => (l.diameters?.length ? 2 : 0) + (l.lengths?.length ? 1 : 0);
+/** The studio link for a configuration: the most specific matching one (lengths > diameters > all), first on a tie. */
+export const linkFor = (cat: TubeProduct, c: Pick<TubeConfig, "shape" | "closure" | "d" | "l">) => {
+  let best: Link3d | undefined;
+  for (const x of cat.links3d ?? []) {
+    if (x.shape !== c.shape || x.closure !== c.closure) continue;
+    if (x.diameters?.length && !x.diameters.includes(c.d)) continue;
+    if (x.lengths?.length && !x.lengths.includes(c.l)) continue;
+    if (!best || linkScore(x) > linkScore(best)) best = x;
+  }
+  return best;
+};
+
 /**
- * 3D families for the scene: an eye-nozzle closure swaps in its own shoulder. The factory model is
- * the one made for this shape and diameter, else the closure's general one.
+ * 3D for the scene. A studio link for this closure, shape, diameter and length wins: its assembly's
+ * closure (and body, when it has one) are shown exactly as the studio put them together. Otherwise
+ * the factory model made for this shape and diameter, else the closure's general one, else the
+ * parametric family; an eye-nozzle closure swaps in its own shoulder.
  */
 export const sceneModels = (cat: TubeProduct, c: TubeConfig) => {
   const x = closureOf(cat, c.closure);
+  const link = linkFor(cat, c);
+  const asm = link ? cat.studio?.[link.assembly] : undefined;
   return {
-    shape: x?.shoulder ?? shapeOf(cat, c.shape)?.model ?? "circular",
-    closure: x?.model ?? "plain",
+    shape: x?.shoulder ?? baseFamily(cat, "shape", shapeOf(cat, c.shape)?.model),
+    closure: baseFamily(cat, "closure", x?.model),
     closureShape: x?.shape3d,
-    closureModel: x?.models3d?.[c.shape]?.[String(c.d)] ?? x?.model3d,
+    closureModel: asm?.closure ?? x?.models3d?.[c.shape]?.[String(c.d)] ?? x?.model3d,
+    bodyModel: asm?.body,
+    assembly: asm ? link!.assembly : undefined,
   };
 };
 

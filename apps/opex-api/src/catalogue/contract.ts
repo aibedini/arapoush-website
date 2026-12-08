@@ -321,14 +321,13 @@ export const CATALOGUE = {
     role: "operator",
     summary: "Add the part to the site's parts library (saves a `product.parts` draft)",
     description:
-      "Writes the part (GLB, mounting, size, name, category) into `product.parts` → `parts`, replacing the earlier version of the same part, and adds its line to `lines` if new. The website shows it after the draft is published. Tube closures are approved with the tube route instead.",
+      "Writes the part (GLB, mounting, size, name, category) into `product.parts` → `parts`, replacing the earlier version of the same part, and adds its line to `lines` if new. The website shows it after the draft is published. Tube closures uploaded for a catalogue closure can be approved here too, so studio assemblies can use them.",
     params: ModelId,
     body: z.strictObject({ base_revision_id: z.string().max(40).nullable().describe("The `product.parts` draft you are looking at.") }),
     responses: { 200: { description: "Approved; draft saved.", schema: z.object({ part: CadPart, revision: z.object({ id: z.string(), number: z.number() }) }) } },
     errors: [
       NoModel,
       { status: 400, code: "MOUNTING_REQUIRED", when: "Set the mounting first: a part is never placed by guess." },
-      { status: 400, code: "TUBE_CLOSURE", when: "A tube closure: approve it with `/v1/manage/catalogue/tube/models/:id/approve`." },
       { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
     ],
     audit: ["cad.approved", "content.revision.create"],
@@ -356,6 +355,50 @@ export const CATALOGUE = {
       { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
     ],
     audit: ["cad.kinds", "content.revision.create"],
+    source: S,
+  }),
+  setAssemblies: route({
+    id: "setPartAssemblies",
+    method: "PUT",
+    path: "/v1/manage/catalogue/parts/assemblies",
+    audience: "manage",
+    tags,
+    auth: "session",
+    role: "operator",
+    summary: "Save the studio's assemblies: a body with a closure seated on it (saves a `product.parts` draft)",
+    description:
+      "An assembly is what the studio shows when a closure (or nozzle, pump…) sits on a body: the body's neck and the closure's mounting put them together. The list replaces `product.parts` → `assemblies`. Both parts must be approved parts of the same line (`body` may be empty: the closure alone, on the drawn tube). The tube catalogue's `links3d` point at these ids, so an assembly a link still uses cannot be removed.",
+    body: z.strictObject({
+      assemblies: z
+        .array(
+          z.strictObject({
+            id: z.string().regex(/^[A-Za-z][A-Za-z0-9-]{0,47}$/).describe("Latin id, used by the tube catalogue's links."),
+            line: LineId,
+            name: Loc,
+            body: z.string().max(40).optional().describe("Approved part with role `body`; leave out for the closure alone."),
+            closure: z.string().min(1).max(40).describe("Approved part with role `closure` (closure, nozzle, pump…)."),
+          }),
+        )
+        .max(300),
+      base_revision_id: z.string().max(40).nullable().describe("The `product.parts` draft you are looking at."),
+    }),
+    requestExample: { assemblies: [{ id: "flip35-round", line: "tube", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }, body: "cad_01JD…", closure: "cad_01JE…" }], base_revision_id: "rev_01JD…" },
+    responses: {
+      200: {
+        description: "Saved.",
+        schema: z.object({ assemblies: z.array(z.object({ id: z.string(), line: z.string(), name: Loc, body: z.string().optional(), closure: z.string() })), revision: z.object({ id: z.string(), number: z.number() }) }),
+        example: { assemblies: [{ id: "flip35-round", line: "tube", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }, body: "cad_01JD…", closure: "cad_01JE…" }], revision: { id: "rev_01JF…", number: 12 } },
+      },
+    },
+    errors: [
+      {
+        status: 400,
+        code: "VALIDATION_FAILED",
+        when: "A repeated id, a part that is not approved, a part with the wrong role or line, or an assembly the tube catalogue still links (`issues`: DUPLICATE_ASSEMBLY, UNKNOWN_PART, WRONG_ROLE, WRONG_LINE, ASSEMBLY_IN_USE).",
+      },
+      { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
+    ],
+    audit: ["cad.assemblies", "content.revision.create"],
     source: S,
   }),
 } as const;

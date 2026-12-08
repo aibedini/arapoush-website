@@ -38,14 +38,50 @@ test("each shape lists only its own closures", () => {
 });
 
 test("eye-nozzle caps put an eye-nozzle shoulder on the tube in 3D", () => {
-  assert.deepEqual(sceneModels(cat, { shape: "circular", d: 19, l: 65, closure: "eyeNozzleLong", structure: "pe-evoh-5" }), { shape: "eyeNozzle", closure: "nozzle", closureShape: { height: 1.6 }, closureModel: undefined });
-  assert.deepEqual(sceneModels(cat, { shape: "circular", d: 30, l: 110, closure: "flipTop", structure: "pe-evoh-5" }), { shape: "circular", closure: "flipTop", closureShape: undefined, closureModel: undefined });
+  assert.deepEqual(sceneModels(cat, { shape: "circular", d: 19, l: 65, closure: "eyeNozzleLong", structure: "pe-evoh-5" }), { shape: "eyeNozzle", closure: "nozzle", closureShape: { height: 1.6 }, closureModel: undefined, bodyModel: undefined, assembly: undefined });
+  assert.deepEqual(sceneModels(cat, { shape: "circular", d: 30, l: 110, closure: "flipTop", structure: "pe-evoh-5" }), { shape: "circular", closure: "flipTop", closureShape: undefined, closureModel: undefined, bodyModel: undefined, assembly: undefined });
   // A factory model made for one diameter wins there; elsewhere the closure's general model is used.
   const general = { src: "/media/a.glb", axis: "-Y" as const, anchorMm: [0, 20, 0], neckDiameterMm: 20 };
   const at35 = { ...general, src: "/media/b.glb", neckDiameterMm: 24 };
   const withModels: TubeProduct = { ...cat, closures: cat.closures.map((x) => (x.id === "flipTop" ? { ...x, model3d: general, models3d: { circular: { "35": at35 } } } : x)) };
   assert.equal(sceneModels(withModels, { shape: "circular", d: 35, l: 110, closure: "flipTop", structure: "pe-evoh-5" }).closureModel, at35);
   assert.equal(sceneModels(withModels, { shape: "circular", d: 30, l: 110, closure: "flipTop", structure: "pe-evoh-5" }).closureModel, general);
+});
+
+test("studio links: the most specific link for closure + shape + diameter + length shows its assembly exactly", () => {
+  const body = { src: "/media/body.glb", axis: "+Y" as const, anchorMm: [0, 120, 0], neckDiameterMm: 20, sizeMm: [35, 120, 35] };
+  const capAll = { src: "/media/cap.glb", axis: "-Y" as const, anchorMm: [0, 2, 0], neckDiameterMm: 20 };
+  const cap35 = { ...capAll, src: "/media/cap35.glb" };
+  const studio: TubeProduct = {
+    ...cat,
+    links3d: [
+      { id: "all", shape: "circular", closure: "flipTop", assembly: "flip-any" },
+      { id: "d35", shape: "circular", closure: "flipTop", diameters: [35], assembly: "flip-35" },
+      { id: "d35l110", shape: "circular", closure: "flipTop", diameters: [35], lengths: [110], assembly: "flip-35-110" },
+    ],
+    studio: { "flip-any": { closure: capAll }, "flip-35": { closure: cap35 }, "flip-35-110": { closure: cap35, body } },
+  };
+  const at = (d: number, l: number) => sceneModels(studio, { shape: "circular", d, l, closure: "flipTop", structure: "pe-evoh-5" });
+  assert.equal(at(30, 110).closureModel, capAll);
+  assert.equal(at(35, 100).closureModel, cap35);
+  assert.equal(at(35, 100).bodyModel, undefined);
+  assert.equal(at(35, 110).bodyModel, body);
+  assert.equal(at(35, 110).assembly, "flip-35-110");
+  // A link to an assembly that is not published falls back to the closure's own 3D.
+  assert.equal(sceneModels({ ...studio, studio: {} }, { shape: "circular", d: 35, l: 110, closure: "flipTop", structure: "pe-evoh-5" }).closureModel, undefined);
+});
+
+test("custom family titles are drawn like their base geometry", () => {
+  const custom: TubeProduct = {
+    ...cat,
+    families: [{ id: "nozzle-tip", name: { fa: "نازل" }, of: "shape", base: "eyeNozzle" }, { id: "dropper", name: { fa: "قطره‌چکان" }, of: "closure", base: "nozzle" }],
+    shapes: cat.shapes.map((s) => (s.id === "circular" ? { ...s, model: "nozzle-tip" } : s)),
+    closures: cat.closures.map((x) => (x.id === "flipTop" ? { ...x, model: "dropper" } : x)),
+  };
+  const m = sceneModels(custom, { shape: "circular", d: 30, l: 110, closure: "flipTop", structure: "pe-evoh-5" });
+  assert.equal(m.shape, "eyeNozzle");
+  assert.equal(m.closure, "nozzle");
+  assert.equal(sceneModels({ ...custom, families: [] }, { shape: "circular", d: 30, l: 110, closure: "flipTop", structure: "pe-evoh-5" }).closure, "plain");
 });
 
 test("every chart closure has a 3D shape: a built family or parametric parameters", () => {

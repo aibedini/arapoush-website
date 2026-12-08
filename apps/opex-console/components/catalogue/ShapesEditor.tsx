@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Plus, Trash } from "@phosphor-icons/react";
 import { num } from "@/lib/fa";
-import { FIT_FA, SHAPE_MODELS, byNum, diametersOf, freshId, locName, removeDiameter, removeShape, renameShape, shapeUses, type Catalogue, type Issue, type ShapeDef, type SizeRow } from "./model";
+import { FamilySelect } from "./Families";
+import { FIT_FA, byNum, diametersOf, freshId, locName, removeDiameter, removeShape, renameShape, shapeUses, type Catalogue, type Issue, type ShapeDef, type SizeRow } from "./model";
 import { ChipList, IdField, ImagePick, IssueList, ItemTools, LocFields, MasterList, move, numOrUndef } from "./parts";
 
 type Props = { cat: Catalogue; set: (fn: (c: Catalogue) => Catalogue) => void; issues: Issue[]; disabled: boolean; selected: string; onSelect: (id: string) => void };
@@ -56,16 +57,7 @@ export function ShapesEditor({ cat, set, issues, disabled, selected, onSelect }:
               <IssueList issues={issues.filter((i) => i.id === shape.id)} />
               <div className="cm-grid-2">
                 <IdField value={shape.id} taken={ids.filter((x) => x !== shape.id)} disabled={disabled} onCommit={(to) => (set((c) => renameShape(c, shape.id, to)), onSelect(to))} />
-                <label className="f">
-                  <span>مدل سه‌بعدی</span>
-                  <select value={shape.model} disabled={disabled} onChange={(e) => patch({ model: e.target.value as ShapeDef["model"] })}>
-                    {SHAPE_MODELS.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.fa}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <FamilySelect cat={cat} of="shape" label="مدل سه‌بعدی" value={shape.model} set={set} disabled={disabled} onChange={(model) => patch({ model })} />
               </div>
               <LocFields legend="نام" value={shape.name} disabled={disabled} onChange={(name) => patch({ name })} />
               <div className="cm-grid-2">

@@ -93,7 +93,7 @@ jobs:
         run: pnpm docs:coverage
 
   # Versioning (docs/releases.md): every PR into main adds a release with a higher version to
-  # apps/opex-console/lib/releases.json (`pnpm release "…"`). Merging tags it (release.yml).
+  # packages/schema/releases.json (`pnpm release "…"`). Merging tags it (release.yml).
   version:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-24.04

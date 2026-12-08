@@ -273,10 +273,32 @@ test("parts library: bodies and closures of any line, named, mounted, approved i
     const drop = await t.app.inject({ method: "PUT", url: `${P}/kinds`, headers: as(op), payload: { kinds: [], base_revision_id: okPump.json().revision.id } });
     assert.equal(drop.json().issues[0].code, "KIND_IN_USE");
 
-    // Tube closures stay on the tube route and its catalogue.
+    // Assemblies: an approved closure seated on an approved body of the same line (or alone).
+    const A = `${P}/assemblies`;
+    const name = { fa: "پمپ روی بدنه" };
+    const put = (assemblies: unknown[], base: string | null) => t.app.inject({ method: "PUT", url: A, headers: as(op), payload: { assemblies, base_revision_id: base } });
+    const pa = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft.id;
+    const codes = async (assemblies: unknown[]) => ((await put(assemblies, pa)).json().issues ?? []).map((i: { code: string }) => i.code);
+    assert.deepEqual(await codes([{ id: "x", line: "tube", name, closure: "cad_nope" }]), ["UNKNOWN_PART"]);
+    assert.deepEqual(await codes([{ id: "x", line: "tube", name, closure: pump.json().id, body: b.id }]), ["WRONG_LINE"]);
+    assert.deepEqual(await codes([{ id: "x", line: "jar", name, closure: b.id }]), ["WRONG_ROLE"]);
+    assert.deepEqual(await codes([{ id: "x", line: "tube", name, closure: pump.json().id }, { id: "x", line: "tube", name, closure: pump.json().id }]), ["DUPLICATE_ASSEMBLY"]);
+    assert.equal((await put([], "rev_stale")).statusCode, 412);
+    const asm = await put([{ id: "pump-alone", line: "tube", name, closure: pump.json().id }], pa);
+    assert.equal(asm.statusCode, 200, asm.body);
+    const d4 = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft.data;
+    assert.deepEqual(d4.assemblies, [{ id: "pump-alone", line: "tube", name, closure: pump.json().id }]);
+    // The tube catalogue links it, so it cannot be removed until the link goes.
+    const cat = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.tube.catalogue", headers: { cookie: op.cookie } })).json();
+    const link = { id: "pump-35", shape: "circular", closure: "flipTop", diameters: [35], lengths: [], assembly: "pump-alone" };
+    const linked = await t.app.inject({ method: "PUT", url: "/v1/manage/entries/product.tube.catalogue", headers: as(op), payload: { data: { ...cat.draft.data, links3d: [link] }, base_revision_id: cat.draft.id } });
+    assert.equal(linked.statusCode, 200, linked.body);
+    assert.deepEqual(((await put([], asm.json().revision.id)).json().issues ?? []).map((i: { code: string }) => i.code), ["ASSEMBLY_IN_USE"]);
+
+    // Tube closures keep their catalogue line and kind, and can join the parts library for assemblies.
     const tube = (await t.app.inject({ method: "POST", url: "/v1/manage/catalogue/tube/models", headers: as(op), payload: { closure: "conical", name: "conical.step", data: step } })).json();
     assert.equal((await t.app.inject({ method: "PUT", url: `${P}/${tube.id}`, headers: as(op), payload: { line: "jar" } })).json().code, "VALIDATION_FAILED");
-    assert.equal((await t.app.inject({ method: "POST", url: `${P}/${tube.id}/approve`, headers: as(op), payload: { base_revision_id: null } })).json().code, "TUBE_CLOSURE");
+    assert.equal((await t.app.inject({ method: "POST", url: `${P}/${tube.id}/approve`, headers: as(op), payload: { base_revision_id: asm.json().revision.id } })).json().code, "MOUNTING_REQUIRED");
     const tubeList = (await t.app.inject({ method: "GET", url: "/v1/manage/catalogue/tube/models", headers: { cookie: op.cookie } })).json();
     assert.ok(tubeList.every((x: { closure_id: string | null }) => x.closure_id), "other lines' parts are not tube models");
 
