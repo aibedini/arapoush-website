@@ -83,3 +83,17 @@ export const SliderNumber: Story = {
     await expect(c.getByRole("slider")).toHaveValue("130");
   },
 };
+
+/** A colour (`color: true`, site button colours): the swatch and the text edit one value; "پیش‌فرض" clears it. */
+export const Colour: Story = {
+  render: () => <Harness field={{ kind: "text", localized: false, max: 40, color: true, label: "رنگ متن با نشانگر (هاور)" }} initial="#031d2f" />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const box = c.getByRole("textbox");
+    await userEvent.clear(box);
+    await userEvent.type(box, "#ffffff");
+    await expect(box).toHaveValue("#ffffff");
+    await userEvent.click(c.getByRole("button", { name: "پیش‌فرض" }));
+    await expect(box).toHaveValue("");
+  },
+};

@@ -26,7 +26,7 @@ export default function AppHero({ c, industries, locale }: { c: Applications["he
                 <RollText text={t(c.explore, locale)} />
                 <ArrowIcon className={styles.arrow} />
               </a>
-              <a href="#finder" className={`btn ${styles.ghost}`}>
+              <a href="#finder" className={`btn btn--ghost ${styles.ghost}`}>
                 <RollText text={t(c.finder, locale)} />
               </a>
             </div>

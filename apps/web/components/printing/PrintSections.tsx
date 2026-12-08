@@ -201,7 +201,7 @@ export function PrintCta({ c, locale, images, contact = fileContact }: { c: Prin
                 <RollText text={t(c.consult, locale)} />
                 <ArrowIcon className={styles.arrow} />
               </a>
-              <a href={contact.phoneHref} className={`btn ${styles.ghost}`}>
+              <a href={contact.phoneHref} className="btn btn--secondary">
                 <PhoneIcon />
                 <RollText text={t(c.call, locale)} />
               </a>

@@ -282,6 +282,23 @@ function ListEditor({ f, value, orig, onChange, name, path, ctx, disabled }: Pro
 }
 
 /** Renders one schema field; groups and lists recurse. Changed fields get a marker in the margin. */
+/** A CSS colour: swatch picker plus the value as text (empty = the designed default). */
+function ColourInput({ value, onChange, disabled, label, path }: { value: unknown; onChange: (v: unknown) => void; disabled: boolean; label: string; path: string }) {
+  const v = typeof value === "string" ? value : "";
+  const hex = /^#[0-9a-f]{6}/i.test(v) ? v.slice(0, 7) : /^#[0-9a-f]{3}$/i.test(v) ? `#${[...v.slice(1)].map((c) => c + c).join("")}` : "#ffffff";
+  return (
+    <span className="row" style={{ gap: 8, alignItems: "center" }}>
+      <input type="color" value={hex} disabled={disabled} aria-label={`${label}: انتخاب رنگ`} onChange={(e) => onChange(e.target.value)} style={{ inlineSize: 44, blockSize: 32, padding: 0 }} />
+      <input dir="ltr" value={v} maxLength={40} placeholder="پیش‌فرض" disabled={disabled} aria-label={`${label} (${path})`} onChange={(e) => onChange(e.target.value.trim() || undefined)} style={{ flex: 1 }} />
+      {v && (
+        <button type="button" className="btn ghost sm" disabled={disabled} onClick={() => onChange(undefined)}>
+          پیش‌فرض
+        </button>
+      )}
+    </span>
+  );
+}
+
 export function FieldEditor({ field: f, value, orig, onChange, name, path, ctx, inList }: Props & { inList?: boolean }) {
   const disabled = !ctx.canEdit || (!!f.locked && !ctx.superAdmin);
   const changed = !same(value, orig);
@@ -300,7 +317,10 @@ export function FieldEditor({ field: f, value, orig, onChange, name, path, ctx, 
           {label} <Badges f={f} />
           {changed && <span className="badge warn">تغییر کرده</span>}
         </summary>
-        <div className="group-body">{body}</div>
+        <div className="group-body">
+          {f.help && <p className="small muted">{f.help}</p>}
+          {body}
+        </div>
       </details>
     );
   }
@@ -310,6 +330,8 @@ export function FieldEditor({ field: f, value, orig, onChange, name, path, ctx, 
     case "text":
       input = f.localized ? (
         <LocalizedInput f={f} value={value} onChange={onChange} disabled={disabled} name={label} path={path} multiline={f.multiline} />
+      ) : f.color ? (
+        <ColourInput value={value} disabled={disabled} label={label} path={path} onChange={onChange} />
       ) : f.multiline ? (
         <textarea value={String(value ?? "")} maxLength={f.max} disabled={disabled} aria-label={`${label} (${path})`} onChange={(e) => onChange(e.target.value)} />
       ) : (

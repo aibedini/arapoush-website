@@ -18,6 +18,7 @@ import { BLOCK_KINDS, BLOCK_PROPS, EFF_SECTIONS, SECTION_STYLES, SECTION_TYPES, 
 import { effFields } from "../src/effervescent.ts";
 import { SLIDER_FIELD } from "../src/slider.ts";
 import { FONTS_FIELD } from "../src/fonts.ts";
+import { BUTTONS_FIELD } from "../src/buttons.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.resolve(here, "../../../apps/web");
@@ -420,7 +421,7 @@ function extend(key: string, g: GroupField): GroupField {
   if (key === "product.effervescent.page") return effPage(g);
   // Slider builder and site fonts: not in the seed (entries without them read the designed defaults).
   if (key === "page.home.hero") return { ...g, fields: { ...g.fields, slider: SLIDER_FIELD } };
-  if (key === "global.site") return { ...g, fields: { ...g.fields, fonts: FONTS_FIELD } };
+  if (key === "global.site") return { ...g, fields: { ...g.fields, fonts: FONTS_FIELD, buttons: BUTTONS_FIELD } };
   if (key !== "page.home.layout") return g;
   const sections = g.fields.sections as ListField;
   const item = sections.of as GroupField;

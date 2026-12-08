@@ -26,7 +26,7 @@ export default function ContactHero({ c, locale, image }: { c: Contact["hero"]; 
               <RollText text={t(c.primary, locale)} />
               <ArrowIcon className={p.arrow} />
             </a>
-            <a href={telHref(c.phone)} className={`btn ${p.ghost}`}>
+            <a href={telHref(c.phone)} className="btn btn--secondary">
               <PhoneIcon className={p.arrow} />
               <RollText text={t(c.secondary, locale)} />
             </a>
