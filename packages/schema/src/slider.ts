@@ -48,12 +48,65 @@ export type Background = Responsive<{ imageRtl?: ImageValue; color?: string; mir
 
 /** Offsets are in % of the slider width (they scale with the screen). */
 type SlotStyle = { hidden?: boolean; dx?: number; dy?: number; z?: number };
-export type CopyStyle = SlotStyle & { color?: string; mutedColor?: string; leadColor?: string; align?: "start" | "center" | "end"; leadWidth?: number; font?: string };
+export type CopyStyle = SlotStyle & {
+  color?: string;
+  mutedColor?: string;
+  leadColor?: string;
+  align?: "start" | "center" | "end";
+  leadWidth?: number;
+  font?: string;
+  /** Title and lead text size in px on this device (empty = the designed size). */
+  titleSize?: number;
+  leadSize?: number;
+  titleWeight?: number;
+  titleLineHeight?: number;
+};
 export type Copy = Responsive<{ title?: L10n; lead?: L10n }, CopyStyle>;
 export type ProductStyle = SlotStyle & { image?: ImageValue; scale?: number };
 export type Product = Responsive<{ alt?: L10n }, ProductStyle>;
-export type CtasStyle = SlotStyle & { secondary?: boolean; place?: "below" | "top" };
-export type Ctas = Responsive<object, CtasStyle>;
+export const CTA_ACTIONS = ["inquiry", "form", "link", "section"] as const;
+export type CtaAction = (typeof CTA_ACTIONS)[number];
+export const CTA_STYLES = ["solid", "light", "ghost", "outline", "link"] as const;
+export type CtaStyleKind = (typeof CTA_STYLES)[number];
+export const CTA_ICONS = ["arrow", "play", "none"] as const;
+export type CtaIcon = (typeof CTA_ICONS)[number];
+/** A button of a slide. What it does: open the request form (inquiry) or another form in a dialog, go to a link, or scroll to a section. */
+export type CtaButton = Responsive<
+  {
+    key: string;
+    text?: L10n;
+    action?: CtaAction;
+    /** link: a path (/fa/contact) or a full URL; section: a section id on the page (products). */
+    href?: string;
+    /** form: the form's address (slug), e.g. "quote". */
+    form?: string;
+    /** inquiry: the department chosen in the request form. */
+    department?: string;
+    /** inquiry / form: the subject the request carries. */
+    subject?: L10n;
+    newTab?: boolean;
+    style?: CtaStyleKind;
+    icon?: CtaIcon;
+    color?: string;
+    background?: string;
+    border?: string;
+    hoverColor?: string;
+    hoverBackground?: string;
+  },
+  { hidden?: boolean }
+>;
+export type CtasStyle = SlotStyle & {
+  /** Legacy: shows the second default button (only while `buttons` is not set). */
+  secondary?: boolean;
+  place?: "below" | "top";
+  /** Buttons apart (with a gap) or joined into one bar. */
+  join?: "separate" | "joined";
+  direction?: "row" | "column";
+  /** Gap between separate buttons (px). */
+  gap?: number;
+  align?: "start" | "center" | "end";
+};
+export type Ctas = Responsive<{ buttons?: CtaButton[] }, CtasStyle>;
 export type Mark = Responsive<object, { hidden?: boolean }>;
 
 export type LayerStyle = {
@@ -154,10 +207,55 @@ const BACKGROUND = responsive(
 const COPY = responsive(
   "Copy",
   { title: L("Title (a second line is muted)", true, 200), lead: L("Lead", true, 400) },
-  { ...slot, color: colour("Title colour"), mutedColor: colour("Second line colour"), leadColor: colour("Lead colour"), align: e("Alignment", ["start", "center", "end"]), leadWidth: n("Lead width (%)", 10, 100), font: t("Font", 60) },
+  {
+    ...slot,
+    color: colour("Title colour"),
+    mutedColor: colour("Second line colour"),
+    leadColor: colour("Lead colour"),
+    align: e("Alignment", ["start", "center", "end"]),
+    leadWidth: n("Lead width (%)", 10, 100),
+    font: t("Font", 60),
+    titleSize: n("Title size (px)", 10, 200),
+    leadSize: n("Lead size (px)", 8, 80),
+    titleWeight: n("Title weight", 100, 900, true),
+    titleLineHeight: n("Title line height", 0.6, 3),
+  },
 );
 const PRODUCT = responsive("Product image", { alt: L("Description (alt)", false, 300) }, { ...slot, image: { kind: "image", label: "Image (transparent PNG or WebP)" }, scale: n("Size (×)", 0.2, 3) });
-const CTAS = responsive("Buttons", {}, { ...slot, secondary: b("Show the second button"), place: e("Place", ["below", "top"]) });
+const CTA_BUTTON = responsive(
+  "Button",
+  {
+    key: { ...t("Key", 40), required: true },
+    text: L("Text", false, 120),
+    action: e("Action", CTA_ACTIONS),
+    href: t("Link or section", 500),
+    form: t("Form (slug)", 40),
+    department: t("Department", 40),
+    subject: L("Subject", false, 200),
+    newTab: b("Open in a new tab"),
+    style: e("Style", CTA_STYLES),
+    icon: e("Icon", CTA_ICONS),
+    color: colour("Text colour"),
+    background: colour("Background colour"),
+    border: colour("Border colour"),
+    hoverColor: colour("Text colour on hover"),
+    hoverBackground: colour("Background colour on hover"),
+  },
+  { hidden: b("Hidden") },
+);
+const CTAS = responsive(
+  "Buttons",
+  { buttons: { kind: "list", key: "key", max: 6, label: "Buttons", of: CTA_BUTTON } },
+  {
+    ...slot,
+    secondary: b("Show the second button"),
+    place: e("Place", ["below", "top"]),
+    join: e("Layout", ["separate", "joined"]),
+    direction: e("Direction", ["row", "column"]),
+    gap: n("Gap (px)", 0, 120),
+    align: e("Alignment", ["start", "center", "end"]),
+  },
+);
 const MARK = responsive("Wordmark", {}, { hidden: b("Hidden") });
 
 const LAYER = responsive(
@@ -225,6 +323,47 @@ export const SLIDER_FIELD: GroupField = group("Slider", {
     }),
   },
 });
+
+// ── Buttons ─────────────────────────────────────────────────────────────────────────────────
+
+/** The two buttons every slide had before buttons were editable (request a quote, our story). */
+export const DEFAULT_CTA_BUTTONS: CtaButton[] = [
+  { key: "quote", text: { fa: "درخواست استعلام قیمت", en: "Request a quote", tr: "Fiyat teklifi isteyin" }, action: "inquiry", style: "solid", icon: "arrow" },
+  { key: "story", text: { fa: "داستان ما را ببینید", en: "Watch our story", tr: "Hikâyemizi izleyin" }, action: "link", href: "/about", style: "ghost", icon: "play" },
+];
+
+/**
+ * A slide's buttons. Slides saved before buttons were editable get the two default buttons, and
+ * their per-device "second button" switch becomes the story button's hidden state.
+ */
+export function ctaButtonsOf(ctas: Ctas | undefined): CtaButton[] {
+  if (ctas?.buttons) return ctas.buttons;
+  const hide = (o: { secondary?: boolean } | undefined) => (o?.secondary === undefined ? undefined : o.secondary === false);
+  const story: CtaButton = { ...DEFAULT_CTA_BUTTONS[1]! };
+  const base = hide(ctas);
+  const tablet = hide(ctas?.tablet);
+  const mobile = hide(ctas?.mobile);
+  if (base !== undefined) story.hidden = base;
+  if (tablet !== undefined) story.tablet = { hidden: tablet };
+  if (mobile !== undefined) story.mobile = { hidden: mobile };
+  return [{ ...DEFAULT_CTA_BUTTONS[0]! }, story];
+}
+
+/** Where a button goes. Section ids and form slugs are checked; links must be site paths or http(s). */
+export function ctaHref(b: Pick<CtaButton, "action" | "href" | "form">, locale: string, inquiry: string): string {
+  const action = b.action ?? "inquiry";
+  if (action === "section") {
+    const id = typeof b.href === "string" ? b.href.replace(/^#/, "") : "";
+    return /^[\w-]{1,60}$/.test(id) ? `#${id}` : "#";
+  }
+  if (action === "link") {
+    const h = typeof b.href === "string" ? b.href.trim() : "";
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(h) || /^(\/(?!\/)|#)[^\s"'<>]*$/.test(h) || /^(mailto|tel):[^\s"'<>]+$/i.test(h)) return h;
+    return `/${locale}`;
+  }
+  return inquiry;
+}
+export const safeFormSlug = (v: unknown): string | undefined => (typeof v === "string" && /^[a-z0-9][a-z0-9-]{1,39}$/.test(v) ? v : undefined);
 
 // ── Reading ─────────────────────────────────────────────────────────────────────────────────
 

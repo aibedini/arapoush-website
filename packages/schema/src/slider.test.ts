@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import seed from "./generated/seed.json" with { type: "json" };
 import { contentType } from "./index.ts";
 import { validate } from "./validate.ts";
-import { atDevice, newLayer, newSlide, safeColour, sliderOf, SLIDER_FIELD, LAYER_KINDS } from "./slider.ts";
+import { atDevice, ctaButtonsOf, ctaHref, DEFAULT_CTA_BUTTONS, newLayer, newSlide, safeColour, sliderOf, SLIDER_FIELD, LAYER_KINDS } from "./slider.ts";
 import { fontCss, fontStack } from "./fonts.ts";
 
 const hero = (seed as Record<string, unknown>)["page.home.hero"] as Parameters<typeof sliderOf>[0];
@@ -33,6 +33,43 @@ test("new slides and every layer kind validate", () => {
   const slide = { ...newSlide("a"), layers: LAYER_KINDS.map((k) => newLayer(k, `l-${k}`)) };
   const { issues } = validate(SLIDER_FIELD, { slides: [slide] });
   assert.deepEqual(issues, []);
+});
+
+test("slide buttons and text sizes validate", () => {
+  const slide = {
+    ...newSlide("a"),
+    copy: { titleSize: 64, leadSize: 18, titleWeight: 700, mobile: { titleSize: 30 } },
+    ctas: {
+      join: "joined",
+      direction: "row",
+      gap: 12,
+      buttons: [
+        { key: "q", text: { fa: "استعلام" }, action: "inquiry", department: "sales", style: "solid", icon: "arrow" },
+        { key: "f", text: { fa: "فرم" }, action: "form", form: "quote", style: "light", hoverColor: "#ffffff", hoverBackground: "#0e2b46", mobile: { hidden: true } },
+        { key: "s", text: { fa: "محصولات" }, action: "section", href: "products", style: "link", icon: "none" },
+      ],
+    },
+  };
+  const { issues } = validate(SLIDER_FIELD, { slides: [slide] });
+  assert.deepEqual(issues, []);
+});
+
+test("slides saved before editable buttons keep their two buttons", () => {
+  assert.deepEqual(ctaButtonsOf(undefined).map((b) => b.key), DEFAULT_CTA_BUTTONS.map((b) => b.key));
+  const legacy = ctaButtonsOf({ mobile: { place: "top", secondary: false } });
+  assert.equal(legacy[1]!.mobile?.hidden, true);
+  assert.equal(legacy[1]!.hidden, undefined);
+  assert.deepEqual(ctaButtonsOf({ buttons: [] }), []);
+});
+
+test("button links are checked", () => {
+  assert.equal(ctaHref({ action: "section", href: "#products" }, "fa", "/x"), "#products");
+  assert.equal(ctaHref({ action: "section", href: "a b" }, "fa", "/x"), "#");
+  assert.equal(ctaHref({ action: "link", href: "javascript:alert(1)" }, "fa", "/x"), "/fa");
+  assert.equal(ctaHref({ action: "link", href: "//evil.example" }, "fa", "/x"), "/fa");
+  assert.equal(ctaHref({ action: "link", href: "https://example.com/a" }, "fa", "/x"), "https://example.com/a");
+  assert.equal(ctaHref({ action: "link", href: "/about" }, "fa", "/x"), "/about");
+  assert.equal(ctaHref({ action: "inquiry" }, "fa", "/fa/contact#contact"), "/fa/contact#contact");
 });
 
 test("responsive values cascade desktop → tablet → mobile", () => {

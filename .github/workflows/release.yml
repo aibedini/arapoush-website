@@ -1,0 +1,45 @@
+name: Release
+
+# After a merge into main: tag the commit v<version> from apps/opex-console/lib/releases.json and
+# publish a GitHub release with its notes, so `arapoush update` (latest tag) deploys it.
+# Nothing happens when that version is already tagged. See docs/releases.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tag and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node scripts/release/check.mjs --current)
+          if git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then
+            echo "v$V is already tagged"; exit 0
+          fi
+          node -e '
+            const r = require("./apps/opex-console/lib/releases.json").releases[0];
+            const t = { feat: "ویژگی", fix: "رفع اشکال", perf: "سرعت", docs: "مستندات", chore: "نگهداری" };
+            const lines = r.changes.map((c) => `- **${t[c.type]}:** ${c.text}${c.pr ? ` (#${c.pr})` : ""}`);
+            require("fs").writeFileSync("notes.md", [r.title, "", ...lines, ""].join("\n"));
+          '
+          git tag "v$V" "$GITHUB_SHA"
+          git push origin "v$V"
+          gh release create "v$V" --title "v$V" --notes-file notes.md --verify-tag

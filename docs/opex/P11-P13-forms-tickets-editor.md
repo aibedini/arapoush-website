@@ -148,7 +148,11 @@ P13 content-editor UX. One commit per phase.
   (`inquiryHref()` in `lib/site.ts`). `components/forms/InquiryLauncher` (mounted once in the locale
   layout) takes those clicks and opens `InquiryDialog` with the `request` form; the dialog code loads
   on hover, focus or click. `data-inquiry-department` preselects a department and
-  `data-inquiry-subject` sets the ticket subject.
+  `data-inquiry-subject` sets the ticket subject. `data-inquiry-form="<slug>"` opens another
+  published form in the same dialog (with its own title and intro); its definition loads from
+  `GET /api/forms/<slug>` on hover or click, and the link's own address is the fallback.
+- The console's form list says where the site shows each built-in form; the request dialog is the
+  `request` form («ارسال درخواست»).
 
 ## P12 — Visual on-page editor
 

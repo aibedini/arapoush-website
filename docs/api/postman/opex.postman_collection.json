@@ -8394,6 +8394,31 @@
           }
         },
         {
+          "name": "The public definition of a published form (a button opens it in a dialog)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{siteUrl}}/api/forms/:form",
+              "host": [
+                "{{siteUrl}}"
+              ],
+              "path": [
+                "api",
+                "forms",
+                ":form"
+              ],
+              "variable": [
+                {
+                  "key": "form",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "What a slider button or link with `data-inquiry-form` loads when it is clicked: labels, fields and texts, never routing, rules or notify addresses. Cached for a minute; publishing in OPEX refreshes it.\n\nSource: apps/web/app/api/forms/[form]/route.ts"
+          }
+        },
+        {
           "name": "A visitor sends a form (the browser posts here; the server forwards to OPEX)",
           "request": {
             "method": "POST",

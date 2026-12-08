@@ -1,4 +1,4 @@
-import { pickLocale, sliderOf, SLIDER_DEFAULTS, type ButtonSettings, type FontSettings, type Slide, type SliderSettings } from "@arapoush/schema";
+import { ctaButtonsOf, pickLocale, sliderOf, SLIDER_DEFAULTS, type ButtonSettings, type FontSettings, type Slide, type SliderSettings } from "@arapoush/schema";
 import type { Locale } from "@/lib/i18n/config";
 import { entryOrSnapshot } from "./index";
 
@@ -10,7 +10,9 @@ import { entryOrSnapshot } from "./index";
 export type HeroSlider = { settings: Required<SliderSettings>; slides: Slide[] };
 
 export function getSlider(locale: Locale): HeroSlider {
-  const raw = sliderOf(entryOrSnapshot<Parameters<typeof sliderOf>[0]>("page.home.hero"));
+  const stored = sliderOf(entryOrSnapshot<Parameters<typeof sliderOf>[0]>("page.home.hero"));
+  // Slides saved before buttons were editable get their default buttons here, so their texts are localized too.
+  const raw = { ...stored, slides: (stored.slides ?? []).map((s) => ({ ...s, ctas: { ...(s.ctas ?? {}), buttons: ctaButtonsOf(s.ctas) } })) };
   const picked = pickLocale<typeof raw>(raw, locale);
   const slides = (picked.slides ?? [])
     .filter((s) => s.enabled !== false)

@@ -1,4 +1,4 @@
-import { atDevice, DEVICE_MEDIA, DEVICES, fontStack, safeColour, safeFontId, type Anchor, type Device, type FontSettings, type Slide } from "@arapoush/schema";
+import { atDevice, ctaButtonsOf, DEVICE_MEDIA, DEVICES, fontStack, safeColour, safeFontId, type Anchor, type Device, type FontSettings, type Slide } from "@arapoush/schema";
 
 /**
  * The per-slide CSS of the slider builder: what each slide changes on each device (colours,
@@ -74,7 +74,7 @@ export function sliderCss(slides: Slide[], fonts: FontSettings | undefined, hero
 
     for (const d of DEVICES) {
       const o = out[d];
-      const changed = d === "desktop" || (d === "mobile" && atDevice(s.mark, d).hidden) || s.background?.[d] || s.copy?.[d] || s.product?.[d] || s.ctas?.[d] || s.mark?.[d] || s.layers?.some((l) => l[d]);
+      const changed = d === "desktop" || (d === "mobile" && atDevice(s.mark, d).hidden) || s.background?.[d] || s.copy?.[d] || s.product?.[d] || s.ctas?.[d] || ctaButtonsOf(s.ctas).some((b) => b[d]) || s.mark?.[d] || s.layers?.some((l) => l[d]);
       if (!changed) continue;
 
       // Background
@@ -105,6 +105,10 @@ export function sliderCss(slides: Slide[], fonts: FontSettings | undefined, hero
       const leadW = n(c.leadWidth, 10, 100);
       if (leadW) o.push(rule(`${copySel} [data-fade]`, { "max-width": `${leadW}%` }));
       if (font(c.font)) o.push(rule(`${copySel} :is(h1,h2,p)`, { "font-family": font(c.font) }));
+      const ts = n(c.titleSize, 10, 200);
+      o.push(rule(`${copySel} :is(h1,h2)`, { "font-size": ts ? `${ts}px` : undefined, "font-weight": n(c.titleWeight, 100, 900), "line-height": n(c.titleLineHeight, 0.6, 3) }));
+      const ls = n(c.leadSize, 8, 80);
+      if (ls) o.push(rule(`${copySel} [data-fade]`, { "font-size": `${ls}px` }));
       if (n(c.z, 0, 100) !== undefined) o.push(rule(`${active} [data-content-scroll]`, { "z-index": n(c.z, 0, 100) }));
 
       // Product slot
@@ -114,11 +118,65 @@ export function sliderCss(slides: Slide[], fonts: FontSettings | undefined, hero
       o.push(rule(`${prodSel} [data-product-inner]`, { translate: shift(p.dx, p.dy), scale: scale && scale !== 1 ? scale : 1 }));
       if (n(p.z, 0, 100) !== undefined) o.push(rule(`${active} [data-products-scroll]`, { "z-index": n(p.z, 0, 100) }));
 
-      // Buttons (shared by every slide: set while this slide is the active one)
+      // Buttons (one group per slide; only the active slide's group is visible)
       const k = atDevice(s.ctas, d);
-      o.push(rule(`${active} [data-ctas]`, { display: k.hidden ? "none" : "flex", translate: shift(k.dx, k.dy), ...(k.place === "top" ? { position: "absolute", top: "clamp(180px, 50vw, 195px)", "inset-inline-start": "var(--gutter)" } : { position: "static" }) }));
-      if (k.place === "top") o.push(rule(`:lang(fa) ${active} [data-ctas]`, { top: "clamp(165px, 47vw, 185px)" }));
-      o.push(rule(`${active} [data-story]`, { display: k.secondary === false ? "none" : "inline-flex" }));
+      const ctaSel = `${H} [data-ctas][data-index="${i}"]`;
+      const joined = k.join === "joined";
+      const column = k.direction === "column" ? true : k.direction === "row" ? false : undefined;
+      const gap = n(k.gap, 0, 120);
+      o.push(
+        rule(ctaSel, {
+          display: k.hidden ? "none" : "flex",
+          translate: shift(k.dx, k.dy),
+          "flex-direction": column === undefined ? undefined : column ? "column" : "row",
+          "flex-wrap": column === false ? (joined ? "nowrap" : "wrap") : undefined,
+          gap: joined ? "0" : gap !== undefined ? `${gap}px` : undefined,
+          "justify-content": column === false && align(k.align) ? ALIGN[align(k.align)!] : undefined,
+          "align-items": align(k.align) ? (column === false ? "center" : ALIGN[align(k.align)!]) : undefined,
+          ...(k.place === "top" ? { position: "absolute", top: "clamp(180px, 50vw, 195px)", "inset-inline-start": "var(--gutter)" } : { position: "static" }),
+        }),
+      );
+      if (k.place === "top") o.push(rule(`:lang(fa) ${ctaSel}`, { top: "clamp(165px, 47vw, 185px)" }));
+      if (joined) {
+        // One bar: inner corners square, outer corners keep the button's round. Joined buttons stay
+        // side by side (also on phones) unless the editor chose a column.
+        const vertical = column === true;
+        if (column === undefined) o.push(rule(ctaSel, { "flex-direction": "row", "flex-wrap": "nowrap", "align-items": "center" }));
+        const r = "32px";
+        const corners = (ss: string, se: string, es: string, ee: string) => ({ "border-start-start-radius": ss, "border-start-end-radius": se, "border-end-start-radius": es, "border-end-end-radius": ee });
+        o.push(rule(`${ctaSel} .btn`, { "border-radius": "0", "min-width": "0", "padding-inline": "20px" }));
+        // First and last of the buttons shown on this device (a hidden one must not keep the round).
+        const shown = ctaButtonsOf(s.ctas)
+          .map((b, j) => ({ j, hidden: atDevice(b, d).hidden === true }))
+          .filter((x) => !x.hidden)
+          .map((x) => `${ctaSel} [data-cta-btn="${i}-${x.j}"]`);
+        if (shown.length === 1) o.push(rule(shown[0]!, { "border-radius": r }));
+        else if (shown.length > 1) {
+          o.push(rule(shown[0]!, vertical ? corners(r, r, "0", "0") : corners(r, "0", r, "0")));
+          o.push(rule(shown[shown.length - 1]!, vertical ? corners("0", "0", r, r) : corners("0", r, "0", r)));
+        }
+        if (vertical) o.push(rule(`${ctaSel} > *`, { "align-self": "stretch" }), rule(`${ctaSel} :is(.btn, [data-cta-wrap] > *)`, { width: "100%" }));
+      }
+      ctaButtonsOf(s.ctas).forEach((btn, j) => {
+        const sel = `${H} [data-cta-btn="${i}-${j}"]`;
+        const own = atDevice(btn, d);
+        const hidden = own.hidden === true;
+        // A hidden button hides its magnetic wrapper too (the first solid button sits in one).
+        const hidesSomewhere = DEVICES.some((x) => atDevice(btn, x).hidden === true);
+        if (hidden) o.push(rule(`${sel}, ${H} [data-cta-wrap="${i}-${j}"]`, { display: "none" }));
+        else if (hidesSomewhere && d !== "desktop") o.push(rule(sel, { display: "inline-flex" }), rule(`${H} [data-cta-wrap="${i}-${j}"]`, { display: "block" }));
+        if (d !== "desktop") return;
+        o.push(
+          rule(sel, {
+            "--btn-fg": safeColour(btn.color),
+            "--btn-bg": safeColour(btn.background),
+            "--btn-border": safeColour(btn.border),
+            "--btn-border-hover": safeColour(btn.border),
+            "--btn-sweep": safeColour(btn.hoverBackground),
+            "--btn-fg-hover": safeColour(btn.hoverColor),
+          }),
+        );
+      });
 
       // Wordmark: faded on wide layouts; on phones it leaves the flow (the copy moves up).
       const m = atDevice(s.mark, d);

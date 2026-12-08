@@ -7,6 +7,9 @@ House rules for the site and OPEX are in [CLAUDE.md](CLAUDE.md). The documentati
 
 - Use Conventional Commits: `feat(scope): …`, `fix: …`, `docs: …`. `pnpm changelog` builds
   [docs/changelog.md](docs/changelog.md) from them.
+- Every PR into `main` raises the version by one: `pnpm release "متن تغییر" --type feat|fix --pr <n>`
+  adds its Persian release notes (see [docs/releases.md](docs/releases.md)). CI checks it; the merge is
+  tagged and released automatically.
 - A commit that changes a documented surface must also change documentation, or carry a trailer:
   ```
   Docs-Impact: none <why no docs change is needed>

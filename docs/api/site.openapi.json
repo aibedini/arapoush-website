@@ -260,6 +260,88 @@
       }
     },
     "/api/forms/{form}": {
+      "get": {
+        "operationId": "siteGetForm",
+        "summary": "The public definition of a published form (a button opens it in a dialog)",
+        "description": "What a slider button or link with `data-inquiry-form` loads when it is clicked: labels, fields and texts, never routing, rules or notify addresses. Cached for a minute; publishing in OPEX refreshes it.\n\n**Source:** `apps/web/app/api/forms/[form]/route.ts`",
+        "tags": [
+          "Website"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "form",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,39}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The published form (`PublicForm`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "number"
+                    },
+                    "title": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {}
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "version",
+                    "title",
+                    "fields"
+                  ],
+                  "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OPEX is not configured, or no such published form.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fallback": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "fallback"
+                  ],
+                  "additionalProperties": false,
+                  "description": "OPEX is off or unreachable: the page falls back to opening the visitor's email app."
+                }
+              }
+            }
+          }
+        },
+        "x-audience": "site"
+      },
       "post": {
         "operationId": "siteSubmitForm",
         "summary": "A visitor sends a form (the browser posts here; the server forwards to OPEX)",

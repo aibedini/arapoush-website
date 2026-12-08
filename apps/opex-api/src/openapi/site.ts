@@ -34,6 +34,21 @@ export const SITE: Record<string, RouteContract> = {
       503: { description: "OPEX unreachable or failing.", schema: Fallback },
     },
   }),
+  formDefinition: route({
+    ...site,
+    id: "siteGetForm",
+    method: "GET",
+    path: "/api/forms/:form",
+    summary: "The public definition of a published form (a button opens it in a dialog)",
+    description:
+      "What a slider button or link with `data-inquiry-form` loads when it is clicked: labels, fields and texts, never routing, rules or notify addresses. Cached for a minute; publishing in OPEX refreshes it.",
+    source: "apps/web/app/api/forms/[form]/route.ts",
+    params: z.object({ form: z.string().regex(/^[a-z0-9][a-z0-9-]{1,39}$/) }),
+    responses: {
+      200: { description: "The published form (`PublicForm`).", schema: z.object({ slug: z.string(), version: z.number(), title: z.record(z.string(), z.string()), fields: z.array(z.unknown()) }).passthrough() },
+      404: { description: "OPEX is not configured, or no such published form.", schema: Fallback },
+    },
+  }),
   preview: route({
     ...site,
     id: "siteOpenPreview",

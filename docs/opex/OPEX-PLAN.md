@@ -642,9 +642,14 @@ sales department, laboratory, quality control, recruitment, FAQ, suggestions and
   mobiles[])). Operators can add departments and people;
 - locations (`style`: `split` | `stacked`): texts and labels (L); places (list: name, address (L),
   `query` (address text for map search), postal code, phones[], fax, telegram, `geo` (lat, lng numbers),
-  `maps` (google, neshan, balad URLs)). With `geo` set, all three map apps open at the point. A pasted
-  map link overrides the generated one. Without either, only Google Maps is offered, as an address
-  search. Place photos are in `images.places` (by id);
+  `routes` (list of directions buttons: `app` (google, neshan, balad, waze, apple, osm or other), button
+  text (L, empty = the app's name), `url`), `media` (`mapAndPhoto` | `map` | `photo`: two pictures or
+  one), `digits` (`latin` | `persian`: phones, fax, telegram and postal code on the Persian page)).
+  A pasted link wins; otherwise `geo` builds the app's link, Google Maps, Waze and Apple Maps search the
+  address, and a button with neither is left out. The first button is also the drawn map's link.
+  Place photos are in `images.places` (by id). Until 2026-12-08 places had fixed `maps` (google,
+  neshan, balad URLs); the API's start-up backfill (`migrateLocations`) turns them into `routes`,
+  keeping pasted links, and gives the factory its photo;
 - request, careers (openings list), feedback (two tabs, each naming an OPEX form slug, operator-only),
   faq (groups of question and answer (L), plus an aside card).
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "Contact page (/contact). Facts come from arapoush.com: contact, sales department, laboratory, quality control, recruitment, FAQ, suggestions and complaints. `style` fields pick a component variant. Working hours are empty until the client confirms them (empty lists are hidden). Map buttons use `geo` (lat/lng) when set; until then Google Maps searches the address and Neshan/Balad wait for coordinates or a pasted link.",
+  "$comment": "Contact page (/contact). Facts come from arapoush.com: contact, sales department, laboratory, quality control, recruitment, FAQ, suggestions and complaints. `style` fields pick a component variant. Working hours are empty until the client confirms them (empty lists are hidden). Directions buttons (`routes`) are any map apps, in order: a pasted `url` wins; otherwise `geo` (lat/lng) builds the link, Google Maps searches the address, and Neshan/Balad wait for coordinates or a link. `media` shows the map and photo, or one of them; `digits` shows a place's numbers in Latin or Persian digits on the Persian page.",
   "meta": {
     "title": {
       "fa": "تماس با آراپوش گستر | فروش، آزمایشگاه و استخدام",
@@ -151,7 +151,13 @@
         "fax": "021-26420819",
         "telegram": "0902-876-6583",
         "geo": { "lat": null, "lng": null },
-        "maps": { "google": null, "neshan": null, "balad": null }
+        "routes": [
+          { "app": "google", "name": { "fa": "گوگل‌مپ", "en": "Google Maps", "tr": "Google Haritalar" }, "url": "" },
+          { "app": "neshan", "name": { "fa": "نشان", "en": "Neshan", "tr": "Neshan" }, "url": "" },
+          { "app": "balad", "name": { "fa": "بلد", "en": "Balad", "tr": "Balad" }, "url": "" }
+        ],
+        "media": "mapAndPhoto",
+        "digits": "latin"
       },
       {
         "id": "factory",
@@ -167,7 +173,13 @@
         "fax": "028-32848037",
         "telegram": "0902-876-6583",
         "geo": { "lat": null, "lng": null },
-        "maps": { "google": null, "neshan": null, "balad": null }
+        "routes": [
+          { "app": "google", "name": { "fa": "گوگل‌مپ", "en": "Google Maps", "tr": "Google Haritalar" }, "url": "" },
+          { "app": "neshan", "name": { "fa": "نشان", "en": "Neshan", "tr": "Neshan" }, "url": "" },
+          { "app": "balad", "name": { "fa": "بلد", "en": "Balad", "tr": "Balad" }, "url": "" }
+        ],
+        "media": "mapAndPhoto",
+        "digits": "latin"
       }
     ]
   },

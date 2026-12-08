@@ -36,6 +36,7 @@ import {
   Translate,
   Sparkle,
   SealCheck,
+  Notebook,
   type Icon,
 } from "@phosphor-icons/react";
 
@@ -49,6 +50,9 @@ type Item = {
   module?: string;
   external?: boolean;
 };
+/** Platform version, from lib/releases.json at build time (next.config.ts). */
+const VERSION = process.env.NEXT_PUBLIC_OPEX_VERSION;
+
 /** Grouped by what operators do: daily work, the website, then settings. */
 const NAV: { group: string; items: Item[] }[] = [
   {
@@ -90,6 +94,7 @@ const NAV: { group: string; items: Item[] }[] = [
       { href: "/webhooks", label: "وب‌هوک‌ها", icon: PlugsConnected, perm: "webhooks.read" },
       { href: "/audit", label: "گزارش رویدادها", icon: ClockCounterClockwise, perm: "audit.read" },
       { href: "/v1/manage/docs", label: "مستندات API", icon: BookOpenText, external: true, perm: "docs.read" },
+      { href: "/changes", label: "تغییرات", icon: Notebook },
       { href: "/account", label: "حساب من", icon: UserCircle },
     ],
   },
@@ -194,6 +199,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="brand">
             <b>OPEX</b>
             <span>کنسول اپراتور</span>
+            {VERSION && (
+              <Link href="/changes" className="version" title="تغییرات این نسخه">
+                <bdi dir="ltr">v{VERSION}</bdi>
+              </Link>
+            )}
           </div>
           <nav className="nav" aria-label="بخش‌ها">
             {me.mustChangePassword && (

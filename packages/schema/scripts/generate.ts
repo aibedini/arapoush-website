@@ -203,7 +203,10 @@ const defs: Def[] = [
       ...json("content/contact.json"),
       images: {
         hero: await img("/images/contact/building.webp"),
-        places: [{ id: "office", image: await img("/images/contact/office.webp") }],
+        places: [
+          { id: "office", image: await img("/images/contact/office.webp") },
+          { id: "factory", image: await img("/images/about/factory/entrance.webp") },
+        ],
       },
     },
   },
