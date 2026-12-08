@@ -1,4 +1,4 @@
-import { ctaButtonsOf, pickLocale, sliderOf, SLIDER_DEFAULTS, type FontSettings, type Slide, type SliderSettings } from "@arapoush/schema";
+import { ctaButtonsOf, pickLocale, sliderOf, SLIDER_DEFAULTS, type ButtonSettings, type FontSettings, type Slide, type SliderSettings } from "@arapoush/schema";
 import type { Locale } from "@/lib/i18n/config";
 import { entryOrSnapshot } from "./index";
 
@@ -23,6 +23,11 @@ export function getSlider(locale: Locale): HeroSlider {
 /** Uploaded fonts and the per-language / per-section choices (`global.site` → `fonts`). */
 export function getFonts(): FontSettings | undefined {
   return entryOrSnapshot<{ fonts?: FontSettings }>("global.site")?.fonts;
+}
+
+/** Site-wide button colours set in the console (`global.site` → `buttons`). */
+export function getButtons(): ButtonSettings | undefined {
+  return entryOrSnapshot<{ buttons?: ButtonSettings }>("global.site")?.buttons;
 }
 
 const stripEmpty = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "")) as Partial<T>;

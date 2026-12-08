@@ -171,6 +171,7 @@ export function sliderCss(slides: Slide[], fonts: FontSettings | undefined, hero
             "--btn-fg": safeColour(btn.color),
             "--btn-bg": safeColour(btn.background),
             "--btn-border": safeColour(btn.border),
+            "--btn-border-hover": safeColour(btn.border),
             "--btn-sweep": safeColour(btn.hoverBackground),
             "--btn-fg-hover": safeColour(btn.hoverColor),
           }),

@@ -187,6 +187,7 @@
   --btn-fg: var(--hero-ui, var(--navy));
   --btn-border: currentColor;
   --btn-sweep: rgba(3, 29, 47, 0.08);
+  --btn-fg-hover: var(--hero-ui, var(--navy));
 }
 .textLink {
   display: inline-flex;
@@ -213,6 +214,7 @@
 }
 .story {
   --btn-fg: var(--hero-ui);
+  --btn-fg-hover: var(--hero-ui);
   padding-inline: 24px;
 }
 .story:hover :global(.chev) {

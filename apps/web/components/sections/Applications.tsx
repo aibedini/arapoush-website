@@ -50,7 +50,7 @@ export default function Applications({ t, locale }: SectionProps) {
             if (!item) return null;
             return (
               <li key={v.id} className={`at ${styles.slot}`} style={{ "--x": v.x, "--y": 259, "--w": 356 } as React.CSSProperties} data-reveal-item>
-                <a href={`${localeHref(locale, links.applications)}#${v.to}`} className={styles.card} aria-label={`${item.title} — ${item.text}`}>
+                <a href={`${localeHref(locale, links.applications)}#${v.to}`} className={styles.card}>
                   <div className={styles.media} style={{ "--ih": v.h } as React.CSSProperties} data-reveal-media>
                     <div className={styles.mediaInner}>
                       <Image src={byId(t.media.applications.items, v.id)?.image.src ?? ""} alt={altOf(byId(t.media.applications.items, v.id)?.image, item.title)} fill sizes="(max-width: 767px) 46vw, (max-width: 1099px) 46vw, 19vw" />

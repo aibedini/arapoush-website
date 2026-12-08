@@ -23,5 +23,6 @@ export * from "./blog.ts";
 export * from "./translate.ts";
 export * from "./slider.ts";
 export * from "./fonts.ts";
+export * from "./buttons.ts";
 export * from "./effervescent.ts";
 export * from "./editable.ts";

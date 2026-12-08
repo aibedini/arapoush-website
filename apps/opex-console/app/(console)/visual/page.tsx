@@ -66,7 +66,7 @@ export default function Visual() {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [selected, setSelected] = useState<{ section: string | null; entry: string } | null>(null);
+  const [selected, setSelected] = useState<{ section: string | null; entry: string; paths?: string[]; title?: string } | null>(null);
   const [adding, setAdding] = useState<number | null>(null);
   const [picking, setPicking] = useState<{ entry: string; path: string } | null>(null);
   /** Why a clicked image cannot be replaced here (a 3D render, or a locked field). */
@@ -322,8 +322,9 @@ export default function Visual() {
     const d = key ? docs[key] : undefined;
     if (!d || !key) return null;
     // A section that names its paths shows only those parts of its entry (keys are the paths).
-    if (def?.paths?.length) {
-      const paths = def.paths.filter((p) => fieldAt(d.schema, p));
+    const only = def?.paths ?? (selSection ? undefined : selected.paths);
+    if (only?.length) {
+      const paths = only.filter((p) => fieldAt(d.schema, p));
       const schema: GroupField = { kind: "group", fields: Object.fromEntries(paths.map((p) => [p, fieldAt(d.schema, p) as Field])) };
       const value = Object.fromEntries(paths.map((p) => [p, getAt(d.data, p)]));
       const onChange = (v: Record<string, unknown>) => {
@@ -331,7 +332,7 @@ export default function Visual() {
         const live = changed.length > 0 && changed.every((p) => LIVE_PATHS.includes(p));
         change(key, paths.reduce<Record<string, unknown>>((acc, p) => (v[p] === undefined ? acc : setAt(acc, p, v[p])), d.data), live ? "live" : "whole");
       };
-      return { title: def.label, schema, value, onChange };
+      return { title: def?.label ?? selected.title ?? "", schema, value, onChange };
     }
     return { title: def?.label ?? (key === "global.site" ? "سربرگ و پانویس" : "محتوای صفحه"), schema: d.schema, value: d.data, onChange: (v: Record<string, unknown>) => change(key, v, "whole") };
   })();
@@ -400,6 +401,14 @@ export default function Visual() {
             <ArrowClockwise size={18} aria-hidden />
           </button>
         </span>
+        <button
+          type="button"
+          className="btn ghost sm"
+          aria-pressed={selected?.paths?.[0] === "/buttons"}
+          onClick={() => setSelected({ section: null, entry: "global.site", paths: ["/buttons"], title: "رنگ دکمه‌های سایت" })}
+        >
+          <PaintBrush size={16} aria-hidden /> رنگ دکمه‌ها
+        </button>
         <span className="vis-status small" role="status" aria-live="polite">
           {status === "saving" ? "در حال ذخیره…" : status === "saved" ? "پیش‌نویس ذخیره شد" : status === "error" ? "ذخیره نشد" : ""}
         </span>
