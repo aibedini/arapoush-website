@@ -11,6 +11,17 @@ import { pickL, type L } from "@/lib/tickets";
 import { Dialog, ErrorNote, Loading, PageHead } from "@/components/ui";
 
 type Row = { id: string; slug: string; status: string; system: boolean; version: number; title: L; fields: number; dirty: boolean; page: boolean; open: number; total: number; updated_at: string };
+/** Where the site shows each built-in form, so operators find the one they see on the site. */
+const USED_IN: Record<string, string> = {
+  request: "پنجرهٔ «درخواست استعلام قیمت» (دکمه‌های استعلام در همهٔ سایت، اسلایدر و منو) و فرم صفحهٔ تماس",
+  quote: "استعلام قیمت قدیمی (برگهٔ قیمت تیوب قرص جوشان)",
+  contact: "پیام تماس قدیمی",
+  "tube-quote": "استعلام قیمت صفحهٔ تیوب چندلایه",
+  "applications-quote": "استعلام قیمت صفحهٔ کاربردها",
+  careers: "همکاری با ما (صفحهٔ تماس)",
+  feedback: "پیشنهاد و انتقاد (صفحهٔ تماس)",
+  complaint: "شکایت (صفحهٔ تماس)",
+};
 const STATE: Record<string, [string, string]> = { draft: ["پیش‌نویس", "warn"], published: ["منتشرشده", "ok"], archived: ["بایگانی", ""] };
 
 /** Every website form. Submissions become tickets; built-in forms feed the quote sheet and contact. */
@@ -20,7 +31,7 @@ export default function Forms() {
   const [create, setCreate] = useState(false);
   return (
     <>
-      <PageHead title="فرم‌ها" sub="فرم بسازید، در هر صفحه‌ای بگذارید؛ هر پاسخ یک تیکت در صندوق تیکت‌ها می‌شود.">
+      <PageHead title="فرم‌ها" sub="فرم بسازید، در هر صفحه‌ای بگذارید یا به یک دکمه (مثلاً دکمه‌های اسلایدر) وصل کنید؛ هر پاسخ یک تیکت در صندوق تیکت‌ها می‌شود.">
         {canWrite(me) && (
           <button type="button" className="btn primary" onClick={() => setCreate(true)}>
             <Plus size={16} aria-hidden /> فرم تازه
@@ -32,7 +43,7 @@ export default function Forms() {
         <Loading />
       ) : (
         <div className="form-grid">
-          {list.data.map((f) => (
+          {[...list.data].sort((a, b) => Number(b.slug === "request") - Number(a.slug === "request")).map((f) => (
             <Link key={f.id} href={`/forms/${f.id}`} className="card form-card">
               <div className="row" style={{ justifyContent: "space-between" }}>
                 <ListChecks size={22} aria-hidden />
@@ -44,6 +55,7 @@ export default function Forms() {
               </div>
               <h2>{pickL(f.title)}</h2>
               <p className="small muted mono">/forms/{f.slug}</p>
+              {USED_IN[f.slug] && <p className="small">کجای سایت: {USED_IN[f.slug]}</p>}
               <p className="small muted">
                 {num(f.fields)} فیلد · {num(f.open)} تیکت باز از {num(f.total)} · {ago(f.updated_at)}
               </p>

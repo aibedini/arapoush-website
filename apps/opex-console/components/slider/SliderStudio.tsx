@@ -25,6 +25,7 @@ import { previewSrc } from "@/lib/api";
 import { Colour, MediaField, Num, Pick, Row, Seg, Texts, Toggle } from "./fields";
 import { clone, DEVICE_LABEL, L, overridden, read, reset, uniqueKey, updateLayer, updateSlide, write, type Target } from "./model";
 import { Stage } from "./Stage";
+import { ButtonsPanel } from "./ButtonsPanel";
 
 const TRANSITION_LABEL: Record<string, string> = { inherit: "مثل تنظیمات اسلایدر", wipe: "پرده‌ای (طراحی فعلی)", fade: "محو شدن", slide: "کشویی", zoom: "زوم", circle: "دایره‌ای", curtain: "باز شدن از وسط", none: "بدون ترنزیشن" };
 const ANIM_LABEL: Record<string, string> = { none: "بدون انیمیشن", fade: "محو", up: "از پایین", down: "از بالا", start: "از ابتدا (کنار متن)", end: "از انتها", zoom: "زوم", mask: "آشکار شدن" };
@@ -327,6 +328,12 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
         {R("رنگ خط دوم", f, "mutedColor", <Colour value={f.v("mutedColor")} onChange={(x) => f.set("mutedColor", x)} disabled={dis} />)}
         {R("رنگ متن زیر عنوان", f, "leadColor", <Colour value={f.v("leadColor")} onChange={(x) => f.set("leadColor", x)} disabled={dis} />)}
         {R("چینش", f, "align", <Seg value={f.v("align") ?? "start"} options={[["start", "ابتدا"], ["center", "وسط"], ["end", "انتها"]] as const} onChange={(x) => f.set("align", x === "start" ? undefined : x)} disabled={dis} />)}
+        <h4 className="ss-h">اندازهٔ متن · {DEVICE_LABEL[device]}</h4>
+        {R("اندازهٔ عنوان (px، خالی = طراحی سایت)", f, "titleSize", <Num value={f.v("titleSize")} min={10} max={200} onChange={(x) => f.set("titleSize", x)} disabled={dis} />)}
+        {R("ضخامت عنوان", f, "titleWeight", <Pick value={f.v("titleWeight") ? String(f.v("titleWeight")) : ""} options={["300", "400", "500", "600", "700", "800", "900"].map((w) => [w, w] as const)} empty="پیش‌فرض" onChange={(x) => f.set("titleWeight", x ? Number(x) : undefined)} disabled={dis} />)}
+        {R("فاصلهٔ خطوط عنوان", f, "titleLineHeight", <Num value={f.v("titleLineHeight")} min={0.6} max={3} step={0.05} onChange={(x) => f.set("titleLineHeight", x)} disabled={dis} />)}
+        {R("اندازهٔ متن زیر عنوان (px)", f, "leadSize", <Num value={f.v("leadSize")} min={8} max={80} onChange={(x) => f.set("leadSize", x)} disabled={dis} />)}
+        <p className="small muted">اندازه‌ها برای هر دستگاه جدا ذخیره می‌شوند؛ برای موبایل و تبلت، دستگاه را از بالا عوض کنید.</p>
         {R("عرض متن زیر عنوان (٪)", f, "leadWidth", <Num value={f.v("leadWidth")} min={10} max={100} onChange={(x) => f.set("leadWidth", x)} disabled={dis} />)}
         {R("فونت", f, "font", fontPick(f))}
         {slotCommon(f)}
@@ -351,14 +358,7 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
   } else if (target.kind === "ctas") {
     title = "دکمه‌ها";
     const f = field(slide.ctas ?? {}, (o) => setSlide({ ...slide, ctas: o }));
-    inspector = (
-      <>
-        {R("دکمهٔ دوم («داستان ما»)", f, "secondary", <Toggle label="نمایش" value={f.v("secondary") !== false} onChange={(x) => f.set("secondary", x ? undefined : false)} disabled={dis} />)}
-        {R("جایگاه", f, "place", <Seg value={f.v("place") ?? "below"} options={[["below", "زیر متن"], ["top", "بالا"]] as const} onChange={(x) => f.set("place", x === "below" ? undefined : x)} disabled={dis} />)}
-        {slotCommon(f)}
-        <p className="small muted">متن دکمه‌ها در «محتوا ← اسلایدر بالای صفحه» (quote، story) برای هر سه زبان است.</p>
-      </>
-    );
+    inspector = <ButtonsPanel ctas={slide.ctas} onChange={(o) => setSlide({ ...slide, ctas: o })} device={device} disabled={dis} locale={locale} slot={slotCommon(f)} />;
   } else if (target.kind === "mark") {
     title = "نشان ARAPOUSH";
     const f = field(slide.mark ?? {}, (o) => setSlide({ ...slide, mark: o }));

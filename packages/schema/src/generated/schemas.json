@@ -1431,6 +1431,34 @@
             "max": 60,
             "label": "Font"
            },
+           "titleSize": {
+            "kind": "number",
+            "min": 10,
+            "max": 200,
+            "integer": false,
+            "label": "Title size (px)"
+           },
+           "leadSize": {
+            "kind": "number",
+            "min": 8,
+            "max": 80,
+            "integer": false,
+            "label": "Lead size (px)"
+           },
+           "titleWeight": {
+            "kind": "number",
+            "min": 100,
+            "max": 900,
+            "integer": true,
+            "label": "Title weight"
+           },
+           "titleLineHeight": {
+            "kind": "number",
+            "min": 0.6,
+            "max": 3,
+            "integer": false,
+            "label": "Title line height"
+           },
            "tablet": {
             "kind": "group",
             "label": "Tablet",
@@ -1499,6 +1527,34 @@
               "localized": false,
               "max": 60,
               "label": "Font"
+             },
+             "titleSize": {
+              "kind": "number",
+              "min": 10,
+              "max": 200,
+              "integer": false,
+              "label": "Title size (px)"
+             },
+             "leadSize": {
+              "kind": "number",
+              "min": 8,
+              "max": 80,
+              "integer": false,
+              "label": "Lead size (px)"
+             },
+             "titleWeight": {
+              "kind": "number",
+              "min": 100,
+              "max": 900,
+              "integer": true,
+              "label": "Title weight"
+             },
+             "titleLineHeight": {
+              "kind": "number",
+              "min": 0.6,
+              "max": 3,
+              "integer": false,
+              "label": "Title line height"
              }
             }
            },
@@ -1570,6 +1626,34 @@
               "localized": false,
               "max": 60,
               "label": "Font"
+             },
+             "titleSize": {
+              "kind": "number",
+              "min": 10,
+              "max": 200,
+              "integer": false,
+              "label": "Title size (px)"
+             },
+             "leadSize": {
+              "kind": "number",
+              "min": 8,
+              "max": 80,
+              "integer": false,
+              "label": "Lead size (px)"
+             },
+             "titleWeight": {
+              "kind": "number",
+              "min": 100,
+              "max": 900,
+              "integer": true,
+              "label": "Title weight"
+             },
+             "titleLineHeight": {
+              "kind": "number",
+              "min": 0.6,
+              "max": 3,
+              "integer": false,
+              "label": "Title line height"
              }
             }
            }
@@ -1712,6 +1796,145 @@
           "kind": "group",
           "label": "Buttons",
           "fields": {
+           "buttons": {
+            "kind": "list",
+            "key": "key",
+            "max": 6,
+            "label": "Buttons",
+            "of": {
+             "kind": "group",
+             "label": "Button",
+             "fields": {
+              "key": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Key",
+               "required": true
+              },
+              "text": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Text"
+              },
+              "action": {
+               "kind": "enum",
+               "values": [
+                "inquiry",
+                "form",
+                "link",
+                "section"
+               ],
+               "label": "Action"
+              },
+              "href": {
+               "kind": "text",
+               "localized": false,
+               "max": 500,
+               "label": "Link or section"
+              },
+              "form": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Form (slug)"
+              },
+              "department": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Department"
+              },
+              "subject": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Subject"
+              },
+              "newTab": {
+               "kind": "boolean",
+               "label": "Open in a new tab"
+              },
+              "style": {
+               "kind": "enum",
+               "values": [
+                "solid",
+                "light",
+                "ghost",
+                "outline",
+                "link"
+               ],
+               "label": "Style"
+              },
+              "icon": {
+               "kind": "enum",
+               "values": [
+                "arrow",
+                "play",
+                "none"
+               ],
+               "label": "Icon"
+              },
+              "color": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Text colour"
+              },
+              "background": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Background colour"
+              },
+              "border": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Border colour"
+              },
+              "hoverColor": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Text colour on hover"
+              },
+              "hoverBackground": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Background colour on hover"
+              },
+              "hidden": {
+               "kind": "boolean",
+               "label": "Hidden"
+              },
+              "tablet": {
+               "kind": "group",
+               "label": "Tablet",
+               "fields": {
+                "hidden": {
+                 "kind": "boolean",
+                 "label": "Hidden"
+                }
+               }
+              },
+              "mobile": {
+               "kind": "group",
+               "label": "Mobile",
+               "fields": {
+                "hidden": {
+                 "kind": "boolean",
+                 "label": "Hidden"
+                }
+               }
+              }
+             }
+            }
+           },
            "hidden": {
             "kind": "boolean",
             "label": "Hidden"
@@ -1748,6 +1971,38 @@
              "top"
             ],
             "label": "Place"
+           },
+           "join": {
+            "kind": "enum",
+            "values": [
+             "separate",
+             "joined"
+            ],
+            "label": "Layout"
+           },
+           "direction": {
+            "kind": "enum",
+            "values": [
+             "row",
+             "column"
+            ],
+            "label": "Direction"
+           },
+           "gap": {
+            "kind": "number",
+            "min": 0,
+            "max": 120,
+            "integer": false,
+            "label": "Gap (px)"
+           },
+           "align": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "center",
+             "end"
+            ],
+            "label": "Alignment"
            },
            "tablet": {
             "kind": "group",
@@ -1789,6 +2044,38 @@
                "top"
               ],
               "label": "Place"
+             },
+             "join": {
+              "kind": "enum",
+              "values": [
+               "separate",
+               "joined"
+              ],
+              "label": "Layout"
+             },
+             "direction": {
+              "kind": "enum",
+              "values": [
+               "row",
+               "column"
+              ],
+              "label": "Direction"
+             },
+             "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 120,
+              "integer": false,
+              "label": "Gap (px)"
+             },
+             "align": {
+              "kind": "enum",
+              "values": [
+               "start",
+               "center",
+               "end"
+              ],
+              "label": "Alignment"
              }
             }
            },
@@ -1832,6 +2119,38 @@
                "top"
               ],
               "label": "Place"
+             },
+             "join": {
+              "kind": "enum",
+              "values": [
+               "separate",
+               "joined"
+              ],
+              "label": "Layout"
+             },
+             "direction": {
+              "kind": "enum",
+              "values": [
+               "row",
+               "column"
+              ],
+              "label": "Direction"
+             },
+             "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 120,
+              "integer": false,
+              "label": "Gap (px)"
+             },
+             "align": {
+              "kind": "enum",
+              "values": [
+               "start",
+               "center",
+               "end"
+              ],
+              "label": "Alignment"
              }
             }
            }

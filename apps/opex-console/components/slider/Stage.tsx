@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { atDevice, safeColour, type Anchor, type Device, type ImageValue, type Layer, type Slide, type SlideTransition } from "@arapoush/schema";
+import { atDevice, ctaButtonsOf, safeColour, type Anchor, type CtaButton, type Ctas, type Device, type ImageValue, type Layer, type Slide, type SlideTransition } from "@arapoush/schema";
 import { previewSrc } from "@/lib/api";
 import { DEVICE_SIZE, L, write, type Target } from "./model";
 
@@ -248,7 +248,7 @@ export function Stage({
               data-selected={sel({ kind: "copy" }) || undefined}
               onPointerDown={(e) => down(e, { kind: "copy" }, { kind: "copy", a: n(copy.dx), b: n(copy.dy) })}
             >
-              <div style={{ fontSize: (slot.copy.title * W) / 100, lineHeight: 1.05, fontWeight: 500 }}>
+              <div style={{ fontSize: n(copy.titleSize) || (slot.copy.title * W) / 100, lineHeight: n(copy.titleLineHeight) || 1.05, fontWeight: n(copy.titleWeight) || 500 }}>
                 <div style={{ color: safeColour(copy.color) ?? tone.ink }}>{first}</div>
                 {rest.map((line, i) => (
                   <div key={i} style={{ color: safeColour(copy.mutedColor) ?? tone.muted }}>
@@ -256,23 +256,45 @@ export function Stage({
                   </div>
                 ))}
               </div>
-              <p style={{ fontSize: (slot.copy.lead * W) / 100, color: safeColour(copy.leadColor) ?? tone.lead, maxWidth: `${n(copy.leadWidth, device === "mobile" ? 70 : 64)}%`, margin: 0 }}>{L(slide.copy?.lead, locale)}</p>
+              <p style={{ fontSize: n(copy.leadSize) || (slot.copy.lead * W) / 100, color: safeColour(copy.leadColor) ?? tone.lead, maxWidth: `${n(copy.leadWidth, device === "mobile" ? 70 : 64)}%`, margin: 0 }}>{L(slide.copy?.lead, locale)}</p>
               {!ctas.hidden && ctas.place !== "top" && (
                 <div className="ss-ctas" style={{ transform: shift(ctas.dx, ctas.dy) }} data-selected={sel({ kind: "ctas" }) || undefined} onPointerDown={(e) => down(e, { kind: "ctas" }, { kind: "ctas", a: n(ctas.dx), b: n(ctas.dy) })}>
-                  <span>{locale === "fa" ? "درخواست استعلام قیمت" : "Request a quote"}</span>
-                  {ctas.secondary !== false && <span className="ghost">{locale === "fa" ? "داستان ما" : "Our story"}</span>}
+                  <StageButtons ctas={slide.ctas} device={device} locale={locale} />
                 </div>
               )}
             </div>
           )}
           {!ctas.hidden && ctas.place === "top" && (
             <div className="ss-ctas" style={{ position: "absolute", insetInlineStart: "5.75%", top: "28%", zIndex: 31, transform: shift(ctas.dx, ctas.dy) }} data-selected={sel({ kind: "ctas" }) || undefined} onPointerDown={(e) => down(e, { kind: "ctas" }, { kind: "ctas", a: n(ctas.dx), b: n(ctas.dy) })}>
-              <span>{locale === "fa" ? "درخواست استعلام قیمت" : "Request a quote"}</span>
+              <StageButtons ctas={slide.ctas} device={device} locale={locale} />
             </div>
           )}
         </div>
       </div>
     </div>
+  );
+}
+
+/** The slide's buttons as the site draws them (layout of this device, each button's look). */
+function StageButtons({ ctas, device, locale }: { ctas: Ctas | undefined; device: Device; locale: string }) {
+  const k = atDevice(ctas, device);
+  const joined = k.join === "joined";
+  const column = (k.direction ?? (device === "mobile" ? "column" : "row")) === "column";
+  const buttons = ctaButtonsOf(ctas).filter((b: CtaButton) => !atDevice(b, device).hidden && L(b.text, locale));
+  return (
+    <span
+      className="ss-ctas-row"
+      data-joined={joined || undefined}
+      style={{ flexDirection: column ? "column" : "row", gap: joined ? 0 : n(k.gap, 14), alignItems: column ? (k.align === "center" ? "center" : k.align === "end" ? "flex-end" : "flex-start") : "center", justifyContent: !column && k.align === "center" ? "center" : !column && k.align === "end" ? "flex-end" : undefined }}
+    >
+      {buttons.map((b) => (
+        <span key={b.key} className={`ss-cta ss-btn-${b.style ?? "solid"}`} style={{ color: safeColour(b.color), background: safeColour(b.background), borderColor: safeColour(b.border) }}>
+          {(b.icon ?? (b.style === "ghost" ? "play" : "arrow")) === "play" && <span aria-hidden="true">▶</span>}
+          {L(b.text, locale)}
+          {(b.icon ?? (b.style === "ghost" ? "play" : "arrow")) === "arrow" && <span aria-hidden="true">{locale === "fa" ? "←" : "→"}</span>}
+        </span>
+      ))}
+    </span>
   );
 }
 

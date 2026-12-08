@@ -59,3 +59,14 @@ export const ValidationErrors: Story = {
     await expect(d.getByRole("combobox")).toHaveAttribute("aria-invalid", "true");
   },
 };
+
+const careers = systemPublicForm("careers") as PublicForm;
+
+/** A button chose another form (`data-inquiry-form`): the dialog shows that form with its own title. */
+export const AnotherForm: Story = {
+  args: { form: careers, ask: { form: careers } },
+  play: async () => {
+    const d = await opened();
+    await expect(d.getByRole("heading", { level: 2, name: careers.title.fa })).toBeVisible();
+  },
+};
