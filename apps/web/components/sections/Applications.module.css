@@ -89,10 +89,11 @@
   pointer-events: none;
 }
 
+/* Anchored to the card's bottom: a longer text grows upward instead of pushing the link out of the card. */
 .content {
   position: absolute;
   inset-inline-start: calc(39 * var(--u));
-  top: calc(397 * var(--u));
+  bottom: calc(22 * var(--u));
   width: calc(279 * var(--u));
   display: flex;
   flex-direction: column;
@@ -104,7 +105,7 @@
   white-space: nowrap;
 }
 .text {
-  max-width: 218px;
+  max-width: 100%;
   min-height: calc(42 * var(--u));
   font: 400 14px/1.5 var(--font-ui);
   color: rgba(0, 0, 0, 0.8);
@@ -184,7 +185,6 @@
   .content {
     inset-inline-start: 22px;
     inset-inline-end: 22px;
-    top: auto;
     bottom: 24px;
     width: auto;
   }

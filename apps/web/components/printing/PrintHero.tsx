@@ -29,7 +29,7 @@ export default function PrintHero({ c, locale, images }: { c: Printing["hero"]; 
                 <RollText text={t(c.explore, locale)} />
                 <ArrowIcon className={styles.arrow} />
               </a>
-              <a href="#downloads" className={`btn ${styles.ghost}`}>
+              <a href="#downloads" className="btn btn--secondary">
                 <RollText text={t(c.resources, locale)} />
               </a>
             </div>

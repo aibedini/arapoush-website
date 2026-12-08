@@ -138,11 +138,6 @@
     align-items: flex-start;
   }
 }
-.ghost {
-  --btn-bg: rgba(255, 255, 255, 0.85);
-  color: var(--text);
-  border: 1px solid rgba(59, 88, 114, 0.18);
-}
 .heroArt {
   position: relative;
   aspect-ratio: 1 / 0.92;
@@ -591,15 +586,6 @@
   gap: 10px;
   margin-top: 4px;
 }
-.lightBtn {
-  --btn-bg: #fff;
-  color: var(--deep);
-}
-.outlineLight {
-  --btn-bg: transparent;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-}
 
 /* ── Samples carousel ── */
 .samples {
@@ -1034,13 +1020,15 @@
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(260px, 0.8fr);
   grid-template-areas: "table intro";
-}
-/* As in the Persian reference: intro on the right, table on the left. */
-:global([dir="rtl"]) .compareGrid {
-  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 2.2fr);
-  grid-template-areas: "intro table";
   align-items: center;
   gap: max(24px, calc(56 * var(--u)));
+}
+/* As in the Persian reference: intro on the right, table on the left (wide screens only). */
+@media (min-width: 1280px) {
+  :global([dir="rtl"]) .compareGrid {
+    grid-template-columns: minmax(260px, 0.8fr) minmax(0, 2.2fr);
+    grid-template-areas: "intro table";
+  }
 }
 .compareIntro {
   grid-area: intro;
@@ -1175,12 +1163,53 @@
   .files {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* Tablet and phone: the intro on top, the comparison full width below it. */
   .compareGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "intro" "table";
+    align-items: stretch;
   }
   .track {
     grid-auto-columns: calc((100% - var(--gap)) / 2);
+  }
+  /* Comparison becomes one card per method. */
+  .tableWrap {
+    display: none;
+  }
+  /* Two cards a row on tablets, one on phones. */
+  .compareCards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+  }
+  .compareCard {
+    padding: 16px;
+    border-radius: var(--radius);
+    background: #fff;
+    border: 1px solid rgba(59, 88, 114, 0.12);
+    box-shadow: 0 20px 40px -34px rgba(20, 70, 130, 0.6);
+  }
+  .compareCard h3 {
+    margin-bottom: 8px;
+    font: 700 17px/1.4 var(--font-sans);
+    color: var(--text);
+  }
+  .compareCard dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 14px;
+    margin: 0;
+    font: 400 14px/1.6 var(--font-sans);
+  }
+  .compareCard dt {
+    font-weight: 700;
+    color: var(--steel);
+  }
+  .compareCard dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--text);
   }
 }
 @media (max-width: 1099px) {
@@ -1304,42 +1333,6 @@
   }
   .lbNav {
     display: none;
-  }
-  /* Comparison becomes one card per method. */
-  .tableWrap {
-    display: none;
-  }
-  .compareCards {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .compareCard {
-    padding: 16px;
-    border-radius: var(--radius);
-    background: #fff;
-    border: 1px solid rgba(59, 88, 114, 0.12);
-    box-shadow: 0 20px 40px -34px rgba(20, 70, 130, 0.6);
-  }
-  .compareCard h3 {
-    margin-bottom: 8px;
-    font: 700 17px/1.4 var(--font-sans);
-    color: var(--text);
-  }
-  .compareCard dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px 14px;
-    margin: 0;
-    font: 400 14px/1.6 var(--font-sans);
-  }
-  .compareCard dt {
-    font-weight: 700;
-    color: var(--steel);
-  }
-  .compareCard dd {
-    margin: 0;
-    color: var(--text);
   }
 }
 

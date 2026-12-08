@@ -258,10 +258,18 @@ ol {
 
 /* ── Buttons ── */
 
+/*
+ * Every .btn reads its colours from one style's tokens: --b-<style>-<part> are set on :root by the
+ * console (global.site → buttons, see buttonCss); the second value is the designed default.
+ * --btn-sweep is the hover fill; --btn-fg-hover and --btn-border-hover keep text readable on it.
+ */
 .btn {
-  --btn-bg: var(--navy);
-  --btn-fg: #ffffff;
-  --btn-border: transparent;
+  --btn-bg: var(--b-primary-bg, var(--navy));
+  --btn-fg: var(--b-primary-fg, #ffffff);
+  --btn-border: var(--b-primary-border, transparent);
+  --btn-sweep: var(--b-primary-hover-bg, #0e2b46);
+  --btn-fg-hover: var(--b-primary-hover-fg, #ffffff);
+  --btn-border-hover: var(--b-primary-hover-border, transparent);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -294,7 +302,7 @@ ol {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--btn-sweep, #0e2b46);
+  background: var(--btn-sweep);
   transform: scaleX(0);
   transform-origin: right center;
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
@@ -302,6 +310,10 @@ ol {
 .btn:hover::before {
   transform: scaleX(1);
   transform-origin: left center;
+}
+.btn:hover {
+  color: var(--btn-fg-hover);
+  border-color: var(--btn-border-hover);
 }
 .btn:active {
   transform: scale(0.97);
@@ -312,6 +324,10 @@ ol {
     transform: scaleX(1);
     transform-origin: left center;
     transition-duration: 0.22s;
+  }
+  .btn:active {
+    color: var(--btn-fg-hover);
+    border-color: var(--btn-border-hover);
   }
   [dir="rtl"] .btn:active::before {
     transform-origin: right center;
@@ -342,22 +358,37 @@ ol {
   transform: translateX(2.5px);
 }
 
+.btn--secondary {
+  --btn-bg: var(--b-secondary-bg, rgba(255, 255, 255, 0.85));
+  --btn-fg: var(--b-secondary-fg, #111d2a);
+  --btn-border: var(--b-secondary-border, rgba(59, 88, 114, 0.18));
+  --btn-sweep: var(--b-secondary-hover-bg, var(--navy));
+  --btn-fg-hover: var(--b-secondary-hover-fg, #ffffff);
+  --btn-border-hover: var(--b-secondary-hover-border, var(--navy));
+}
 .btn--ghost {
-  --btn-bg: transparent;
-  --btn-fg: var(--navy);
-  --btn-sweep: rgba(3, 29, 47, 0.06);
+  --btn-bg: var(--b-ghost-bg, transparent);
+  --btn-fg: var(--b-ghost-fg, var(--navy));
+  --btn-border: var(--b-ghost-border, transparent);
+  --btn-sweep: var(--b-ghost-hover-bg, rgba(3, 29, 47, 0.06));
+  --btn-fg-hover: var(--b-ghost-hover-fg, var(--navy));
+  --btn-border-hover: var(--b-ghost-hover-border, transparent);
 }
 .btn--light {
-  --btn-bg: #fbfbfb;
-  --btn-fg: var(--navy-2);
-  --btn-border: #a9acaf;
-  --btn-sweep: #ffffff;
+  --btn-bg: var(--b-light-bg, #fbfbfb);
+  --btn-fg: var(--b-light-fg, var(--navy-2));
+  --btn-border: var(--b-light-border, #a9acaf);
+  --btn-sweep: var(--b-light-hover-bg, #ffffff);
+  --btn-fg-hover: var(--b-light-hover-fg, var(--navy-2));
+  --btn-border-hover: var(--b-light-hover-border, #a9acaf);
 }
 .btn--outline-light {
-  --btn-bg: transparent;
-  --btn-fg: var(--on-dark);
-  --btn-border: #a9acaf;
-  --btn-sweep: rgba(255, 255, 255, 0.1);
+  --btn-bg: var(--b-outline-light-bg, transparent);
+  --btn-fg: var(--b-outline-light-fg, var(--on-dark));
+  --btn-border: var(--b-outline-light-border, #a9acaf);
+  --btn-sweep: var(--b-outline-light-hover-bg, rgba(255, 255, 255, 0.1));
+  --btn-fg-hover: var(--b-outline-light-hover-fg, var(--on-dark));
+  --btn-border-hover: var(--b-outline-light-hover-border, #a9acaf);
 }
 
 /* Circle arrow link */

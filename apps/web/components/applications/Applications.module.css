@@ -92,11 +92,10 @@
   align-items: center;
   gap: 12px;
 }
+/* The ghost style with a hairline, unless a ghost border is set in the console. */
 .ghost {
-  --btn-bg: transparent;
-  --btn-fg: var(--deep);
-  --btn-border: rgba(9, 38, 60, 0.28);
-  --btn-sweep: rgba(9, 38, 60, 0.06);
+  --btn-border: var(--b-ghost-border, rgba(9, 38, 60, 0.28));
+  --btn-border-hover: var(--b-ghost-hover-border, rgba(9, 38, 60, 0.28));
 }
 .textLink {
   display: inline-flex;

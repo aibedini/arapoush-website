@@ -173,6 +173,7 @@
 }
 .story {
   --btn-fg: var(--hero-ui);
+  --btn-fg-hover: var(--hero-ui);
   padding-inline: 24px;
 }
 .story:hover :global(.chev) {
