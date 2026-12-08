@@ -4115,7 +4115,7 @@
        "model": {
         "kind": "text",
         "localized": false,
-        "multiline": false,
+        "label": "3D family (built-in or a custom family id)",
         "locked": true
        },
        "name": {
@@ -4193,16 +4193,9 @@
         "multiline": false
        },
        "model": {
-        "kind": "enum",
-        "values": [
-         "param",
-         "flipTop",
-         "screw",
-         "nozzle",
-         "standUp",
-         "plain"
-        ],
-        "label": "3D family"
+        "kind": "text",
+        "localized": false,
+        "label": "3D family (built-in or a custom family id)"
        },
        "image": {
         "kind": "image",
@@ -4658,6 +4651,92 @@
       }
      },
      "key": "id"
+    },
+    "families": {
+     "kind": "list",
+     "key": "id",
+     "label": "Custom 3D families (shape and closure titles)",
+     "of": {
+      "kind": "group",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "label": "Id (latin)",
+        "locked": false
+       },
+       "name": {
+        "kind": "text",
+        "localized": true,
+        "label": "Name"
+       },
+       "of": {
+        "kind": "enum",
+        "values": [
+         "shape",
+         "closure"
+        ],
+        "label": "For"
+       },
+       "base": {
+        "kind": "text",
+        "localized": false,
+        "label": "Built-in geometry it is drawn like"
+       }
+      }
+     }
+    },
+    "links3d": {
+     "kind": "list",
+     "key": "id",
+     "label": "3D studio links (closure + shape + diameter + length → assembly)",
+     "of": {
+      "kind": "group",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "label": "Id (latin)",
+        "locked": false
+       },
+       "name": {
+        "kind": "text",
+        "localized": true,
+        "label": "Note"
+       },
+       "shape": {
+        "kind": "text",
+        "localized": false,
+        "label": "Shape id"
+       },
+       "closure": {
+        "kind": "text",
+        "localized": false,
+        "label": "Closure id"
+       },
+       "diameters": {
+        "kind": "list",
+        "label": "Diameters (empty: all)",
+        "of": {
+         "kind": "number",
+         "integer": true
+        }
+       },
+       "lengths": {
+        "kind": "list",
+        "label": "Lengths (empty: all)",
+        "of": {
+         "kind": "number",
+         "integer": true
+        }
+       },
+       "assembly": {
+        "kind": "text",
+        "localized": false,
+        "label": "Studio assembly id (product.parts → assemblies)"
+       }
+      }
+     }
     }
    }
   }
@@ -4852,6 +4931,42 @@
           }
          }
         }
+       }
+      }
+     }
+    },
+    "assemblies": {
+     "kind": "list",
+     "key": "id",
+     "label": "Assemblies (body + closure)",
+     "of": {
+      "kind": "group",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "label": "Assembly id",
+        "locked": true
+       },
+       "line": {
+        "kind": "text",
+        "localized": false,
+        "label": "Line"
+       },
+       "name": {
+        "kind": "text",
+        "localized": true,
+        "label": "Name"
+       },
+       "body": {
+        "kind": "text",
+        "localized": false,
+        "label": "Body part id (empty: closure only)"
+       },
+       "closure": {
+        "kind": "text",
+        "localized": false,
+        "label": "Closure part id"
        }
       }
      }

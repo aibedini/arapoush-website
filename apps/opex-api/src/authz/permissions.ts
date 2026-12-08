@@ -51,6 +51,7 @@ export const PERMISSIONS: PermissionDef[] = [
   P("audit.read", "audit", "Read and verify the audit log", "خواندن و بررسی گزارش ممیزی"),
   P("audit.export", "audit", "Export the audit log", "خروجی گرفتن از گزارش ممیزی", true),
   P("docs.read", "audit", "Read the API documentation", "خواندن مستندات API"),
+  P("releases.read", "audit", "See the platform's release history (versions and changes by date)", "دیدن تاریخچهٔ نسخه‌ها و تغییرات سامانه"),
   P("users.read", "users", "See operators", "دیدن کاربران"),
   P("users.create", "users", "Create operators", "ساخت کاربر", true),
   P("users.update", "users", "Edit profiles; disable, unlock, reset password and MFA, end sessions", "ویرایش مشخصات، غیرفعال‌سازی، بازکردن قفل، بازنشانی رمز و MFA و پایان نشست‌ها", true),
@@ -140,6 +141,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   "GET /v1/manage/docs": "docs.read",
   "GET /v1/manage/docs/opex.json": "docs.read",
   "GET /v1/manage/docs/site.json": "docs.read",
+  "GET /v1/manage/releases": "releases.read",
   // Content
   "GET /v1/manage/types": "content.read",
   "GET /v1/manage/types/:key": "content.read",
@@ -169,6 +171,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission> = {
   "POST /v1/manage/catalogue/parts": "catalogue.write",
   "GET /v1/manage/catalogue/parts": "catalogue.read",
   "PUT /v1/manage/catalogue/parts/kinds": "catalogue.write",
+  "PUT /v1/manage/catalogue/parts/assemblies": "catalogue.write",
   "PUT /v1/manage/catalogue/parts/:id": "catalogue.write",
   "PUT /v1/manage/catalogue/parts/:id/mounting": "catalogue.write",
   "POST /v1/manage/catalogue/parts/:id/approve": "catalogue.approve",

@@ -8,8 +8,8 @@ const api = process.env.OPEX_API_URL ?? "http://127.0.0.1:4000";
 // Site images (/images/…) are previewed from the website.
 const site = process.env.SITE_URL ?? "http://127.0.0.1:3210";
 
-// The console shows the platform version (newest entry of lib/releases.json, docs/releases.md).
-const version = (JSON.parse(readFileSync(path.join(__dirname, "lib/releases.json"), "utf8")) as { releases: { version: string }[] })
+// The console shows the platform version (newest entry of packages/schema/releases.json, docs/releases.md).
+const version = (JSON.parse(readFileSync(path.join(__dirname, "../../packages/schema/releases.json"), "utf8")) as { releases: { version: string }[] })
   .releases[0].version;
 
 const nextConfig: NextConfig = {

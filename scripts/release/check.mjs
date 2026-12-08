@@ -3,7 +3,7 @@
 // base branch's, so every merge ships a new version. Usage: node scripts/release/check.mjs <base-ref>
 // Prints the version for the release workflow with `--current`.
 import { execFileSync } from "node:child_process";
-import { FILE, compare, problems, read, root } from "./lib.mjs";
+import { FILE, OLD_FILES, compare, problems, read, root } from "./lib.mjs";
 
 const data = read();
 const bad = problems(data);
@@ -22,10 +22,15 @@ if (!base) {
   process.exit(0);
 }
 let baseVersion = "0.0.0";
-try {
-  baseVersion = read(execFileSync("git", ["show", `${base}:${FILE}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })).releases[0].version;
-} catch {
-  // The base has no release notes yet: any valid version passes.
+// The notes moved from the console to packages/schema (the API serves them too); a base from before
+// the move still has them at the old place.
+for (const file of [FILE, ...OLD_FILES]) {
+  try {
+    baseVersion = read(execFileSync("git", ["show", `${base}:${file}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })).releases[0].version;
+    break;
+  } catch {
+    // Not there: try the next place; with none the base has no release notes and any valid version passes.
+  }
 }
 if (compare(head, baseVersion) <= 0) {
   console.error(

@@ -72,6 +72,12 @@ code, .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.85em;
 .releases ul { display: grid; gap: 8px; margin: 0; padding-inline-start: 0; list-style: none; }
 .releases li { display: flex; align-items: baseline; gap: 8px; line-height: 1.7; }
 .releases li .badge { flex: none; }
+.rel-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.rel-filters .f { min-inline-size: 140px; }
+.rel-view { margin: 0; }
+.rel-days { display: grid; gap: 18px; }
+.rel-day h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: .95rem; }
+.rel-day + .rel-day { padding-block-start: 14px; border-block-start: 1px solid var(--line); }
 .nav { display: grid; gap: 2px; }
 .nav a { display: flex; align-items: center; gap: 10px; min-block-size: 38px; padding: 0 12px; border-radius: 6px; color: var(--text); text-decoration: none; }
 .nav a:hover { background: var(--surface-2); }
@@ -924,3 +930,20 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
 .ce-handle[data-h="sw"] { inset-inline-start: 0; inset-block-start: 100%; cursor: nesw-resize; }
 .ce-handle[data-h="se"] { inset-inline-start: 100%; inset-block-start: 100%; cursor: nwse-resize; }
 .ce-preview { position: relative; inline-size: 100%; border-radius: 8px; overflow: hidden; background: #e9eef3; display: grid; place-items: center; }
+
+/* Tube catalogue → 3D models: studio library, preview stage and links (catalogue/StudioLinks). */
+.sl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .sl-grid { grid-template-columns: 1fr; } }
+.sl-libs { display: grid; gap: 14px; }
+.sl-libs h3 { margin: 0 0 6px; font-size: .95rem; }
+.sl-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sl-list li { display: flex; align-items: center; gap: 8px; }
+.sl-list li > button:first-child { flex: 1; display: grid; gap: 2px; min-block-size: 40px; padding: 6px 10px; text-align: start; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; color: inherit; cursor: pointer; }
+.sl-list li > button:first-child:hover { border-color: var(--line-strong); }
+.sl-stage { position: sticky; inset-block-start: 12px; }
+.sl-link { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.sl-link legend { padding-inline: 6px; font-weight: 600; }
+.sl-missing { display: grid; gap: 4px; margin: 8px 0 0; padding-inline-start: 18px; }
+.cm-family-add { padding: 10px; border: 1px dashed var(--line-strong); border-radius: 8px; }
+.cm-family-list { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.cm-family-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

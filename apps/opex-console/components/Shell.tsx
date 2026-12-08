@@ -47,7 +47,7 @@ type Item = {
   perm?: string;
   external?: boolean;
 };
-/** Platform version, from lib/releases.json at build time (next.config.ts). */
+/** Platform version, from packages/schema/releases.json at build time (next.config.ts). */
 const VERSION = process.env.NEXT_PUBLIC_OPEX_VERSION;
 
 /** Grouped by what operators do: daily work, the website, then settings. */
@@ -90,7 +90,7 @@ const NAV: { group: string; items: Item[] }[] = [
       { href: "/webhooks", label: "وب‌هوک‌ها", icon: PlugsConnected, perm: "webhooks.read" },
       { href: "/audit", label: "گزارش رویدادها", icon: ClockCounterClockwise, perm: "audit.read" },
       { href: "/v1/manage/docs", label: "مستندات API", icon: BookOpenText, external: true, perm: "docs.read" },
-      { href: "/changes", label: "تغییرات", icon: Notebook },
+      { href: "/changes", label: "تغییرات", icon: Notebook, perm: "releases.read" },
       { href: "/account", label: "حساب من", icon: UserCircle },
     ],
   },
@@ -195,11 +195,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="brand">
             <b>OPEX</b>
             <span>کنسول اپراتور</span>
-            {VERSION && (
-              <Link href="/changes" className="version" title="تغییرات این نسخه">
-                <bdi dir="ltr">v{VERSION}</bdi>
-              </Link>
-            )}
+            {VERSION &&
+              (can(me, "releases.read") ? (
+                <Link href="/changes" className="version" title="تاریخچهٔ تغییرات">
+                  <bdi dir="ltr">v{VERSION}</bdi>
+                </Link>
+              ) : (
+                <span className="version">
+                  <bdi dir="ltr">v{VERSION}</bdi>
+                </span>
+              ))}
           </div>
           <nav className="nav" aria-label="بخش‌ها">
             {me.mustChangePassword && (

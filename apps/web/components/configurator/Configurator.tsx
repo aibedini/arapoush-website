@@ -71,9 +71,9 @@ export default function Configurator({ style = "viewerStart" }: Props) {
   const printName = print ? loc(print.name, locale) : c.noPrint;
 
   const models = sceneModels(cat, cfg);
-  const shapeKey = JSON.stringify([models.closureShape ?? null, models.closureModel ?? null]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- shapeKey stands for closureShape and closureModel by value
-  const scene = useMemo(() => ({ d: cfg.d, l: cfg.l, shape: models.shape, closure: models.closure, closureShape: models.closureShape, closureModel: models.closureModel }), [cfg.d, cfg.l, models.shape, models.closure, shapeKey]);
+  const shapeKey = JSON.stringify([models.closureShape ?? null, models.closureModel ?? null, models.bodyModel ?? null]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- shapeKey stands for closureShape, closureModel and bodyModel by value
+  const scene = useMemo(() => ({ d: cfg.d, l: cfg.l, shape: models.shape, closure: models.closure, closureShape: models.closureShape, closureModel: models.closureModel, bodyModel: models.bodyModel }), [cfg.d, cfg.l, models.shape, models.closure, shapeKey]);
   // The visitor's label replaces the print sample on the body.
   const look = labelArt ? { ...sceneLook(cat, cfg), print: undefined, label: { src: labelArt.src, ...labelOpts } } : sceneLook(cat, cfg);
   const lookKey = JSON.stringify(look);

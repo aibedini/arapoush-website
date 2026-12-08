@@ -69,7 +69,8 @@ const partView = (r: ModelRow) => {
   return { ...rest, line: r.line, kind: r.kind, name: r.name ?? null, category: r.category ?? null, look: r.look ?? null, closure_id: closure_id ?? null };
 };
 /** Parts library entry as the website reads it (`product.parts` → `parts`). */
-type PartsDoc = { lines?: { id: string; name: Loc }[]; kinds?: { id: string; name: Loc; role: string }[]; parts?: Record<string, unknown>[]; [k: string]: unknown };
+type Assembly = { id: string; line: string; name: Loc; body?: string; closure: string };
+type PartsDoc = { lines?: { id: string; name: Loc }[]; kinds?: { id: string; name: Loc; role: string }[]; parts?: Record<string, unknown>[]; assemblies?: Assembly[]; [k: string]: unknown };
 const BUILTIN_ROLE: Record<string, string> = { body: "body", closure: "closure", nozzle: "closure", insert: "insert" };
 const LINE_NAMES: Record<string, Loc> = {
   tube: { fa: "تیوب چندلایه", en: "Multi-layer tube", tr: "Çok katmanlı tüp" },
@@ -306,12 +307,49 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
     });
   });
 
+  app.put("/v1/manage/catalogue/parts/assemblies", { preHandler: write }, async (req) => {
+    const body = CATALOGUE.setAssemblies.body.parse(req.body);
+    return db.tx(async (q) => {
+      const { e, data } = await partsDraft(q, true);
+      if ((body.base_revision_id ?? null) !== e.draft_revision_id) throw new Problem(412, "CONFLICT_BASE_REVISION", "The parts library changed; reload", { current: e.draft_revision_id });
+      const issues: { path: string; code: string; message: string }[] = [];
+      const approved = new Map((data.parts ?? []).map((p) => [String(p.id), p as { id: string; line: string; kind: string; role?: string }]));
+      const roleOfPart = (p: { kind: string; role?: string }) => p.role ?? BUILTIN_ROLE[p.kind] ?? data.kinds?.find((k) => k.id === p.kind)?.role ?? "closure";
+      const seen = new Set<string>();
+      body.assemblies.forEach((a, i) => {
+        if (seen.has(a.id)) issues.push({ path: `/assemblies/${i}/id`, code: "DUPLICATE_ASSEMBLY", message: `"${a.id}" appears twice` });
+        seen.add(a.id);
+        for (const [slot, want] of [["closure", "closure"], ["body", "body"]] as const) {
+          const id = a[slot];
+          if (!id) continue;
+          const p = approved.get(id);
+          if (!p) issues.push({ path: `/assemblies/${i}/${slot}`, code: "UNKNOWN_PART", message: `"${id}" is not an approved part; approve it in the studio first` });
+          else if (roleOfPart(p) !== want) issues.push({ path: `/assemblies/${i}/${slot}`, code: "WRONG_ROLE", message: `"${id}" is not placed as a ${want}` });
+          else if (p.line !== a.line) issues.push({ path: `/assemblies/${i}/${slot}`, code: "WRONG_LINE", message: `"${id}" belongs to line ${p.line}` });
+        }
+      });
+      // The tube catalogue links assemblies by id: one still linked (draft or published) stays.
+      const removed = (data.assemblies ?? []).map((a) => a.id).filter((id) => !seen.has(id));
+      if (removed.length) {
+        const tube = await getEntry(q, tenant, TUBE_CATALOGUE, "main");
+        const revs = [...new Set([tube.draft_revision_id, tube.published_revision_id].filter((x): x is string => !!x))];
+        const linked = new Set<string>();
+        for (const r of revs) for (const l of ((await getRevision(q, r)).data as { links3d?: { assembly?: string }[] }).links3d ?? []) if (l.assembly) linked.add(l.assembly);
+        for (const id of removed) if (linked.has(id)) issues.push({ path: "/assemblies", code: "ASSEMBLY_IN_USE", message: `The tube catalogue links "${id}"; remove the link first` });
+      }
+      if (issues.length) throw badRequest("VALIDATION_FAILED", "The assemblies are not valid", { issues });
+      const assemblies = body.assemblies.map((a) => ({ id: a.id, line: a.line, name: a.name, ...(a.body ? { body: a.body } : {}), closure: a.closure }));
+      const saved = await saveDraft(q, tenant, { typeKey: PARTS, data: { ...structuredClone(data), assemblies }, baseRevisionId: e.draft_revision_id, actor: actorOf(req), request: req.info, note: `Assemblies: ${assemblies.map((a) => a.id).join(", ") || "none"}` });
+      await audit(q, tenant, { action: "cad.assemblies", actor: actorOf(req), request: req.info, resource: { type: "content_entry", id: PARTS, assemblies: assemblies.map((a) => a.id), revision: saved.revision.id } });
+      return { assemblies, revision: { id: saved.revision.id, number: saved.revision.number } };
+    });
+  });
+
   app.post("/v1/manage/catalogue/parts/:id/approve", { preHandler: write }, async (req) => {
     const { id } = CATALOGUE.approvePart.params.parse(req.params);
     const body = CATALOGUE.approvePart.body.parse(req.body);
     return db.tx(async (q) => {
       const m = await modelOrThrow(q, id);
-      if (m.closure_id) throw badRequest("TUBE_CLOSURE", "Approve tube closures from the tube catalogue's 3D models");
       if (!m.mounting) throw badRequest("MOUNTING_REQUIRED", "Set the mounting first: axis, anchor point and neck diameter");
       const { e, data } = await partsDraft(q, true);
       if ((body.base_revision_id ?? null) !== e.draft_revision_id) throw new Problem(412, "CONFLICT_BASE_REVISION", "The parts library changed; reload", { current: e.draft_revision_id });

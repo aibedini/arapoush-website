@@ -63,6 +63,30 @@ Built: the `product3d` page-builder block (body and closure ids from `product.pa
 - Industrial images can be rendered from the same approved parts by `apps/opex-renderer`, so photo and
   3D always match.
 
+## S6: assemblies and the tube catalogue links (built 2026-12-08)
+
+The studio's connection model is now used on the site.
+
+- **Assemblies** (`product.parts` → `assemblies`, route `PUT /v1/manage/catalogue/parts/assemblies`):
+  an approved closure (cap, nozzle, pump…) seated on an approved body of the same line, or alone. The
+  studio's «مونتاژها» card makes them and previews them on the stage. Tube closures uploaded for the
+  catalogue can now be approved into the parts library too.
+- **Links** (`product.tube.catalogue` → `links3d`): this closure on this shape, at these diameters and
+  lengths (empty: all), is this assembly. The most specific link wins (lengths > diameters > all). The
+  catalogue's «مدل‌های سه‌بعدی» tab lists the studio's tube bodies, closures and assemblies with a 3D
+  preview, edits the links, shows what a configuration resolves to and which closure × shape × diameter
+  combinations have no link yet. An assembly a link uses cannot be removed.
+- **Site**: `getTubeProduct()` resolves the linked assemblies from the published parts library into
+  `studio`; `sceneModels()` picks the link, and `TubeScene` mounts the assembly's closure on the
+  mouth and, when the assembly has a body, the studio body in place of the drawn tube (tinted with the
+  visitor's body colour; printed artwork is not wrapped on a studio body). Without a link the older
+  factory model, then the parametric family, is drawn as before.
+- Fixed with it: factory closures were mounted with their opening facing away from the tube; they
+  now sit on the neck's mouth the way the studio seats them.
+- **Custom 3D families** (`product.tube.catalogue` → `families`): operators add titles (e.g. «نازل») to
+  the shape and closure 3D family lists; each is drawn like a built-in `base` until a link shows the
+  studio model.
+
 ## S4: effervescent tube, true to the part
 
 - The effervescent page's exploded and opening effects are drawn, not taken from the part. With the

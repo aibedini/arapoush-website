@@ -1,9 +1,11 @@
-// Shared helpers for the release notes in apps/opex-console/lib/releases.json (see docs/releases.md).
+// Shared helpers for the release notes in packages/schema/releases.json (see docs/releases.md).
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export const root = path.resolve(import.meta.dirname, "../..");
-export const FILE = "apps/opex-console/lib/releases.json";
+export const FILE = "packages/schema/releases.json";
+/** Where the notes lived before (base branches from before the move). */
+export const OLD_FILES = ["apps/opex-console/lib/releases.json"];
 export const TYPES = ["feat", "fix", "perf", "docs", "chore"];
 
 export const read = (text = readFileSync(path.join(root, FILE), "utf8")) => JSON.parse(text);

@@ -3567,7 +3567,9 @@
      "tr": "Göz nozullu tüp"
     }
    }
-  ]
+  ],
+  "families": [],
+  "links3d": []
  },
  "product.parts": {
   "lines": [
@@ -3589,7 +3591,8 @@
    }
   ],
   "kinds": [],
-  "parts": []
+  "parts": [],
+  "assemblies": []
  },
  "product.effervescent.page": {
   "productEff": {

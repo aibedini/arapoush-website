@@ -2,7 +2,16 @@
 
 The platform has one version, shown next to «کنسول اپراتور» in the console header, with the release
 notes on the console's «تغییرات» page (`/changes`). Both come from
-[`apps/opex-console/lib/releases.json`](../apps/opex-console/lib/releases.json), newest release first.
+[`packages/schema/releases.json`](../packages/schema/releases.json), newest release first.
+
+## Who sees the history
+
+The «تغییرات» page lists every release by date (month → day, with the version of each change) or by
+version, with filters for change type, words and a date range. It reads
+`GET /v1/manage/releases`, which needs the permission `releases.read`: super admins have it, and a
+super admin can give it to any operator or role in «کاربران و دسترسی‌ها». Others see the version number in
+the header only. The notes live in `packages/schema` so both the console (version at build time) and
+the API (history) ship them.
 
 ## Every PR raises the version by one
 

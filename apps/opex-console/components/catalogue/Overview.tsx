@@ -22,7 +22,8 @@ export function Overview({ cat, issues, onOpen }: { cat: Catalogue; issues: Issu
   const diameters = cat.shapes.reduce((k, s) => k + diametersOf(s).length, 0);
   const stats: [string, number, string, Tab][] = [
     ["شکل", cat.shapes.length, `${num(diameters)} قطر · ${num(sizes)} سایز`, "shapes"],
-    ["درب", cat.closures.length, `${num(cat.closures.filter((x) => x.model3d || x.models3d).length)} با مدل کارخانه`, "closures"],
+    ["درب", cat.closures.length, `${num(cat.closures.filter((x) => (cat.links3d ?? []).some((l) => l.closure === x.id)).length)} لینک‌شده به استودیو`, "closures"],
+    ["لینک سه‌بعدی", cat.links3d?.length ?? 0, "درب + شکل + قطر + طول ← مونتاژ", "models"],
     ["روش چاپ", cat.prints?.length ?? 0, "", "prints"],
     ["رنگ بدنه", cat.bodyColours?.length ?? 0, `${num(cat.colourFamilies?.length ?? 0)} خانوادهٔ رنگ درب`, "colours"],
     ["ساختار", cat.structures.length, "", "structures"],
