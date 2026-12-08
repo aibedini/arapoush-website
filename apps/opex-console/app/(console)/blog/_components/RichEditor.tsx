@@ -47,6 +47,7 @@ import { safeHref, type BlogBlock } from "@arapoush/schema";
 import { $createBlogBlockNode, BlogBlockNode, citeState, type FieldBlock } from "./richNodes";
 import { $loadBlocks, $readBlocks } from "./richConvert";
 import { fresh } from "./BlockEditor";
+import { ICONS, type IconName } from "./editorIcons";
 
 const theme = {
   paragraph: "re-p",
@@ -73,30 +74,40 @@ const SHORTCUTS: Transformer[] = [HEADING, QUOTE, UNORDERED_LIST, ORDERED_LIST, 
 
 type BlockType = "p" | "h2" | "h3" | "h4" | "quote" | "code" | "bullet" | "number";
 const BLOCK_LABEL: Record<Exclude<BlockType, "bullet" | "number">, string> = { p: "پاراگراف", h2: "سرتیتر ۲", h3: "سرتیتر ۳", h4: "سرتیتر ۴", quote: "نقل‌قول", code: "کد" };
-const FORMATS: [TextFormatType, string, string, React.CSSProperties?][] = [
-  ["bold", "پررنگ", "Ctrl+B", { fontWeight: 800 }],
-  ["italic", "کج", "Ctrl+I", { fontStyle: "italic" }],
-  ["underline", "زیرخط", "Ctrl+U", { textDecoration: "underline" }],
-  ["strikethrough", "خط‌خورده", "", { textDecoration: "line-through" }],
-  ["highlight", "هایلایت", "", { background: "#fff1b8", color: "#121821" }],
-  ["code", "کد", "", { fontFamily: "ui-monospace, monospace" }],
-  ["superscript", "بالانویس", ""],
-  ["subscript", "زیرنویس", ""],
+// Text formats as SunEditor groups them: style, then script, then mark.
+const FORMAT_GROUPS: [TextFormatType, IconName, string, string?][][] = [
+  [
+    ["bold", "bold", "پررنگ", "Ctrl+B"],
+    ["underline", "underline", "زیرخط", "Ctrl+U"],
+    ["italic", "italic", "کج", "Ctrl+I"],
+    ["strikethrough", "strike", "خط‌خورده"],
+  ],
+  [
+    ["subscript", "subscript", "زیرنویس"],
+    ["superscript", "superscript", "بالانویس"],
+  ],
+  [
+    ["highlight", "background_color", "هایلایت"],
+    ["code", "code_view", "کد درون خط"],
+  ],
 ];
-const ALIGN: [ElementFormatType, string][] = [
-  ["", "مثل کل مقاله"],
-  ["start", "راست‌چین"],
-  ["center", "وسط‌چین"],
-  ["end", "چپ‌چین"],
-  ["justify", "تراز دو طرف"],
+// "start" is the right side in the Persian console.
+const ALIGN: [ElementFormatType, string, IconName][] = [
+  ["", "مثل کل مقاله", "align_justify"],
+  ["start", "راست‌چین", "align_right"],
+  ["center", "وسط‌چین", "align_center"],
+  ["end", "چپ‌چین", "align_left"],
+  ["justify", "تراز دو طرف", "align_justify"],
 ];
-const INSERTS: [FieldBlock["kind"] | "hr", string][] = [
-  ["image", "تصویر"],
-  ["callout", "کادر نکته"],
-  ["table", "جدول"],
-  ["cta", "دعوت به اقدام"],
-  ["hr", "جداکننده"],
+const INSERTS: [FieldBlock["kind"] | "hr", string, IconName][] = [
+  ["image", "تصویر", "image"],
+  ["table", "جدول", "table"],
+  ["callout", "کادر نکته", "alert_outline"],
+  ["cta", "دعوت به اقدام", "open_in_new"],
+  ["hr", "خط جداکننده", "horizontal_line"],
 ];
+// Undo, redo and indents point the way text runs; numbers in icons stay as they are.
+const FLIP: ReadonlySet<IconName> = new Set(["undo", "redo", "indent", "outdent", "list_bulleted"]);
 
 type ToolState = { block: BlockType; formats: Set<TextFormatType>; align: ElementFormatType; link: string | null; cite: string | null; canUndo: boolean; canRedo: boolean };
 
@@ -120,10 +131,12 @@ export function RichEditor({ blocks, onChange, readOnly, textAlign = "start" }: 
     >
       <div className="re" data-align={textAlign}>
         {!readOnly && <Toolbar />}
-        <RichTextPlugin
-          contentEditable={<ContentEditable className="re-content" aria-label="متن مقاله" aria-placeholder="متن مقاله را بنویسید…" placeholder={<div className="re-placeholder">متن مقاله را بنویسید… (## برای سرتیتر، - برای فهرست، &gt; برای نقل‌قول)</div>} />}
-          ErrorBoundary={LexicalErrorBoundary}
-        />
+        <div className="re-body">
+          <RichTextPlugin
+            contentEditable={<ContentEditable className="re-content" aria-label="متن مقاله" aria-placeholder="متن مقاله را بنویسید…" placeholder={<div className="re-placeholder">متن مقاله را بنویسید… (## برای سرتیتر، - برای فهرست، &gt; برای نقل‌قول)</div>} />}
+            ErrorBoundary={LexicalErrorBoundary}
+          />
+        </div>
         <HistoryPlugin />
         <ListPlugin />
         <LinkPlugin validateUrl={(u) => !!safeHref(u)} />
@@ -172,11 +185,138 @@ function $topBlock(sel: ReturnType<typeof $getSelection>): ElementNode | null {
   return top && $isElementNode(top) ? top : null;
 }
 
+const keep = (e: React.MouseEvent) => e.preventDefault();
+
+function Icon({ name }: { name: IconName }) {
+  return (
+    <svg
+      className="re-ico"
+      data-flip={FLIP.has(name) || undefined}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      dangerouslySetInnerHTML={{ __html: ICONS[name] }}
+    />
+  );
+}
+
+/** One square icon button; its name shows as a tooltip on hover and keyboard focus. */
+function ToolBtn({ icon, label, keys, pressed, disabled, onClick, expanded }: { icon: IconName; label: string; keys?: string; pressed?: boolean; disabled?: boolean; onClick: () => void; expanded?: boolean }) {
+  return (
+    <button
+      type="button"
+      className="re-btn"
+      aria-label={label}
+      aria-pressed={pressed}
+      aria-expanded={expanded}
+      aria-keyshortcuts={keys?.replace("Ctrl", "Control")}
+      data-tip={keys ? `${label} (${keys})` : label}
+      disabled={disabled}
+      onMouseDown={keep}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+/**
+ * A toolbar drop-down (SunEditor's "select" buttons): a button with a caret that opens a list.
+ * Arrow keys move between items, Escape closes and returns to the button, a click outside closes.
+ */
+function Menu({ label, tip, icon, text, wide, children }: { label: string; tip?: string; icon?: IconName; text?: string; wide?: boolean; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const viaKeys = useRef(false);
+  const close = useCallback((focus = false) => {
+    setOpen(false);
+    if (focus) btn.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    if (viaKeys.current) box.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close(true);
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const items = [...(box.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
+    if (!items.length) return;
+    e.preventDefault();
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+    items[next]?.focus();
+  };
+  return (
+    <div className="re-menu" ref={box} onKeyDown={onKey}>
+      <button
+        ref={btn}
+        type="button"
+        className={text ? "re-btn re-select" : "re-btn"}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={text ? undefined : label}
+        data-tip={tip ?? label}
+        onMouseDown={keep}
+        onClick={(e) => {
+          viaKeys.current = e.detail === 0;
+          setOpen((o) => !o);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            viaKeys.current = true;
+            setOpen(true);
+          }
+        }}
+      >
+        {icon && <Icon name={icon} />}
+        {text && (
+          <span className="re-select-text">
+            <span className="sr-only">{label}: </span>
+            {text}
+          </span>
+        )}
+        <span className="re-caret" aria-hidden="true">
+          <Icon name="arrow_down" />
+        </span>
+      </button>
+      {open && (
+        <div className={wide ? "re-pop wide" : "re-pop"} role="menu" aria-label={label}>
+          {children(() => close(true))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Toolbar() {
   const [editor] = useLexicalComposerContext();
   const [st, setSt] = useState<ToolState>({ block: "p", formats: new Set(), align: "", link: null, cite: null, canUndo: false, canRedo: false });
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
+  const linkBox = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(() => {
     const sel = $getSelection();
@@ -210,6 +350,15 @@ function Toolbar() {
     [editor, refresh],
   );
 
+  useEffect(() => {
+    if (!linkOpen) return;
+    const away = (e: PointerEvent) => {
+      if (!linkBox.current?.contains(e.target as Node)) setLinkOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [linkOpen]);
+
   const setBlock = (t: BlockType) => {
     if (t === "bullet" || t === "number") {
       editor.dispatchCommand(st.block === t ? REMOVE_LIST_COMMAND : t === "bullet" ? INSERT_UNORDERED_LIST_COMMAND : INSERT_ORDERED_LIST_COMMAND, undefined);
@@ -234,143 +383,147 @@ function Toolbar() {
       if (!node.getNextSibling()) node.insertAfter($createParagraphNode());
     });
   };
-  const applyLink = () => {
-    const url = linkUrl.trim();
+  const applyLink = (raw = linkUrl) => {
+    const url = raw.trim();
     if (url && !safeHref(url)) return;
     editor.dispatchCommand(TOGGLE_LINK_COMMAND, url ? { url, ...(safeHref(url)!.external ? { target: "_blank", rel: "noopener" } : {}) } : null);
     setLinkOpen(false);
+    editor.focus();
   };
-  const keep = (e: React.MouseEvent) => e.preventDefault();
   const linkBad = !!linkUrl.trim() && !safeHref(linkUrl);
+  const inList = st.block === "bullet" || st.block === "number";
+  const alignNow = ALIGN.find(([v]) => v === st.align) ?? ALIGN[0];
 
   return (
     <div className="re-toolbar" role="toolbar" aria-label="ابزار ویرایش متن">
       <div className="re-group">
-        <button type="button" className="btn sm ghost" onMouseDown={keep} onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)} disabled={!st.canUndo} title="Ctrl+Z">
-          واگرد
-        </button>
-        <button type="button" className="btn sm ghost" onMouseDown={keep} onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)} disabled={!st.canRedo} title="Ctrl+Y">
-          ازنو
-        </button>
+        <ToolBtn icon="undo" label="واگرد" keys="Ctrl+Z" disabled={!st.canUndo} onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)} />
+        <ToolBtn icon="redo" label="ازنو" keys="Ctrl+Y" disabled={!st.canRedo} onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)} />
       </div>
       <div className="re-group">
-        <label className="sr-only" htmlFor="re-block">
-          نوع بند
-        </label>
-        <select id="re-block" value={st.block === "bullet" || st.block === "number" ? "p" : st.block} onChange={(e) => setBlock(e.target.value as BlockType)} aria-label="نوع بند">
-          {(Object.keys(BLOCK_LABEL) as (keyof typeof BLOCK_LABEL)[]).map((k) => (
-            <option key={k} value={k}>
-              {BLOCK_LABEL[k]}
-            </option>
+        <Menu label="قالب بند" text={inList ? "فهرست" : BLOCK_LABEL[st.block as keyof typeof BLOCK_LABEL]} wide>
+          {(close) =>
+            (Object.keys(BLOCK_LABEL) as (keyof typeof BLOCK_LABEL)[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="menuitemradio"
+                aria-checked={st.block === k}
+                className={`re-item re-fmt-${k}`}
+                onMouseDown={keep}
+                onClick={() => {
+                  setBlock(k);
+                  close();
+                }}
+              >
+                {BLOCK_LABEL[k]}
+              </button>
+            ))
+          }
+        </Menu>
+      </div>
+      {FORMAT_GROUPS.map((group) => (
+        <div className="re-group" key={group[0]![0]}>
+          {group.map(([f, icon, label, keys]) => (
+            <ToolBtn key={f} icon={icon} label={label} keys={keys} pressed={st.formats.has(f)} onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, f)} />
           ))}
-        </select>
-      </div>
+        </div>
+      ))}
       <div className="re-group">
-        {FORMATS.map(([f, label, key, style]) => (
-          <button key={f} type="button" className="btn sm ghost" aria-pressed={st.formats.has(f)} onMouseDown={keep} onClick={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, f)} title={key || undefined} style={style}>
-            {label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="btn sm ghost"
-          onMouseDown={keep}
+        <ToolBtn
+          icon="remove_format"
+          label="پاک کردن قالب"
+          disabled={st.formats.size === 0}
           onClick={() =>
             editor.update(() => {
               const sel = $getSelection();
               if ($isRangeSelection(sel)) for (const f of st.formats) sel.formatText(f);
             })
           }
-          disabled={st.formats.size === 0}
-        >
-          پاک کردن قالب
-        </button>
+        />
       </div>
       <div className="re-group">
-        <button
-          type="button"
-          className="btn sm ghost"
-          aria-pressed={!!st.link}
-          aria-expanded={linkOpen}
-          onMouseDown={keep}
-          onClick={() => {
-            setLinkUrl(st.link ?? "");
-            setLinkOpen((o) => !o);
-          }}
-        >
-          پیوند
-        </button>
-        <button type="button" className="btn sm ghost" aria-pressed={st.block === "bullet"} onMouseDown={keep} onClick={() => setBlock("bullet")}>
-          فهرست نقطه‌ای
-        </button>
-        <button type="button" className="btn sm ghost" aria-pressed={st.block === "number"} onMouseDown={keep} onClick={() => setBlock("number")}>
-          فهرست شماره‌دار
-        </button>
-        <button type="button" className="btn sm ghost" onMouseDown={keep} onClick={() => editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)} disabled={st.block !== "bullet" && st.block !== "number"} title="Tab">
-          تورفتگی
-        </button>
-        <button type="button" className="btn sm ghost" onMouseDown={keep} onClick={() => editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined)} disabled={st.block !== "bullet" && st.block !== "number"} title="Shift+Tab">
-          برگشت تورفتگی
-        </button>
+        <ToolBtn icon="outdent" label="کاهش تورفتگی" keys="Shift+Tab" disabled={!inList} onClick={() => editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined)} />
+        <ToolBtn icon="indent" label="افزایش تورفتگی" keys="Tab" disabled={!inList} onClick={() => editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)} />
       </div>
       <div className="re-group">
-        <label className="row small" style={{ gap: 4 }}>
-          <span className="muted">چینش</span>
-          <select value={st.align} onChange={(e) => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, e.target.value as ElementFormatType)}>
-            {ALIGN.map(([v, l]) => (
-              <option key={v} value={v}>
+        <Menu label="چینش" tip={`چینش: ${alignNow[1]}`} icon={alignNow[2]}>
+          {(close) =>
+            ALIGN.map(([v, l, icon]) => (
+              <button
+                key={v || "inherit"}
+                type="button"
+                role="menuitemradio"
+                aria-checked={st.align === v}
+                className="re-item"
+                onMouseDown={keep}
+                onClick={() => {
+                  editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, v);
+                  close();
+                }}
+              >
+                <Icon name={icon} />
                 {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="row small" style={{ gap: 4 }}>
-          <span className="muted">افزودن</span>
-          <select
-            value=""
-            onChange={(e) => {
-              if (e.target.value) insert(e.target.value as FieldBlock["kind"] | "hr");
-              e.target.value = "";
+              </button>
+            ))
+          }
+        </Menu>
+        <ToolBtn icon="list_numbered" label="فهرست شماره‌دار" pressed={st.block === "number"} onClick={() => setBlock("number")} />
+        <ToolBtn icon="list_bulleted" label="فهرست نقطه‌ای" pressed={st.block === "bullet"} onClick={() => setBlock("bullet")} />
+        <ToolBtn icon="blockquote" label="نقل‌قول" pressed={st.block === "quote"} onClick={() => setBlock(st.block === "quote" ? "p" : "quote")} />
+        <ToolBtn icon="code_block" label="بلوک کد" pressed={st.block === "code"} onClick={() => setBlock(st.block === "code" ? "p" : "code")} />
+      </div>
+      <div className="re-group">
+        <div className="re-menu" ref={linkBox}>
+          <ToolBtn
+            icon="link"
+            label={st.link ? "ویرایش پیوند" : "پیوند"}
+            pressed={!!st.link}
+            expanded={linkOpen}
+            onClick={() => {
+              setLinkUrl(st.link ?? "");
+              setLinkOpen((o) => !o);
             }}
-          >
-            <option value="">…</option>
-            {INSERTS.map(([k, l]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {linkOpen && (
-        <div className="re-row">
-          <label className="f" style={{ flex: 1 }}>
-            <span>نشانی پیوند (برای حذف پیوند خالی بگذارید)</span>
-            <input
-              dir="ltr"
-              autoFocus
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  applyLink();
-                }
-                if (e.key === "Escape") setLinkOpen(false);
-              }}
-              placeholder="/products/multi-layer-tube یا https://…"
-              aria-invalid={linkBad}
-            />
-            {linkBad && <span className="small" style={{ color: "var(--bad)" }}>فقط نشانی‌های سایت (/…)، https://، mailto: و tel: پذیرفته می‌شوند.</span>}
-          </label>
-          <button type="button" className="btn sm" onClick={applyLink} disabled={linkBad}>
-            {linkUrl.trim() ? "اعمال پیوند" : "حذف پیوند"}
-          </button>
-          <button type="button" className="btn sm ghost" onClick={() => setLinkOpen(false)}>
-            بستن
-          </button>
+          />
+          {linkOpen && (
+            <div className="re-pop re-link-pop" role="group" aria-label="پیوند">
+              <label className="f">
+                <span>نشانی پیوند</span>
+                <input
+                  dir="ltr"
+                  autoFocus
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyLink();
+                    }
+                    if (e.key === "Escape") setLinkOpen(false);
+                  }}
+                  placeholder="/products/multi-layer-tube یا https://…"
+                  aria-invalid={linkBad}
+                />
+                {linkBad && <span className="small" style={{ color: "var(--bad)" }}>فقط نشانی‌های سایت (/…)، https://، mailto: و tel: پذیرفته می‌شوند.</span>}
+              </label>
+              <div className="row" style={{ gap: 6 }}>
+                <button type="button" className="btn sm primary" onClick={() => applyLink()} disabled={linkBad || !linkUrl.trim()}>
+                  {st.link ? "ذخیرهٔ پیوند" : "افزودن پیوند"}
+                </button>
+                <button type="button" className="btn sm ghost" onClick={() => setLinkOpen(false)}>
+                  انصراف
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
+        <ToolBtn icon="unlink" label="حذف پیوند" disabled={!st.link} onClick={() => applyLink("")} />
+      </div>
+      <div className="re-group">
+        {INSERTS.map(([k, l, icon]) => (
+          <ToolBtn key={k} icon={icon} label={`افزودن ${l}`} onClick={() => insert(k)} />
+        ))}
+      </div>
       {st.cite !== null && (
         <div className="re-row">
           <label className="f" style={{ flex: 1 }}>
