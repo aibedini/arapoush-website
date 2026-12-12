@@ -23,7 +23,8 @@ site. No photo-to-3D (ADR 0006): it guesses the parts a photo does not show.
   neck before approval, following the mounting fields live, with a half-section, the site's cap finishes,
   a body colour and a PNG snapshot. Drag turns the model (wheel or two fingers zoom); buttons give
   straight views from the front, back, sides, top and bottom, so a crooked part shows at once. Auto
-  turn starts off.
+  turn starts off. The studio adds nothing that looks like part of the file: the orange neck-diameter
+  ring appears only when the operator turns on «حلقه قطر گلو» (off by default).
 - **Upload progress:** the upload shows four stages with a percent: reading the file, sending it
   (real progress, `apiUpload` in `lib/api.ts`), converting on the server (an estimate from the file
   size, labelled as such) and preparing the preview.

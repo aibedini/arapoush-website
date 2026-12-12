@@ -2,6 +2,18 @@
   "$comment": "Release notes shown in the console («تغییرات»). Newest first. Every PR merged into main adds one release with the next patch version: run `pnpm release \"…\"` (scripts/release/add.mjs). CI refuses a PR that does not raise the version; merging tags the commit v<version> and publishes a GitHub release.",
   "releases": [
     {
+      "version": "1.4.2",
+      "date": "2026-12-12",
+      "title": "دایره نارنجی استودیو فقط به انتخاب اپراتور",
+      "changes": [
+        {
+          "type": "fix",
+          "pr": 31,
+          "text": "استودیو سه‌بعدی: دایره نارنجی (حلقه قطر گلو) دیگر خودکار روی فایل STEP دیده نمی‌شود؛ فقط با دکمه «حلقه قطر گلو» نشان داده می‌شود"
+        }
+      ]
+    },
+    {
       "version": "1.4.1",
       "date": "2026-12-08",
       "title": "اتصال کاتالوگ تیوب به استودیو سه‌بعدی",

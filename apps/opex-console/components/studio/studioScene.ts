@@ -9,7 +9,7 @@ export type Mount = { axis: Axis; anchorMm: [number, number, number]; neckDiamet
 /** Studio finishes (the parts library's `look`); `cad` keeps the file's own colours. */
 export type Finish = "cad" | "matte" | "gloss" | "metal" | "brushed" | "clear" | "glass";
 export type Look = { finish: Exclude<Finish, "cad">; hex: string; meshes?: { i: number; finish: Exclude<Finish, "cad">; hex: string }[] };
-export type View = { section: boolean; lift: boolean; body: boolean; rotate: boolean; wire: boolean; grid: boolean; bg: number };
+export type View = { section: boolean; lift: boolean; body: boolean; rotate: boolean; wire: boolean; grid: boolean; neck: boolean; bg: number };
 export type ModelInfo = { triangles: number; meshes: number; sizeMm: [number, number, number] };
 
 const AXES: Record<Axis, THREE.Vector3> = {
@@ -67,7 +67,7 @@ export class StudioScene {
   private baseMount: Mount | null = null;
   private look: Look | null = null;
   private bodyHex = "#f4f6f8";
-  private view: View = { section: false, lift: false, body: true, rotate: true, wire: false, grid: true, bg: 0 };
+  private view: View = { section: false, lift: false, body: true, rotate: true, wire: false, grid: true, neck: false, bg: 0 };
   private tubeDiameter = 30;
   private selected: THREE.Mesh | null = null;
   private start: { p: THREE.Vector3; t: THREE.Vector3 } | null = null;
@@ -227,13 +227,14 @@ export class StudioScene {
   /** Neck (thread length), shoulder and the start of a tube below y = 0, when there is no real body. */
   private buildTube() {
     this.tube.clear();
+    // The orange neck-diameter ring is not in the file: drawn only when the operator turns it on.
     const ring = (d: number) => {
       const t = new THREE.Mesh(new THREE.TorusGeometry(d / 2, Math.max(0.15, d * 0.01), 8, 96), new THREE.MeshBasicMaterial({ color: 0xe8893a }));
       t.rotation.x = Math.PI / 2;
       return t;
     };
     if (this.base) {
-      if (this.baseMount?.neckDiameterMm) this.tube.add(ring(this.baseMount.neckDiameterMm));
+      if (this.view.neck && this.baseMount?.neckDiameterMm) this.tube.add(ring(this.baseMount.neckDiameterMm));
       return;
     }
     if (!this.view.body || !this.mount?.neckDiameterMm || !this.model) return;
@@ -249,7 +250,8 @@ export class StudioScene {
       new THREE.Vector2(rb, -neckH - shoulderH - rb * 2.6),
     ];
     const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(this.bodyHex), roughness: 0.42, clearcoat: 0.25, side: THREE.DoubleSide, wireframe: this.view.wire });
-    this.tube.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 96), mat), ring(rn * 2));
+    this.tube.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 96), mat));
+    if (this.view.neck) this.tube.add(ring(rn * 2));
   }
 
   /** Floor grid and the model's box, sized to what is in view. */
