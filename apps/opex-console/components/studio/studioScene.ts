@@ -227,15 +227,8 @@ export class StudioScene {
   /** Neck (thread length), shoulder and the start of a tube below y = 0, when there is no real body. */
   private buildTube() {
     this.tube.clear();
-    const ring = (d: number) => {
-      const t = new THREE.Mesh(new THREE.TorusGeometry(d / 2, Math.max(0.15, d * 0.01), 8, 96), new THREE.MeshBasicMaterial({ color: 0xe8893a }));
-      t.rotation.x = Math.PI / 2;
-      return t;
-    };
-    if (this.base) {
-      if (this.baseMount?.neckDiameterMm) this.tube.add(ring(this.baseMount.neckDiameterMm));
-      return;
-    }
+    // Nothing drawn here may look like part of the file: no neck ring or marker on loaded models.
+    if (this.base) return;
     if (!this.view.body || !this.mount?.neckDiameterMm || !this.model) return;
     const rn = this.mount.neckDiameterMm / 2;
     const rb = Math.max(rn * 1.2, this.tubeDiameter / 2);
@@ -249,7 +242,7 @@ export class StudioScene {
       new THREE.Vector2(rb, -neckH - shoulderH - rb * 2.6),
     ];
     const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(this.bodyHex), roughness: 0.42, clearcoat: 0.25, side: THREE.DoubleSide, wireframe: this.view.wire });
-    this.tube.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 96), mat), ring(rn * 2));
+    this.tube.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 96), mat));
   }
 
   /** Floor grid and the model's box, sized to what is in view. */
