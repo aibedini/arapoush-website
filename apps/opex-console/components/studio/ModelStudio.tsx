@@ -45,7 +45,7 @@ export const ModelStudio = forwardRef<StudioHandle, Props>(function ModelStudio(
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<StudioScene | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [view, setView] = useState<View>({ section: false, lift: false, body: true, rotate: false, wire: false, grid: true, bg: 0 });
+  const [view, setView] = useState<View>({ section: false, lift: false, body: true, rotate: false, wire: false, grid: true, neck: false, bg: 0 });
   const latest = useRef({ mount, base, tubeDiameter, look, view, onSelect, onInfo });
   latest.current = { mount, base, tubeDiameter, look, view, onSelect, onInfo };
 
@@ -95,7 +95,7 @@ export const ModelStudio = forwardRef<StudioHandle, Props>(function ModelStudio(
     scene.current?.set({ mount: l.mount, baseMount: l.base?.mount ?? null, tubeDiameter: l.tubeDiameter ?? null, look: l.look ?? null, view: l.view });
   }, [key]);
 
-  const toggle = (k: "section" | "lift" | "body" | "rotate" | "wire" | "grid") => setView((v) => ({ ...v, [k]: !v[k] }));
+  const toggle = (k: "section" | "lift" | "body" | "rotate" | "wire" | "grid" | "neck") => setView((v) => ({ ...v, [k]: !v[k] }));
   const save = () => {
     const png = scene.current?.snapshot();
     if (!png) return;
@@ -104,7 +104,7 @@ export const ModelStudio = forwardRef<StudioHandle, Props>(function ModelStudio(
     a.download = `${title}.png`;
     a.click();
   };
-  const T = ({ k, children }: { k: "section" | "lift" | "body" | "rotate" | "wire" | "grid"; children: string }) => (
+  const T = ({ k, children }: { k: "section" | "lift" | "body" | "rotate" | "wire" | "grid" | "neck"; children: string }) => (
     <button type="button" aria-pressed={view[k]} onClick={() => toggle(k)}>
       {children}
     </button>
@@ -138,6 +138,7 @@ export const ModelStudio = forwardRef<StudioHandle, Props>(function ModelStudio(
         <T k="rotate">چرخش خودکار</T>
         <T k="wire">شبکه</T>
         <T k="grid">زمین و ابعاد</T>
+        <T k="neck">حلقه قطر گلو</T>
         <button type="button" onClick={() => setView((v) => ({ ...v, bg: v.bg + 1 }))}>
           پس‌زمینه
         </button>
