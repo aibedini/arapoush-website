@@ -101,3 +101,50 @@ export const libraryOf = (data: unknown): Required<Library> => {
   const d = (data && typeof data === "object" ? data : {}) as Library;
   return { slides: d.slides ?? [], sections: d.sections ?? [], styles: d.styles ?? [] };
 };
+
+/**
+ * Editor notes (phase 7): comments on a page or one of its sections, and requests to publish from
+ * people who may edit but not publish. Console only, like the library.
+ */
+export const NOTES_KEY = "console.notes";
+export type EditorNote = {
+  id: string;
+  /** The visual editor's page key (home, tube, about…) or "slider". */
+  page: string;
+  section?: string;
+  kind: "comment" | "publish";
+  text: string;
+  author: string;
+  at: string;
+  resolved?: boolean;
+  /** publish: the entries with changes to publish. */
+  entries?: string[];
+};
+export const NOTES_FIELD: GroupField = {
+  kind: "group",
+  label: "Editor notes",
+  fields: {
+    notes: {
+      kind: "list",
+      key: "id",
+      max: 500,
+      label: "Notes",
+      of: {
+        kind: "group",
+        label: "Note",
+        fields: {
+          id,
+          page: { kind: "text", localized: false, max: 40, label: "Page", required: true },
+          section: { kind: "text", localized: false, max: 60, label: "Section" },
+          kind: { kind: "enum", values: ["comment", "publish"], label: "Kind", required: true },
+          text: { kind: "text", localized: false, multiline: true, max: 2000, label: "Text" },
+          author: { kind: "text", localized: false, max: 120, label: "Author" },
+          at: { kind: "text", localized: false, max: 40, label: "Time" },
+          resolved: { kind: "boolean", label: "Resolved" },
+          entries: { kind: "list", label: "Entries", max: 30, of: { kind: "text", localized: false, max: 80, label: "Entry" } },
+        },
+      },
+    },
+  },
+};
+export const notesOf = (data: unknown): EditorNote[] => ((data && typeof data === "object" ? (data as { notes?: EditorNote[] }).notes : undefined) ?? []);

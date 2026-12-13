@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { ClockCounterClockwise, UploadSimple } from "@phosphor-icons/react";
-import { canWrite, useMe } from "@/lib/hooks";
+import { can, canWrite, useMe } from "@/lib/hooks";
 import type { useEntry } from "@/lib/useEntry";
 import { PreviewFrames } from "./PreviewFrames";
 import { HistoryPanel } from "./publish/HistoryPanel";
 import { PublishReview } from "./publish/PublishReview";
+import { libraryId, useNotes } from "@/lib/useLibrary";
+import { when } from "@/lib/fa";
 import { ErrorNote } from "./ui";
 import { useFeedback } from "./ux/Feedback";
 
@@ -24,6 +26,11 @@ export function EntryBar({ e, type, label = "این بخش" }: { e: ReturnType<t
   const [review, setReview] = useState(false);
   const [history, setHistory] = useState(false);
   const writable = canWrite(me);
+  // Phase 7: without the publish permission, «انتشار…» asks a publisher; publishers see open requests.
+  const canPublish = can(me, "content.publish");
+  const notes = useNotes();
+  const page = `entry:${type}`;
+  const requests = (notes.notes ?? []).filter((n) => n.kind === "publish" && n.page === page && !n.resolved);
   const autosave = e.auto !== "off";
   const scheduled = e.view.data?.entry.scheduled_at;
   return (
@@ -69,20 +76,32 @@ export function EntryBar({ e, type, label = "این بخش" }: { e: ReturnType<t
               </button>
             )}
             <button type="button" className={`btn sm ${autosave ? "primary" : ""}`} disabled={(!autosave && e.dirty) || (!e.unpublished && !e.dirty && !scheduled) || e.act.busy} onClick={() => setReview(true)}>
-              <UploadSimple size={16} aria-hidden /> انتشار…
+              <UploadSimple size={16} aria-hidden /> {canPublish ? "انتشار…" : "درخواست انتشار…"}
             </button>
           </>
         )}
       </span>
+      {canPublish && requests.length > 0 && (
+        <span className="badge warn" role="status" title={requests.map((r) => `${r.author}${r.text ? `: ${r.text}` : ""} (${when(r.at)})`).join("\n")}>
+          {requests.length.toLocaleString("fa")} درخواست انتشار از {requests.map((r) => r.author).join("، ")}
+        </span>
+      )}
       <PreviewFrames open={frames} onClose={() => setFrames(false)} type={type} />
       <PublishReview
         open={review}
         onClose={() => setReview(false)}
         entries={[{ key: type, label }]}
         beforeRun={e.flush}
+        canPublish={canPublish}
+        onRequest={async (_keys, message) => {
+          const ok = await notes.update((list) => [...list, { id: libraryId("req"), page, kind: "publish", text: message, author: me?.display ?? "", at: new Date().toISOString(), entries: [type] }]);
+          if (!ok) throw new Error("درخواست ذخیره نشد.");
+          toast("درخواست انتشار فرستاده شد.", { tone: "ok" });
+        }}
         onDone={() => {
           e.view.reload();
           toast("انجام شد؛ سایت تا چند ثانیهٔ دیگر به‌روز می‌شود.", { tone: "ok" });
+          if (requests.length) void notes.update((list) => list.map((n) => (n.kind === "publish" && n.page === page && !n.resolved ? { ...n, resolved: true } : n)));
         }}
       />
       <HistoryPanel open={history} onClose={() => setHistory(false)} entries={[{ key: type, label }]} canEdit={writable} onRestored={() => e.view.reload()} />

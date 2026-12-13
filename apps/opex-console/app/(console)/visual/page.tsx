@@ -5,8 +5,8 @@ import { BookmarkSimple, Buildings, ChartBar, Flag, Images, Quotes, Table, Tabs,
 import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, fieldAt, getAt, isBlockKind, isLockedPath, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type Field, type GroupField, type LayoutSection } from "@arapoush/schema";
 import { AiTranslateButton, type TranslateTarget } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
-import { canWrite, useMe } from "@/lib/hooks";
-import { num } from "@/lib/fa";
+import { can, canWrite, useMe } from "@/lib/hooks";
+import { num, when } from "@/lib/fa";
 import { FieldEditor } from "@/components/FieldEditor";
 import { MediaLibrary, assetUrl, type Asset } from "@/components/MediaLibrary";
 import { Dialog, ErrorNote, Loading } from "@/components/ui";
@@ -16,7 +16,8 @@ import { useFeedback } from "@/components/ux/Feedback";
 import { ShortcutHelp, type Shortcut } from "@/components/ux/ShortcutHelp";
 import { SectionLookEditor, lookBadges, type Device } from "@/components/visual/SectionLookEditor";
 import { AddSection, type OtherPage } from "@/components/visual/AddSection";
-import { libraryId, useLibrary } from "@/lib/useLibrary";
+import { libraryId, useLibrary, useNotes } from "@/lib/useLibrary";
+import { SectionNotes } from "@/components/visual/SectionNotes";
 
 type Doc = { schema: GroupField; data: Record<string, unknown>; rev: string | null; published: string | null; draft: string | null };
 /** `layout`: pages whose sections can be ordered, hidden, restyled and mixed with blocks (PAGE_LAYOUTS). */
@@ -162,6 +163,34 @@ export default function Visual() {
     [docs, locale, send, unlocked],
   );
   const reloadFrame = () => setNonce((n) => n + 1);
+
+  // Phase 7: someone else saving this page's drafts meanwhile. Checked every 45 s while the tab is
+  // visible; a newer draft than ours names its author (revision list), so nobody overwrites the other.
+  const [stale, setStale] = useState<string | null>(null);
+  useEffect(() => setStale(null), [docs === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!docs) return;
+    const t = setInterval(async () => {
+      if (document.visibilityState !== "visible" || stale) return;
+      for (const k of page.entries) {
+        try {
+          const v = await api<{ entry: { draft_revision_id: string | null } }>(`/v1/manage/entries/${encodeURIComponent(k)}`);
+          const mine = docsRef.current?.[k]?.draft;
+          if (v.entry.draft_revision_id && mine && v.entry.draft_revision_id !== mine) {
+            const revs = await api<{ id: string; author: string | null }[]>(`/v1/manage/entries/${encodeURIComponent(k)}/revisions`).catch(() => []);
+            const who = revs.find((r) => r.id === v.entry.draft_revision_id)?.author;
+            if (who && who === me?.display) continue;
+            setStale(who ?? "کاربر دیگری");
+            return;
+          }
+        } catch {
+          /* offline or signed out: the next save says so */
+        }
+      }
+    }, 45_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docs === null, page, stale]);
 
   // Saving: text edits as field operations (PATCH), structure as whole drafts (PUT).
   const docsRef = useRef(docs);
@@ -328,6 +357,17 @@ export default function Visual() {
   };
   const addBlock = (kind: BlockKind, at: number) => insertBlock(newBlock(kind, kind), at);
   const library = useLibrary();
+  // Phase 7: comments on sections, publish requests from people who may not publish.
+  const notesApi = useNotes();
+  const pageNotes = (notesApi.notes ?? []).filter((n) => n.page === page.key);
+  const openRequests = pageNotes.filter((n) => n.kind === "publish" && !n.resolved);
+  const canPublish = can(me, "content.publish");
+  const myName = me?.display ?? "";
+  const addNote = (text: string, section?: string) =>
+    void notesApi.update((list) => [...list, { id: libraryId("note"), page: page.key, ...(section ? { section } : {}), kind: "comment", text, author: myName, at: new Date().toISOString() }]);
+  const toggleNote = (id: string) => void notesApi.update((list) => list.map((n) => (n.id === id ? { ...n, resolved: !n.resolved } : n)));
+  const removeNote = (id: string) => void notesApi.update((list) => list.filter((n) => n.id !== id));
+  const openComments = (section?: string) => pageNotes.filter((n) => n.kind === "comment" && !n.resolved && (n.section ?? "") === (section ?? "")).length;
   const [others, setOthers] = useState<OtherPage[] | null>(null);
   useEffect(() => setOthers(null), [page]);
   const loadOthers = async () => {
@@ -505,11 +545,43 @@ export default function Visual() {
         </button>
         {edit && (
           <button type="button" className="btn primary" disabled={!unpublished.length || status === "saving"} onClick={() => setReview(true)}>
-            <UploadSimple size={16} aria-hidden /> انتشار{unpublished.length ? ` (${num(unpublished.length)})` : ""}…
+            <UploadSimple size={16} aria-hidden /> {canPublish ? "انتشار" : "درخواست انتشار"}{unpublished.length ? ` (${num(unpublished.length)})` : ""}…
           </button>
         )}
       </header>
-      {error && docs && <ErrorNote error={error} />}
+      {error && docs && (error.status === 409 ? (
+        <p className="note warn" role="alert">
+          این صفحه هم‌زمان جای دیگری ویرایش شده و آخرین تغییر شما ذخیره نشد.{" "}
+          <button type="button" className="btn sm" onClick={() => void load()}>
+            بارگذاری نسخهٔ تازه
+          </button>
+        </p>
+      ) : (
+        <ErrorNote error={error} />
+      ))}
+      {stale && (
+        <p className="note warn" role="status">
+          {stale} همین حالا پیش‌نویس این صفحه را تغییر داد. پیش از ادامه، نسخهٔ تازه را بار کنید تا کار هم را پاک نکنید.{" "}
+          <button type="button" className="btn sm" onClick={() => void load()}>
+            بارگذاری نسخهٔ تازه
+          </button>
+        </p>
+      )}
+      {canPublish && openRequests.length > 0 && (
+        <div className="note requests" role="status">
+          {openRequests.map((r) => (
+            <span key={r.id}>
+              <b>{r.author}</b> درخواست انتشار داده{r.text ? `: «${r.text}»` : ""} ({when(r.at)})
+            </span>
+          ))}
+          <button type="button" className="btn sm primary" onClick={() => setReview(true)}>
+            بررسی و انتشار
+          </button>
+          <button type="button" className="btn sm ghost" onClick={() => void notesApi.update((list) => list.map((n) => (openRequests.some((r) => r.id === n.id) ? { ...n, resolved: true } : n)))}>
+            بستن درخواست
+          </button>
+        </div>
+      )}
       {notice && (
         <p className="note" role="status">
           {notice}{" "}
@@ -555,6 +627,11 @@ export default function Visual() {
                       >
                         <Icon size={16} aria-hidden />
                         <span>{block ? (s.props?.title?.fa || BLOCKS[s.type as BlockKind].label) : (sectionDef(s.type)?.label ?? s.type)}</span>
+                        {openComments(s.id) > 0 && (
+                          <span className="vs-badge" title="یادداشت باز">
+                            💬 {openComments(s.id).toLocaleString("fa")}
+                          </span>
+                        )}
                         {lookBadges(s.look).map((b) => (
                           <span key={b} className="vs-badge">
                             {b}
@@ -633,10 +710,13 @@ export default function Visual() {
 
         <aside className="vis-inspector" aria-label="ویرایش بخش">
           {!inspector ? (
-            <div className="empty small">
-              <p>یک بخش را روی صفحه یا در فهرست انتخاب کنید.</p>
-              <p>برچسب آبی بالای هر بخش را بزنید تا فیلدهایش اینجا بیاید.</p>
-            </div>
+            <>
+              <div className="empty small">
+                <p>یک بخش را روی صفحه یا در فهرست انتخاب کنید.</p>
+                <p>برچسب آبی بالای هر بخش را بزنید تا فیلدهایش اینجا بیاید.</p>
+              </div>
+              {notesApi.notes && <SectionNotes title="یادداشت‌های این صفحه" notes={pageNotes.filter((n) => n.kind === "comment" && !n.section)} me={myName} canEdit={edit} onAdd={(text) => addNote(text)} onToggle={toggleNote} onRemove={removeNote} />}
+            </>
           ) : (
             <>
               <div className="row" style={{ justifyContent: "space-between", marginBlockEnd: 8 }}>
@@ -712,6 +792,17 @@ export default function Visual() {
                   />
                 );
               })}
+              {notesApi.notes && (
+                <SectionNotes
+                  title={selSection ? "یادداشت‌های این بخش" : "یادداشت‌ها"}
+                  notes={pageNotes.filter((n) => n.kind === "comment" && (n.section ?? "") === (selSection?.id ?? ""))}
+                  me={myName}
+                  canEdit={edit}
+                  onAdd={(text) => addNote(text, selSection?.id)}
+                  onToggle={toggleNote}
+                  onRemove={removeNote}
+                />
+              )}
             </>
           )}
         </aside>
@@ -743,12 +834,19 @@ export default function Visual() {
       </AddSection>
       <PublishReview
         open={review}
+        canPublish={canPublish}
+        onRequest={async (keys, message) => {
+          const ok = await notesApi.update((list) => [...list, { id: libraryId("req"), page: page.key, kind: "publish", text: message, author: myName, at: new Date().toISOString(), entries: keys }]);
+          if (!ok) throw new Error("درخواست ذخیره نشد.");
+          toast("درخواست انتشار فرستاده شد؛ منتشرکننده‌ها آن را بالای همین صفحه می‌بینند.", { tone: "ok" });
+        }}
         onClose={() => setReview(false)}
         entries={page.entries.map((k) => ({ key: k, label: entryLabel(k, page.layout) }))}
         beforeRun={flush}
         onDone={(keys) => {
           setDocs((s) => (s ? Object.fromEntries(Object.entries(s).map(([k, d]) => [k, keys.includes(k) ? { ...d, published: d.draft } : d])) : s));
           toast("انجام شد؛ سایت تا چند ثانیهٔ دیگر به‌روز می‌شود.", { tone: "ok" });
+          if (openRequests.length) void notesApi.update((list) => list.map((n) => (n.kind === "publish" && n.page === page.key && !n.resolved ? { ...n, resolved: true } : n)));
           void load();
         }}
       />

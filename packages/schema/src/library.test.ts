@@ -24,3 +24,9 @@ test("built-in slide templates, a saved block and the style presets pass the lib
 test("libraryOf fills missing lists", () => {
   assert.deepEqual(libraryOf(undefined), { slides: [], sections: [], styles: [] });
 });
+
+test("an editor note passes the notes schema", async () => {
+  const { NOTES_FIELD } = await import("./library.ts");
+  const r = validate(NOTES_FIELD, { notes: [{ id: "n1", page: "about", section: "story", kind: "comment", text: "عکس را عوض کنیم", author: "Divan", at: "2026-12-13T04:00:00Z" }] });
+  assert.deepEqual(r.issues, []);
+});

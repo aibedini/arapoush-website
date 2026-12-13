@@ -1264,3 +1264,60 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
   border-block-start: 2px dashed var(--accent);
   pointer-events: none;
 }
+
+/* Phase 7: quality notes, comments and publish requests */
+.review-quality {
+  margin-block-start: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.review-quality summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 24px;
+}
+.review-quality ul {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.notes {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: 14px;
+  padding-block-start: 10px;
+  display: grid;
+  gap: 8px;
+}
+.notes ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.notes li {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: grid;
+  gap: 4px;
+}
+.notes li[data-resolved] {
+  border-style: dashed;
+  background: var(--accent-soft);
+}
+.notes textarea {
+  inline-size: 100%;
+  min-block-size: 3.5em;
+}
+.requests {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

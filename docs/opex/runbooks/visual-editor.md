@@ -108,3 +108,21 @@ with the saved draft under it, at the width of the device being edited, and relo
 - **Slide schedule and audience** (slide settings): show from / until (your computer's clock; the
   site checks at least hourly, `revalidate` = 1 h), languages (none ticked = all), and skipped on
   tablet and phone, or phone only. The first slide loads with the page, so it is never skipped.
+
+## Quality and teamwork (phase 7)
+
+- **Quality notes before publishing:** «بررسی پیش از انتشار» lists, under each entry, notes about
+  what this draft changed (everything on a first publish): a language left empty next to a filled
+  one, a block picture without a description (alt), a button with text but no link, and search
+  titles over ~60 or descriptions outside 50–160 characters. They never block publishing.
+- **Publish requests:** people who may edit but not publish (`content.publish` missing) get
+  «درخواست انتشار…» instead; the dialog sends the chosen entries and a message. Publishers see open
+  requests above the visual editor page (or as a badge in the entry bar) and «بررسی و انتشار»;
+  publishing closes them.
+- **Comments:** the inspector has notes for the selected section, or for the page when nothing is
+  selected. Anyone who can edit can add one and mark it done; the author can remove it. Sections
+  with open notes show 💬 and a count in the list.
+- **Editing at the same time:** every 45 s the visual editor checks whether someone else saved a
+  newer draft of the page and says who; a save that loses that race (409) says so too. Either way
+  «بارگذاری نسخهٔ تازه» loads their work before you go on.
+- Comments and requests live in the `console.notes` entry (console only, like the library).

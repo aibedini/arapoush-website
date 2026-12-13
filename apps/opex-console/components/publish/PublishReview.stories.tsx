@@ -78,3 +78,37 @@ export const PublishOne: Story = {
     await expect(writes.filter((w) => w.url.endsWith("/publish")).length).toBe(1);
   },
 };
+
+const requests: { keys: string[]; message: string }[] = [];
+/** Phase 7: someone who may edit but not publish sends a request; quality notes show for what changed. */
+function RequestDemo() {
+  return (
+    <PublishReview
+      open
+      onClose={() => {}}
+      canPublish={false}
+      onRequest={async (keys, message) => void requests.push({ keys, message })}
+      entries={[{ key: "page.about", label: "درباره آراپوش" }]}
+    />
+  );
+}
+
+export const RequestWithQualityNotes: Story = {
+  render: () => <RequestDemo />,
+  beforeEach: () =>
+    mockApi({
+      "GET /v1/manage/entries/page.about": {
+        entry: { draft_revision_id: "a1", published_revision_id: null, scheduled_at: null },
+        schema: { kind: "group", fields: { story: { kind: "group", fields: { title: { kind: "text", localized: true, label: "Title" } } } } },
+        draft: { data: { story: { title: { fa: "داستان ما", en: "" } } } },
+      },
+    }),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByText(/نکتهٔ کیفیت/));
+    await expect(body.getByText(/ترجمهٔ English و Türkçe خالی است/)).toBeInTheDocument();
+    await userEvent.type(body.getByLabelText("پیام برای منتشرکننده (اختیاری)"), "لطفاً امروز منتشر شود");
+    await userEvent.click(body.getByRole("button", { name: /درخواست انتشار/ }));
+    await expect(requests.at(-1)).toEqual({ keys: ["page.about"], message: "لطفاً امروز منتشر شود" });
+  },
+};

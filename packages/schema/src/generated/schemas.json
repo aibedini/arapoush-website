@@ -3724,6 +3724,94 @@
   }
  },
  {
+  "key": "console.notes",
+  "label": "Editor notes: comments and publish requests",
+  "singleton": true,
+  "version": 1,
+  "schema": {
+   "kind": "group",
+   "label": "Editor notes",
+   "fields": {
+    "notes": {
+     "kind": "list",
+     "key": "id",
+     "max": 500,
+     "label": "Notes",
+     "of": {
+      "kind": "group",
+      "label": "Note",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Id",
+        "required": true,
+        "locked": true
+       },
+       "page": {
+        "kind": "text",
+        "localized": false,
+        "max": 40,
+        "label": "Page",
+        "required": true
+       },
+       "section": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Section"
+       },
+       "kind": {
+        "kind": "enum",
+        "values": [
+         "comment",
+         "publish"
+        ],
+        "label": "Kind",
+        "required": true
+       },
+       "text": {
+        "kind": "text",
+        "localized": false,
+        "multiline": true,
+        "max": 2000,
+        "label": "Text"
+       },
+       "author": {
+        "kind": "text",
+        "localized": false,
+        "max": 120,
+        "label": "Author"
+       },
+       "at": {
+        "kind": "text",
+        "localized": false,
+        "max": 40,
+        "label": "Time"
+       },
+       "resolved": {
+        "kind": "boolean",
+        "label": "Resolved"
+       },
+       "entries": {
+        "kind": "list",
+        "label": "Entries",
+        "max": 30,
+        "of": {
+         "kind": "text",
+         "localized": false,
+         "max": 80,
+         "label": "Entry"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
   "key": "page.home.hero",
   "label": "Home: hero slideshow",
   "singleton": true,
