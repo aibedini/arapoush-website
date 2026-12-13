@@ -21,12 +21,27 @@ export const SLIDE_TRANSITIONS = ["wipe", "fade", "slide", "zoom", "circle", "cu
 export type SlideTransition = (typeof SLIDE_TRANSITIONS)[number];
 export const LAYER_ANIMATIONS = ["none", "fade", "up", "down", "start", "end", "zoom", "mask"] as const;
 export type LayerAnimation = (typeof LAYER_ANIMATIONS)[number];
+/** Phase 6: how an entrance moves (GSAP eases on the site), the motion a layer keeps while its slide shows, and its exit. */
+export const LAYER_EASES = ["smooth", "snappy", "soft", "bounce", "elastic", "linear"] as const;
+export type LayerEase = (typeof LAYER_EASES)[number];
+export const LAYER_LOOPS = ["none", "float", "pulse", "sway", "spin"] as const;
+export type LayerLoop = (typeof LAYER_LOOPS)[number];
 export const ANCHORS = ["top-start", "top-center", "top-end", "center-start", "center", "center-end", "bottom-start", "bottom-center", "bottom-end"] as const;
 export type Anchor = (typeof ANCHORS)[number];
 export const LAYER_KINDS = ["text", "image", "button", "shape"] as const;
 export type LayerKind = (typeof LAYER_KINDS)[number];
 
 type L10n = Localized;
+
+/** Whether a slide shows now and in this language (schedule and languages, phase 6). */
+export function slideLive(s: Pick<Slide, "enabled" | "from" | "until" | "locales">, locale: string, now = Date.now()): boolean {
+  if (s.enabled === false) return false;
+  if (s.locales?.length && !s.locales.includes(locale as "fa")) return false;
+  const at = (v?: string) => (v ? Date.parse(v) : NaN);
+  if (Number.isFinite(at(s.from)) && now < at(s.from)) return false;
+  if (Number.isFinite(at(s.until)) && now >= at(s.until)) return false;
+  return true;
+}
 /** `T` with `tablet` and `mobile` overrides of its responsive part `R`. */
 type Responsive<T, R> = T & R & { tablet?: Partial<R>; mobile?: Partial<R> };
 
@@ -140,7 +155,21 @@ export type Layer = Responsive<
     tag?: "p" | "h2" | "h3" | "span";
     href?: string;
     alt?: L10n;
-    animation?: { type?: LayerAnimation; delay?: number; duration?: number };
+    animation?: {
+      type?: LayerAnimation;
+      delay?: number;
+      duration?: number;
+      ease?: LayerEase;
+      /** How it leaves when the slide changes (empty: fades out). */
+      out?: LayerAnimation;
+      outDuration?: number;
+      /** Motion while the slide shows, after the entrance (off with reduced motion). */
+      loop?: LayerLoop;
+      /** Seconds per loop cycle. */
+      loopSeconds?: number;
+    };
+    /** Builder only: a locked layer cannot be dragged or picked on the stage (the site ignores it). */
+    locked?: boolean;
   },
   LayerStyle
 >;
@@ -154,6 +183,13 @@ export type Slide = {
   transition?: SlideTransition | "inherit";
   /** Seconds this slide stays (autoplay); 0 = the slider's interval. */
   interval?: number;
+  /** Phase 6: shown only from / until these times (ISO, the site checks them at least hourly). */
+  from?: string;
+  until?: string;
+  /** Shown only in these languages (empty: all). */
+  locales?: ("fa" | "en" | "tr")[];
+  /** Skipped on these devices (not the first slide, which loads with the page). */
+  hideOn?: Device[];
   background?: Background;
   copy?: Copy;
   product?: Product;
@@ -268,7 +304,17 @@ const LAYER = responsive(
     tag: e("Tag", ["p", "h2", "h3", "span"]),
     href: { kind: "url", label: "Link" },
     alt: L("Description (alt)", false, 300),
-    animation: group("Entrance", { type: e("Animation", LAYER_ANIMATIONS), delay: n("Delay (s)", 0, 10), duration: n("Duration (s)", 0.1, 5) }),
+    animation: group("Entrance", {
+      type: e("Animation", LAYER_ANIMATIONS),
+      delay: n("Delay (s)", 0, 10),
+      duration: n("Duration (s)", 0.1, 5),
+      ease: e("Easing", LAYER_EASES),
+      out: e("Exit", LAYER_ANIMATIONS),
+      outDuration: n("Exit duration (s)", 0.1, 3),
+      loop: e("Motion while shown", LAYER_LOOPS),
+      loopSeconds: n("Seconds per motion cycle", 1, 30),
+    }),
+    locked: b("Locked in the builder"),
   },
   {
     hidden: b("Hidden"),
@@ -314,6 +360,10 @@ export const SLIDER_FIELD: GroupField = group("Slider", {
       tone: e("Tone", ["light", "dark"]),
       transition: e("Transition", ["inherit", ...SLIDE_TRANSITIONS]),
       interval: n("Seconds (0 = slider)", 0, 60),
+      from: t("Show from (date and time)", 30),
+      until: t("Show until (date and time)", 30),
+      locales: { kind: "list", label: "Languages", max: 3, of: e("Language", ["fa", "en", "tr"]) },
+      hideOn: { kind: "list", label: "Skipped on", max: 2, of: e("Device", ["tablet", "mobile"]) },
       background: BACKGROUND,
       copy: COPY,
       product: PRODUCT,

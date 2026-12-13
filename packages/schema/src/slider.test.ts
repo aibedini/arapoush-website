@@ -105,3 +105,16 @@ test("font CSS: only used families, per language and per section, no self-refere
   assert.equal(fontCss(fonts, "en"), '[data-font-scope="products"]{--font-sans:var(--font-ui)}');
   assert.equal(fontStack("nope", fonts), undefined);
 });
+
+test("slideLive: schedule and languages (phase 6)", async () => {
+  const { slideLive } = await import("./slider.ts");
+  const now = Date.parse("2026-12-13T10:00:00Z");
+  assert.equal(slideLive({}, "fa", now), true);
+  assert.equal(slideLive({ enabled: false }, "fa", now), false);
+  assert.equal(slideLive({ locales: ["en"] }, "fa", now), false);
+  assert.equal(slideLive({ locales: ["en", "fa"] }, "fa", now), true);
+  assert.equal(slideLive({ from: "2026-12-14T00:00:00Z" }, "fa", now), false);
+  assert.equal(slideLive({ until: "2026-12-13T09:00:00Z" }, "fa", now), false);
+  assert.equal(slideLive({ from: "2026-12-01", until: "2027-01-01" }, "fa", now), true);
+  assert.equal(slideLive({ from: "not a date" }, "fa", now), true);
+});

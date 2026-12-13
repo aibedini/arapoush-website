@@ -1,0 +1,45 @@
+{
+  "$comment": "Contact page: section order, visibility and look (OPEX: page.contact → layout; visual editor). Built-in sections are listed below; page-builder blocks can go anywhere with their own props. `closing` is the shared closing call to action (hidden = footer only).",
+  "sections": [
+    {
+      "id": "hero",
+      "type": "hero",
+      "enabled": true
+    },
+    {
+      "id": "directory",
+      "type": "directory",
+      "enabled": true
+    },
+    {
+      "id": "locations",
+      "type": "locations",
+      "enabled": true
+    },
+    {
+      "id": "request",
+      "type": "request",
+      "enabled": true
+    },
+    {
+      "id": "careers",
+      "type": "careers",
+      "enabled": true
+    },
+    {
+      "id": "feedback",
+      "type": "feedback",
+      "enabled": true
+    },
+    {
+      "id": "faq",
+      "type": "faq",
+      "enabled": true
+    },
+    {
+      "id": "closing",
+      "type": "closing",
+      "enabled": false
+    }
+  ]
+}

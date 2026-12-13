@@ -814,7 +814,15 @@
          "faq",
          "form",
          "spacer",
-         "product3d"
+         "product3d",
+         "gallery",
+         "stats",
+         "logos",
+         "testimonial",
+         "video",
+         "tabs",
+         "compare",
+         "timeline"
         ],
         "label": "Section type"
        },
@@ -942,6 +950,367 @@
           "localized": false,
           "max": 40,
           "label": "Closure or nozzle (part id from the 3D studio)"
+         },
+         "gallery": {
+          "kind": "list",
+          "label": "Gallery pictures",
+          "max": 24,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "image": {
+             "kind": "image",
+             "label": "Picture"
+            },
+            "caption": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 200,
+             "label": "Caption"
+            }
+           }
+          }
+         },
+         "columns": {
+          "kind": "enum",
+          "values": [
+           "2",
+           "3",
+           "4"
+          ],
+          "label": "Columns"
+         },
+         "stats": {
+          "kind": "list",
+          "label": "Figures",
+          "max": 8,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "value": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 20,
+             "label": "Figure (e.g. 20+)"
+            },
+            "label": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 120,
+             "label": "What it counts"
+            }
+           }
+          }
+         },
+         "logos": {
+          "kind": "list",
+          "label": "Logos",
+          "max": 40,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "image": {
+             "kind": "image",
+             "label": "Logo"
+            },
+            "name": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 120,
+             "label": "Name"
+            },
+            "href": {
+             "kind": "url",
+             "label": "Link"
+            }
+           }
+          }
+         },
+         "quotes": {
+          "kind": "list",
+          "label": "Quotes",
+          "max": 12,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "quote": {
+             "kind": "text",
+             "localized": true,
+             "multiline": true,
+             "max": 1200,
+             "label": "Quote"
+            },
+            "name": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 120,
+             "label": "Name"
+            },
+            "role": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 160,
+             "label": "Role and company"
+            },
+            "image": {
+             "kind": "image",
+             "label": "Photo"
+            }
+           }
+          }
+         },
+         "video": {
+          "kind": "text",
+          "localized": false,
+          "max": 300,
+          "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+         },
+         "tabs": {
+          "kind": "list",
+          "label": "Tabs",
+          "max": 8,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "title": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Tab title"
+            },
+            "body": {
+             "kind": "text",
+             "localized": true,
+             "multiline": true,
+             "max": 3000,
+             "label": "Text"
+            }
+           }
+          }
+         },
+         "compareHead": {
+          "kind": "list",
+          "label": "Column titles",
+          "max": 5,
+          "of": {
+           "kind": "text",
+           "localized": true,
+           "multiline": false,
+           "max": 80,
+           "label": "Column"
+          }
+         },
+         "compareRows": {
+          "kind": "list",
+          "label": "Rows",
+          "max": 30,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "label": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 120,
+             "label": "Row"
+            },
+            "cells": {
+             "kind": "list",
+             "label": "Cells (in column order)",
+             "max": 5,
+             "of": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 200,
+              "label": "Cell"
+             }
+            }
+           }
+          }
+         },
+         "events": {
+          "kind": "list",
+          "label": "Milestones",
+          "max": 30,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "year": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 30,
+             "label": "Year or date"
+            },
+            "title": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 160,
+             "label": "Title"
+            },
+            "body": {
+             "kind": "text",
+             "localized": true,
+             "multiline": true,
+             "max": 1200,
+             "label": "Text"
+            }
+           }
+          }
+         }
+        }
+       },
+       "look": {
+        "kind": "group",
+        "label": "Section look",
+        "fields": {
+         "background": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "Background colour"
+         },
+         "backgroundImage": {
+          "kind": "image",
+          "label": "Background image"
+         },
+         "ink": {
+          "kind": "enum",
+          "values": [
+           "auto",
+           "light",
+           "dark"
+          ],
+          "label": "Text colour"
+         },
+         "spaceBefore": {
+          "kind": "enum",
+          "values": [
+           "none",
+           "s",
+           "m",
+           "l",
+           "xl"
+          ],
+          "label": "Space above"
+         },
+         "spaceAfter": {
+          "kind": "enum",
+          "values": [
+           "none",
+           "s",
+           "m",
+           "l",
+           "xl"
+          ],
+          "label": "Space below"
+         },
+         "width": {
+          "kind": "enum",
+          "values": [
+           "full",
+           "contained"
+          ],
+          "label": "Width"
+         },
+         "anchor": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "Anchor (#link)"
+         },
+         "hideOn": {
+          "kind": "list",
+          "label": "Hidden on",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "desktop",
+            "tablet",
+            "mobile"
+           ],
+           "label": "Device"
+          }
+         },
+         "hideLocales": {
+          "kind": "list",
+          "label": "Hidden in",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "fa",
+            "en",
+            "tr"
+           ],
+           "label": "Language"
+          }
+         },
+         "tablet": {
+          "kind": "group",
+          "label": "Tablet",
+          "fields": {
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           }
+          }
+         },
+         "mobile": {
+          "kind": "group",
+          "label": "Mobile",
+          "fields": {
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           }
+          }
          }
         }
        }
@@ -956,175 +1325,39 @@
   }
  },
  {
-  "key": "page.home.hero",
-  "label": "Home: hero slideshow",
+  "key": "console.library",
+  "label": "Editor library: slide templates, saved sections, style presets",
   "singleton": true,
   "version": 1,
   "schema": {
    "kind": "group",
+   "label": "Editor library",
    "fields": {
-    "hero": {
-     "kind": "group",
-     "fields": {
-      "label": {
-       "kind": "text",
-       "localized": true,
-       "multiline": false
-      },
-      "slides": {
-       "kind": "list",
-       "of": {
-        "kind": "group",
-        "fields": {
-         "title": {
-          "kind": "list",
-          "of": {
-           "kind": "text",
-           "localized": true,
-           "multiline": false
-          }
-         },
-         "lead": {
-          "kind": "text",
-          "localized": true,
-          "multiline": true
-         },
-         "productsAlt": {
-          "kind": "text",
-          "localized": true,
-          "multiline": false
-         }
-        }
-       }
-      },
-      "quote": {
-       "kind": "text",
-       "localized": true,
-       "multiline": false
-      },
-      "story": {
-       "kind": "text",
-       "localized": true,
-       "multiline": false
-      },
-      "prev": {
-       "kind": "text",
-       "localized": true,
-       "multiline": false
-      },
-      "next": {
-       "kind": "text",
-       "localized": true,
-       "multiline": false
-      },
-      "goTo": {
-       "kind": "text",
-       "localized": true,
-       "multiline": false
-      },
-      "slideOf": {
-       "kind": "text",
-       "localized": true,
-       "multiline": false
-      }
-     }
-    },
-    "images": {
-     "kind": "group",
-     "fields": {
-      "slides": {
-       "kind": "list",
-       "of": {
-        "kind": "group",
-        "fields": {
-         "id": {
-          "kind": "text",
-          "localized": false,
-          "multiline": false,
-          "locked": true
-         },
-         "tone": {
-          "kind": "text",
-          "localized": false,
-          "multiline": false
-         },
-         "background": {
-          "kind": "image"
-         },
-         "product": {
-          "kind": "image"
-         },
-         "backgroundRtl": {
-          "kind": "image"
-         },
-         "backgroundMobile": {
-          "kind": "image"
-         }
-        }
+    "slides": {
+     "kind": "list",
+     "key": "id",
+     "max": 60,
+     "label": "Slide templates",
+     "of": {
+      "kind": "group",
+      "label": "Template",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Id",
+        "required": true,
+        "locked": true
        },
-       "key": "id"
-      }
-     }
-    },
-    "slider": {
-     "kind": "group",
-     "label": "Slider",
-     "fields": {
-      "settings": {
-       "kind": "group",
-       "label": "Settings",
-       "fields": {
-        "transition": {
-         "kind": "enum",
-         "values": [
-          "wipe",
-          "fade",
-          "slide",
-          "zoom",
-          "circle",
-          "curtain",
-          "none"
-         ],
-         "label": "Transition"
-        },
-        "duration": {
-         "kind": "number",
-         "min": 0.2,
-         "max": 4,
-         "integer": false,
-         "label": "Transition time (s)"
-        },
-        "autoplay": {
-         "kind": "boolean",
-         "label": "Autoplay"
-        },
-        "interval": {
-         "kind": "number",
-         "min": 2,
-         "max": 60,
-         "integer": false,
-         "label": "Seconds per slide"
-        },
-        "pauseOnHover": {
-         "kind": "boolean",
-         "label": "Pause on hover"
-        },
-        "arrows": {
-         "kind": "boolean",
-         "label": "Arrows"
-        },
-        "numbers": {
-         "kind": "boolean",
-         "label": "Slide numbers"
-        }
-       }
-      },
-      "slides": {
-       "kind": "list",
-       "key": "key",
-       "max": 20,
-       "label": "Slides",
-       "of": {
+       "name": {
+        "kind": "text",
+        "localized": false,
+        "max": 80,
+        "label": "Name",
+        "required": true
+       },
+       "slide": {
         "kind": "group",
         "label": "Slide",
         "fields": {
@@ -1173,6 +1406,45 @@
           "max": 60,
           "integer": false,
           "label": "Seconds (0 = slider)"
+         },
+         "from": {
+          "kind": "text",
+          "localized": false,
+          "max": 30,
+          "label": "Show from (date and time)"
+         },
+         "until": {
+          "kind": "text",
+          "localized": false,
+          "max": 30,
+          "label": "Show until (date and time)"
+         },
+         "locales": {
+          "kind": "list",
+          "label": "Languages",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "fa",
+            "en",
+            "tr"
+           ],
+           "label": "Language"
+          }
+         },
+         "hideOn": {
+          "kind": "list",
+          "label": "Skipped on",
+          "max": 2,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "tablet",
+            "mobile"
+           ],
+           "label": "Device"
+          }
          },
          "background": {
           "kind": "group",
@@ -2278,8 +2550,3346 @@
                "max": 5,
                "integer": false,
                "label": "Duration (s)"
+              },
+              "ease": {
+               "kind": "enum",
+               "values": [
+                "smooth",
+                "snappy",
+                "soft",
+                "bounce",
+                "elastic",
+                "linear"
+               ],
+               "label": "Easing"
+              },
+              "out": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "fade",
+                "up",
+                "down",
+                "start",
+                "end",
+                "zoom",
+                "mask"
+               ],
+               "label": "Exit"
+              },
+              "outDuration": {
+               "kind": "number",
+               "min": 0.1,
+               "max": 3,
+               "integer": false,
+               "label": "Exit duration (s)"
+              },
+              "loop": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "float",
+                "pulse",
+                "sway",
+                "spin"
+               ],
+               "label": "Motion while shown"
+              },
+              "loopSeconds": {
+               "kind": "number",
+               "min": 1,
+               "max": 30,
+               "integer": false,
+               "label": "Seconds per motion cycle"
               }
              }
+            },
+            "locked": {
+             "kind": "boolean",
+             "label": "Locked in the builder"
+            },
+            "hidden": {
+             "kind": "boolean",
+             "label": "Hidden"
+            },
+            "x": {
+             "kind": "number",
+             "min": -50,
+             "max": 150,
+             "integer": false,
+             "label": "Across (%)"
+            },
+            "y": {
+             "kind": "number",
+             "min": -50,
+             "max": 150,
+             "integer": false,
+             "label": "Down (%)"
+            },
+            "anchor": {
+             "kind": "enum",
+             "values": [
+              "top-start",
+              "top-center",
+              "top-end",
+              "center-start",
+              "center",
+              "center-end",
+              "bottom-start",
+              "bottom-center",
+              "bottom-end"
+             ],
+             "label": "Anchor"
+            },
+            "width": {
+             "kind": "number",
+             "min": 0,
+             "max": 200,
+             "integer": false,
+             "label": "Width (% of slide)"
+            },
+            "z": {
+             "kind": "number",
+             "min": 0,
+             "max": 100,
+             "integer": true,
+             "label": "Stacking order"
+            },
+            "rotate": {
+             "kind": "number",
+             "min": -180,
+             "max": 180,
+             "integer": false,
+             "label": "Rotate (°)"
+            },
+            "opacity": {
+             "kind": "number",
+             "min": 0,
+             "max": 1,
+             "integer": false,
+             "label": "Opacity"
+            },
+            "color": {
+             "kind": "text",
+             "localized": false,
+             "max": 40,
+             "label": "Text colour"
+            },
+            "background": {
+             "kind": "text",
+             "localized": false,
+             "max": 40,
+             "label": "Background colour"
+            },
+            "fontSize": {
+             "kind": "number",
+             "min": 6,
+             "max": 400,
+             "integer": false,
+             "label": "Text size (px)"
+            },
+            "fontWeight": {
+             "kind": "number",
+             "min": 100,
+             "max": 900,
+             "integer": true,
+             "label": "Weight"
+            },
+            "lineHeight": {
+             "kind": "number",
+             "min": 0.6,
+             "max": 3,
+             "integer": false,
+             "label": "Line height"
+            },
+            "align": {
+             "kind": "enum",
+             "values": [
+              "start",
+              "center",
+              "end"
+             ],
+             "label": "Alignment"
+            },
+            "radius": {
+             "kind": "number",
+             "min": 0,
+             "max": 999,
+             "integer": false,
+             "label": "Corner radius (px)"
+            },
+            "padding": {
+             "kind": "number",
+             "min": 0,
+             "max": 200,
+             "integer": false,
+             "label": "Padding (px)"
+            },
+            "font": {
+             "kind": "text",
+             "localized": false,
+             "max": 60,
+             "label": "Font"
+            },
+            "image": {
+             "kind": "image",
+             "label": "Image"
+            },
+            "tablet": {
+             "kind": "group",
+             "label": "Tablet",
+             "fields": {
+              "hidden": {
+               "kind": "boolean",
+               "label": "Hidden"
+              },
+              "x": {
+               "kind": "number",
+               "min": -50,
+               "max": 150,
+               "integer": false,
+               "label": "Across (%)"
+              },
+              "y": {
+               "kind": "number",
+               "min": -50,
+               "max": 150,
+               "integer": false,
+               "label": "Down (%)"
+              },
+              "anchor": {
+               "kind": "enum",
+               "values": [
+                "top-start",
+                "top-center",
+                "top-end",
+                "center-start",
+                "center",
+                "center-end",
+                "bottom-start",
+                "bottom-center",
+                "bottom-end"
+               ],
+               "label": "Anchor"
+              },
+              "width": {
+               "kind": "number",
+               "min": 0,
+               "max": 200,
+               "integer": false,
+               "label": "Width (% of slide)"
+              },
+              "z": {
+               "kind": "number",
+               "min": 0,
+               "max": 100,
+               "integer": true,
+               "label": "Stacking order"
+              },
+              "rotate": {
+               "kind": "number",
+               "min": -180,
+               "max": 180,
+               "integer": false,
+               "label": "Rotate (°)"
+              },
+              "opacity": {
+               "kind": "number",
+               "min": 0,
+               "max": 1,
+               "integer": false,
+               "label": "Opacity"
+              },
+              "color": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Text colour"
+              },
+              "background": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Background colour"
+              },
+              "fontSize": {
+               "kind": "number",
+               "min": 6,
+               "max": 400,
+               "integer": false,
+               "label": "Text size (px)"
+              },
+              "fontWeight": {
+               "kind": "number",
+               "min": 100,
+               "max": 900,
+               "integer": true,
+               "label": "Weight"
+              },
+              "lineHeight": {
+               "kind": "number",
+               "min": 0.6,
+               "max": 3,
+               "integer": false,
+               "label": "Line height"
+              },
+              "align": {
+               "kind": "enum",
+               "values": [
+                "start",
+                "center",
+                "end"
+               ],
+               "label": "Alignment"
+              },
+              "radius": {
+               "kind": "number",
+               "min": 0,
+               "max": 999,
+               "integer": false,
+               "label": "Corner radius (px)"
+              },
+              "padding": {
+               "kind": "number",
+               "min": 0,
+               "max": 200,
+               "integer": false,
+               "label": "Padding (px)"
+              },
+              "font": {
+               "kind": "text",
+               "localized": false,
+               "max": 60,
+               "label": "Font"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Image"
+              }
+             }
+            },
+            "mobile": {
+             "kind": "group",
+             "label": "Mobile",
+             "fields": {
+              "hidden": {
+               "kind": "boolean",
+               "label": "Hidden"
+              },
+              "x": {
+               "kind": "number",
+               "min": -50,
+               "max": 150,
+               "integer": false,
+               "label": "Across (%)"
+              },
+              "y": {
+               "kind": "number",
+               "min": -50,
+               "max": 150,
+               "integer": false,
+               "label": "Down (%)"
+              },
+              "anchor": {
+               "kind": "enum",
+               "values": [
+                "top-start",
+                "top-center",
+                "top-end",
+                "center-start",
+                "center",
+                "center-end",
+                "bottom-start",
+                "bottom-center",
+                "bottom-end"
+               ],
+               "label": "Anchor"
+              },
+              "width": {
+               "kind": "number",
+               "min": 0,
+               "max": 200,
+               "integer": false,
+               "label": "Width (% of slide)"
+              },
+              "z": {
+               "kind": "number",
+               "min": 0,
+               "max": 100,
+               "integer": true,
+               "label": "Stacking order"
+              },
+              "rotate": {
+               "kind": "number",
+               "min": -180,
+               "max": 180,
+               "integer": false,
+               "label": "Rotate (°)"
+              },
+              "opacity": {
+               "kind": "number",
+               "min": 0,
+               "max": 1,
+               "integer": false,
+               "label": "Opacity"
+              },
+              "color": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Text colour"
+              },
+              "background": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Background colour"
+              },
+              "fontSize": {
+               "kind": "number",
+               "min": 6,
+               "max": 400,
+               "integer": false,
+               "label": "Text size (px)"
+              },
+              "fontWeight": {
+               "kind": "number",
+               "min": 100,
+               "max": 900,
+               "integer": true,
+               "label": "Weight"
+              },
+              "lineHeight": {
+               "kind": "number",
+               "min": 0.6,
+               "max": 3,
+               "integer": false,
+               "label": "Line height"
+              },
+              "align": {
+               "kind": "enum",
+               "values": [
+                "start",
+                "center",
+                "end"
+               ],
+               "label": "Alignment"
+              },
+              "radius": {
+               "kind": "number",
+               "min": 0,
+               "max": 999,
+               "integer": false,
+               "label": "Corner radius (px)"
+              },
+              "padding": {
+               "kind": "number",
+               "min": 0,
+               "max": 200,
+               "integer": false,
+               "label": "Padding (px)"
+              },
+              "font": {
+               "kind": "text",
+               "localized": false,
+               "max": 60,
+               "label": "Font"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Image"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "sections": {
+     "kind": "list",
+     "key": "id",
+     "max": 100,
+     "label": "Saved sections",
+     "of": {
+      "kind": "group",
+      "label": "Saved section",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Id",
+        "required": true,
+        "locked": true
+       },
+       "name": {
+        "kind": "text",
+        "localized": false,
+        "max": 80,
+        "label": "Name",
+        "required": true
+       },
+       "section": {
+        "kind": "group",
+        "label": "Section",
+        "fields": {
+         "type": {
+          "kind": "enum",
+          "values": [
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
+          ],
+          "label": "Block"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "styles": {
+     "kind": "list",
+     "key": "id",
+     "max": 60,
+     "label": "Style presets",
+     "of": {
+      "kind": "group",
+      "label": "Preset",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Id",
+        "required": true,
+        "locked": true
+       },
+       "name": {
+        "kind": "text",
+        "localized": false,
+        "max": 80,
+        "label": "Name",
+        "required": true
+       },
+       "look": {
+        "kind": "group",
+        "label": "Section look",
+        "fields": {
+         "background": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "Background colour"
+         },
+         "backgroundImage": {
+          "kind": "image",
+          "label": "Background image"
+         },
+         "ink": {
+          "kind": "enum",
+          "values": [
+           "auto",
+           "light",
+           "dark"
+          ],
+          "label": "Text colour"
+         },
+         "spaceBefore": {
+          "kind": "enum",
+          "values": [
+           "none",
+           "s",
+           "m",
+           "l",
+           "xl"
+          ],
+          "label": "Space above"
+         },
+         "spaceAfter": {
+          "kind": "enum",
+          "values": [
+           "none",
+           "s",
+           "m",
+           "l",
+           "xl"
+          ],
+          "label": "Space below"
+         },
+         "width": {
+          "kind": "enum",
+          "values": [
+           "full",
+           "contained"
+          ],
+          "label": "Width"
+         },
+         "anchor": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "Anchor (#link)"
+         },
+         "hideOn": {
+          "kind": "list",
+          "label": "Hidden on",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "desktop",
+            "tablet",
+            "mobile"
+           ],
+           "label": "Device"
+          }
+         },
+         "hideLocales": {
+          "kind": "list",
+          "label": "Hidden in",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "fa",
+            "en",
+            "tr"
+           ],
+           "label": "Language"
+          }
+         },
+         "tablet": {
+          "kind": "group",
+          "label": "Tablet",
+          "fields": {
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           }
+          }
+         },
+         "mobile": {
+          "kind": "group",
+          "label": "Mobile",
+          "fields": {
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "key": "console.notes",
+  "label": "Editor notes: comments and publish requests",
+  "singleton": true,
+  "version": 1,
+  "schema": {
+   "kind": "group",
+   "label": "Editor notes",
+   "fields": {
+    "notes": {
+     "kind": "list",
+     "key": "id",
+     "max": 500,
+     "label": "Notes",
+     "of": {
+      "kind": "group",
+      "label": "Note",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Id",
+        "required": true,
+        "locked": true
+       },
+       "page": {
+        "kind": "text",
+        "localized": false,
+        "max": 40,
+        "label": "Page",
+        "required": true
+       },
+       "section": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Section"
+       },
+       "kind": {
+        "kind": "enum",
+        "values": [
+         "comment",
+         "publish"
+        ],
+        "label": "Kind",
+        "required": true
+       },
+       "text": {
+        "kind": "text",
+        "localized": false,
+        "multiline": true,
+        "max": 2000,
+        "label": "Text"
+       },
+       "author": {
+        "kind": "text",
+        "localized": false,
+        "max": 120,
+        "label": "Author"
+       },
+       "at": {
+        "kind": "text",
+        "localized": false,
+        "max": 40,
+        "label": "Time"
+       },
+       "resolved": {
+        "kind": "boolean",
+        "label": "Resolved"
+       },
+       "entries": {
+        "kind": "list",
+        "label": "Entries",
+        "max": 30,
+        "of": {
+         "kind": "text",
+         "localized": false,
+         "max": 80,
+         "label": "Entry"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "key": "page.landings",
+  "label": "Landing pages (made in the visual editor)",
+  "singleton": true,
+  "version": 1,
+  "schema": {
+   "kind": "group",
+   "label": "Landing pages",
+   "fields": {
+    "pages": {
+     "kind": "list",
+     "key": "id",
+     "max": 60,
+     "label": "Pages",
+     "of": {
+      "kind": "group",
+      "label": "Landing page",
+      "fields": {
+       "id": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Id",
+        "required": true,
+        "locked": true
+       },
+       "slug": {
+        "kind": "text",
+        "localized": false,
+        "max": 60,
+        "label": "Address (slug)",
+        "required": true,
+        "help": "بخش آخر نشانی صفحه، مثل spring-offer → arapoush.com/fa/spring-offer. فقط حروف کوچک انگلیسی، عدد و خط تیره."
+       },
+       "enabled": {
+        "kind": "boolean",
+        "label": "Published on the site"
+       },
+       "locales": {
+        "kind": "list",
+        "label": "Languages (empty: all)",
+        "max": 3,
+        "of": {
+         "kind": "enum",
+         "values": [
+          "fa",
+          "en",
+          "tr"
+         ]
+        }
+       },
+       "title": {
+        "kind": "text",
+        "localized": true,
+        "max": 120,
+        "multiline": false,
+        "label": "Search title",
+        "help": "عنوان در نتایج گوگل و برگهٔ مرورگر. تا ۶۰ نویسه کامل دیده می‌شود."
+       },
+       "description": {
+        "kind": "text",
+        "localized": true,
+        "max": 300,
+        "multiline": true,
+        "label": "Search description",
+        "help": "متن زیر عنوان در نتایج جست‌وجو؛ بهتر است ۷۰ تا ۱۶۰ نویسه باشد."
+       },
+       "image": {
+        "kind": "image",
+        "label": "Share image (Open Graph)",
+        "help": "۱۲۰۰ × ۶۳۰ پیکسل. خالی بماند: تصویر بالای صفحه یا تصویر اشتراک سایت."
+       },
+       "noindex": {
+        "kind": "boolean",
+        "operatorOnly": true,
+        "label": "Hide from search engines (noindex)"
+       },
+       "hero": {
+        "kind": "group",
+        "label": "Top of the page",
+        "fields": {
+         "eyebrow": {
+          "kind": "text",
+          "localized": true,
+          "max": 80,
+          "multiline": false,
+          "label": "Eyebrow"
+         },
+         "heading": {
+          "kind": "text",
+          "localized": true,
+          "max": 200,
+          "multiline": false,
+          "label": "Heading (H1)"
+         },
+         "lead": {
+          "kind": "text",
+          "localized": true,
+          "max": 600,
+          "multiline": true,
+          "label": "Lead"
+         },
+         "image": {
+          "kind": "image",
+          "label": "Image"
+         },
+         "tone": {
+          "kind": "enum",
+          "values": [
+           "light",
+           "dark"
+          ],
+          "label": "Background"
+         }
+        }
+       },
+       "layout": {
+        "kind": "group",
+        "label": "Layout",
+        "fields": {
+         "sections": {
+          "kind": "list",
+          "key": "id",
+          "max": 40,
+          "label": "Sections",
+          "of": {
+           "kind": "group",
+           "fields": {
+            "id": {
+             "kind": "text",
+             "localized": false,
+             "max": 60,
+             "label": "Id",
+             "locked": true
+            },
+            "type": {
+             "kind": "enum",
+             "values": [
+              "hero",
+              "closing",
+              "richText",
+              "imageText",
+              "cta",
+              "faq",
+              "form",
+              "spacer",
+              "product3d",
+              "gallery",
+              "stats",
+              "logos",
+              "testimonial",
+              "video",
+              "tabs",
+              "compare",
+              "timeline"
+             ],
+             "label": "Section type"
+            },
+            "enabled": {
+             "kind": "boolean",
+             "label": "Shown"
+            },
+            "props": {
+             "kind": "group",
+             "label": "Block content",
+             "fields": {
+              "eyebrow": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Eyebrow"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 4000,
+               "label": "Text"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Image"
+              },
+              "imageSide": {
+               "kind": "enum",
+               "values": [
+                "start",
+                "end"
+               ],
+               "label": "Image side"
+              },
+              "tone": {
+               "kind": "enum",
+               "values": [
+                "light",
+                "dark"
+               ],
+               "label": "Background"
+              },
+              "button": {
+               "kind": "group",
+               "label": "Button",
+               "fields": {
+                "label": {
+                 "kind": "text",
+                 "localized": true,
+                 "multiline": false,
+                 "max": 60,
+                 "label": "Button label"
+                },
+                "href": {
+                 "kind": "url",
+                 "label": "Button link"
+                }
+               }
+              },
+              "items": {
+               "kind": "list",
+               "label": "Questions",
+               "max": 30,
+               "of": {
+                "kind": "group",
+                "fields": {
+                 "q": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 300,
+                  "label": "Question"
+                 },
+                 "a": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": true,
+                  "max": 3000,
+                  "label": "Answer"
+                 }
+                }
+               }
+              },
+              "form": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Form address (slug)"
+              },
+              "size": {
+               "kind": "enum",
+               "values": [
+                "s",
+                "m",
+                "l"
+               ],
+               "label": "Space"
+              },
+              "display": {
+               "kind": "enum",
+               "values": [
+                "both",
+                "model",
+                "photo"
+               ],
+               "label": "Show (3D, industrial photo or both)"
+              },
+              "bodyPart": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Body (part id from the 3D studio)"
+              },
+              "closurePart": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Closure or nozzle (part id from the 3D studio)"
+              },
+              "gallery": {
+               "kind": "list",
+               "label": "Gallery pictures",
+               "max": 24,
+               "of": {
+                "kind": "group",
+                "fields": {
+                 "image": {
+                  "kind": "image",
+                  "label": "Picture"
+                 },
+                 "caption": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 200,
+                  "label": "Caption"
+                 }
+                }
+               }
+              },
+              "columns": {
+               "kind": "enum",
+               "values": [
+                "2",
+                "3",
+                "4"
+               ],
+               "label": "Columns"
+              },
+              "stats": {
+               "kind": "list",
+               "label": "Figures",
+               "max": 8,
+               "of": {
+                "kind": "group",
+                "fields": {
+                 "value": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 20,
+                  "label": "Figure (e.g. 20+)"
+                 },
+                 "label": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 120,
+                  "label": "What it counts"
+                 }
+                }
+               }
+              },
+              "logos": {
+               "kind": "list",
+               "label": "Logos",
+               "max": 40,
+               "of": {
+                "kind": "group",
+                "fields": {
+                 "image": {
+                  "kind": "image",
+                  "label": "Logo"
+                 },
+                 "name": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 120,
+                  "label": "Name"
+                 },
+                 "href": {
+                  "kind": "url",
+                  "label": "Link"
+                 }
+                }
+               }
+              },
+              "quotes": {
+               "kind": "list",
+               "label": "Quotes",
+               "max": 12,
+               "of": {
+                "kind": "group",
+                "fields": {
+                 "quote": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": true,
+                  "max": 1200,
+                  "label": "Quote"
+                 },
+                 "name": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 120,
+                  "label": "Name"
+                 },
+                 "role": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 160,
+                  "label": "Role and company"
+                 },
+                 "image": {
+                  "kind": "image",
+                  "label": "Photo"
+                 }
+                }
+               }
+              },
+              "video": {
+               "kind": "text",
+               "localized": false,
+               "max": 300,
+               "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+              },
+              "tabs": {
+               "kind": "list",
+               "label": "Tabs",
+               "max": 8,
+               "of": {
+                "kind": "group",
+                "fields": {
+                 "title": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 80,
+                  "label": "Tab title"
+                 },
+                 "body": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": true,
+                  "max": 3000,
+                  "label": "Text"
+                 }
+                }
+               }
+              },
+              "compareHead": {
+               "kind": "list",
+               "label": "Column titles",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 80,
+                "label": "Column"
+               }
+              },
+              "compareRows": {
+               "kind": "list",
+               "label": "Rows",
+               "max": 30,
+               "of": {
+                "kind": "group",
+                "fields": {
+                 "label": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 120,
+                  "label": "Row"
+                 },
+                 "cells": {
+                  "kind": "list",
+                  "label": "Cells (in column order)",
+                  "max": 5,
+                  "of": {
+                   "kind": "text",
+                   "localized": true,
+                   "multiline": false,
+                   "max": 200,
+                   "label": "Cell"
+                  }
+                 }
+                }
+               }
+              },
+              "events": {
+               "kind": "list",
+               "label": "Milestones",
+               "max": 30,
+               "of": {
+                "kind": "group",
+                "fields": {
+                 "year": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 30,
+                  "label": "Year or date"
+                 },
+                 "title": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": false,
+                  "max": 160,
+                  "label": "Title"
+                 },
+                 "body": {
+                  "kind": "text",
+                  "localized": true,
+                  "multiline": true,
+                  "max": 1200,
+                  "label": "Text"
+                 }
+                }
+               }
+              }
+             }
+            },
+            "look": {
+             "kind": "group",
+             "label": "Section look",
+             "fields": {
+              "background": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Background colour"
+              },
+              "backgroundImage": {
+               "kind": "image",
+               "label": "Background image"
+              },
+              "ink": {
+               "kind": "enum",
+               "values": [
+                "auto",
+                "light",
+                "dark"
+               ],
+               "label": "Text colour"
+              },
+              "spaceBefore": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "s",
+                "m",
+                "l",
+                "xl"
+               ],
+               "label": "Space above"
+              },
+              "spaceAfter": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "s",
+                "m",
+                "l",
+                "xl"
+               ],
+               "label": "Space below"
+              },
+              "width": {
+               "kind": "enum",
+               "values": [
+                "full",
+                "contained"
+               ],
+               "label": "Width"
+              },
+              "anchor": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Anchor (#link)"
+              },
+              "hideOn": {
+               "kind": "list",
+               "label": "Hidden on",
+               "max": 3,
+               "of": {
+                "kind": "enum",
+                "values": [
+                 "desktop",
+                 "tablet",
+                 "mobile"
+                ],
+                "label": "Device"
+               }
+              },
+              "hideLocales": {
+               "kind": "list",
+               "label": "Hidden in",
+               "max": 3,
+               "of": {
+                "kind": "enum",
+                "values": [
+                 "fa",
+                 "en",
+                 "tr"
+                ],
+                "label": "Language"
+               }
+              },
+              "tablet": {
+               "kind": "group",
+               "label": "Tablet",
+               "fields": {
+                "spaceBefore": {
+                 "kind": "enum",
+                 "values": [
+                  "none",
+                  "s",
+                  "m",
+                  "l",
+                  "xl"
+                 ],
+                 "label": "Space above"
+                },
+                "spaceAfter": {
+                 "kind": "enum",
+                 "values": [
+                  "none",
+                  "s",
+                  "m",
+                  "l",
+                  "xl"
+                 ],
+                 "label": "Space below"
+                }
+               }
+              },
+              "mobile": {
+               "kind": "group",
+               "label": "Mobile",
+               "fields": {
+                "spaceBefore": {
+                 "kind": "enum",
+                 "values": [
+                  "none",
+                  "s",
+                  "m",
+                  "l",
+                  "xl"
+                 ],
+                 "label": "Space above"
+                },
+                "spaceAfter": {
+                 "kind": "enum",
+                 "values": [
+                  "none",
+                  "s",
+                  "m",
+                  "l",
+                  "xl"
+                 ],
+                 "label": "Space below"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "operatorOnly": true
+     },
+     "operatorOnly": true
+    }
+   }
+  }
+ },
+ {
+  "key": "page.home.hero",
+  "label": "Home: hero slideshow",
+  "singleton": true,
+  "version": 1,
+  "schema": {
+   "kind": "group",
+   "fields": {
+    "hero": {
+     "kind": "group",
+     "fields": {
+      "label": {
+       "kind": "text",
+       "localized": true,
+       "multiline": false
+      },
+      "slides": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "title": {
+          "kind": "list",
+          "of": {
+           "kind": "text",
+           "localized": true,
+           "multiline": false
+          }
+         },
+         "lead": {
+          "kind": "text",
+          "localized": true,
+          "multiline": true
+         },
+         "productsAlt": {
+          "kind": "text",
+          "localized": true,
+          "multiline": false
+         }
+        }
+       }
+      },
+      "quote": {
+       "kind": "text",
+       "localized": true,
+       "multiline": false
+      },
+      "story": {
+       "kind": "text",
+       "localized": true,
+       "multiline": false
+      },
+      "prev": {
+       "kind": "text",
+       "localized": true,
+       "multiline": false
+      },
+      "next": {
+       "kind": "text",
+       "localized": true,
+       "multiline": false
+      },
+      "goTo": {
+       "kind": "text",
+       "localized": true,
+       "multiline": false
+      },
+      "slideOf": {
+       "kind": "text",
+       "localized": true,
+       "multiline": false
+      }
+     }
+    },
+    "images": {
+     "kind": "group",
+     "fields": {
+      "slides": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "tone": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false
+         },
+         "background": {
+          "kind": "image"
+         },
+         "product": {
+          "kind": "image"
+         },
+         "backgroundRtl": {
+          "kind": "image"
+         },
+         "backgroundMobile": {
+          "kind": "image"
+         }
+        }
+       },
+       "key": "id"
+      }
+     }
+    },
+    "slider": {
+     "kind": "group",
+     "label": "Slider",
+     "fields": {
+      "settings": {
+       "kind": "group",
+       "label": "Settings",
+       "fields": {
+        "transition": {
+         "kind": "enum",
+         "values": [
+          "wipe",
+          "fade",
+          "slide",
+          "zoom",
+          "circle",
+          "curtain",
+          "none"
+         ],
+         "label": "Transition"
+        },
+        "duration": {
+         "kind": "number",
+         "min": 0.2,
+         "max": 4,
+         "integer": false,
+         "label": "Transition time (s)"
+        },
+        "autoplay": {
+         "kind": "boolean",
+         "label": "Autoplay"
+        },
+        "interval": {
+         "kind": "number",
+         "min": 2,
+         "max": 60,
+         "integer": false,
+         "label": "Seconds per slide"
+        },
+        "pauseOnHover": {
+         "kind": "boolean",
+         "label": "Pause on hover"
+        },
+        "arrows": {
+         "kind": "boolean",
+         "label": "Arrows"
+        },
+        "numbers": {
+         "kind": "boolean",
+         "label": "Slide numbers"
+        }
+       }
+      },
+      "slides": {
+       "kind": "list",
+       "key": "key",
+       "max": 20,
+       "label": "Slides",
+       "of": {
+        "kind": "group",
+        "label": "Slide",
+        "fields": {
+         "key": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "Key",
+          "required": true
+         },
+         "name": {
+          "kind": "text",
+          "localized": false,
+          "max": 80,
+          "label": "Name"
+         },
+         "enabled": {
+          "kind": "boolean",
+          "label": "Shown"
+         },
+         "tone": {
+          "kind": "enum",
+          "values": [
+           "light",
+           "dark"
+          ],
+          "label": "Tone"
+         },
+         "transition": {
+          "kind": "enum",
+          "values": [
+           "inherit",
+           "wipe",
+           "fade",
+           "slide",
+           "zoom",
+           "circle",
+           "curtain",
+           "none"
+          ],
+          "label": "Transition"
+         },
+         "interval": {
+          "kind": "number",
+          "min": 0,
+          "max": 60,
+          "integer": false,
+          "label": "Seconds (0 = slider)"
+         },
+         "from": {
+          "kind": "text",
+          "localized": false,
+          "max": 30,
+          "label": "Show from (date and time)"
+         },
+         "until": {
+          "kind": "text",
+          "localized": false,
+          "max": 30,
+          "label": "Show until (date and time)"
+         },
+         "locales": {
+          "kind": "list",
+          "label": "Languages",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "fa",
+            "en",
+            "tr"
+           ],
+           "label": "Language"
+          }
+         },
+         "hideOn": {
+          "kind": "list",
+          "label": "Skipped on",
+          "max": 2,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "tablet",
+            "mobile"
+           ],
+           "label": "Device"
+          }
+         },
+         "background": {
+          "kind": "group",
+          "label": "Background",
+          "fields": {
+           "imageRtl": {
+            "kind": "image",
+            "label": "Right-to-left image (Persian)"
+           },
+           "color": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Colour"
+           },
+           "mirrorRtl": {
+            "kind": "boolean",
+            "label": "Mirror in right-to-left"
+           },
+           "kenBurns": {
+            "kind": "boolean",
+            "label": "Slow zoom (Ken Burns)"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "video": {
+            "kind": "file",
+            "formats": [
+             "mp4",
+             "webm"
+            ],
+            "label": "Video (mp4/webm)"
+           },
+           "noVideo": {
+            "kind": "boolean",
+            "label": "No video on this device"
+           },
+           "focusX": {
+            "kind": "number",
+            "min": 0,
+            "max": 100,
+            "integer": false,
+            "label": "Focus across (%)"
+           },
+           "focusY": {
+            "kind": "number",
+            "min": 0,
+            "max": 100,
+            "integer": false,
+            "label": "Focus down (%)"
+           },
+           "overlay": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Overlay colour"
+           },
+           "wash": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark",
+             "none"
+            ],
+            "label": "Wash behind the copy"
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "image": {
+              "kind": "image",
+              "label": "Image"
+             },
+             "video": {
+              "kind": "file",
+              "formats": [
+               "mp4",
+               "webm"
+              ],
+              "label": "Video (mp4/webm)"
+             },
+             "noVideo": {
+              "kind": "boolean",
+              "label": "No video on this device"
+             },
+             "focusX": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": false,
+              "label": "Focus across (%)"
+             },
+             "focusY": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": false,
+              "label": "Focus down (%)"
+             },
+             "overlay": {
+              "kind": "text",
+              "localized": false,
+              "max": 40,
+              "label": "Overlay colour"
+             },
+             "wash": {
+              "kind": "enum",
+              "values": [
+               "auto",
+               "light",
+               "dark",
+               "none"
+              ],
+              "label": "Wash behind the copy"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "image": {
+              "kind": "image",
+              "label": "Image"
+             },
+             "video": {
+              "kind": "file",
+              "formats": [
+               "mp4",
+               "webm"
+              ],
+              "label": "Video (mp4/webm)"
+             },
+             "noVideo": {
+              "kind": "boolean",
+              "label": "No video on this device"
+             },
+             "focusX": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": false,
+              "label": "Focus across (%)"
+             },
+             "focusY": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": false,
+              "label": "Focus down (%)"
+             },
+             "overlay": {
+              "kind": "text",
+              "localized": false,
+              "max": 40,
+              "label": "Overlay colour"
+             },
+             "wash": {
+              "kind": "enum",
+              "values": [
+               "auto",
+               "light",
+               "dark",
+               "none"
+              ],
+              "label": "Wash behind the copy"
+             }
+            }
+           }
+          }
+         },
+         "copy": {
+          "kind": "group",
+          "label": "Copy",
+          "fields": {
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 200,
+            "label": "Title (a second line is muted)"
+           },
+           "lead": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 400,
+            "label": "Lead"
+           },
+           "hidden": {
+            "kind": "boolean",
+            "label": "Hidden"
+           },
+           "dx": {
+            "kind": "number",
+            "min": -100,
+            "max": 100,
+            "integer": false,
+            "label": "Move across (% of width)"
+           },
+           "dy": {
+            "kind": "number",
+            "min": -100,
+            "max": 100,
+            "integer": false,
+            "label": "Move down (% of width)"
+           },
+           "z": {
+            "kind": "number",
+            "min": 0,
+            "max": 100,
+            "integer": true,
+            "label": "Stacking order"
+           },
+           "color": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Title colour"
+           },
+           "mutedColor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Second line colour"
+           },
+           "leadColor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Lead colour"
+           },
+           "align": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "center",
+             "end"
+            ],
+            "label": "Alignment"
+           },
+           "leadWidth": {
+            "kind": "number",
+            "min": 10,
+            "max": 100,
+            "integer": false,
+            "label": "Lead width (%)"
+           },
+           "font": {
+            "kind": "text",
+            "localized": false,
+            "max": 60,
+            "label": "Font"
+           },
+           "titleSize": {
+            "kind": "number",
+            "min": 10,
+            "max": 200,
+            "integer": false,
+            "label": "Title size (px)"
+           },
+           "leadSize": {
+            "kind": "number",
+            "min": 8,
+            "max": 80,
+            "integer": false,
+            "label": "Lead size (px)"
+           },
+           "titleWeight": {
+            "kind": "number",
+            "min": 100,
+            "max": 900,
+            "integer": true,
+            "label": "Title weight"
+           },
+           "titleLineHeight": {
+            "kind": "number",
+            "min": 0.6,
+            "max": 3,
+            "integer": false,
+            "label": "Title line height"
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "hidden": {
+              "kind": "boolean",
+              "label": "Hidden"
+             },
+             "dx": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move across (% of width)"
+             },
+             "dy": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move down (% of width)"
+             },
+             "z": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": true,
+              "label": "Stacking order"
+             },
+             "color": {
+              "kind": "text",
+              "localized": false,
+              "max": 40,
+              "label": "Title colour"
+             },
+             "mutedColor": {
+              "kind": "text",
+              "localized": false,
+              "max": 40,
+              "label": "Second line colour"
+             },
+             "leadColor": {
+              "kind": "text",
+              "localized": false,
+              "max": 40,
+              "label": "Lead colour"
+             },
+             "align": {
+              "kind": "enum",
+              "values": [
+               "start",
+               "center",
+               "end"
+              ],
+              "label": "Alignment"
+             },
+             "leadWidth": {
+              "kind": "number",
+              "min": 10,
+              "max": 100,
+              "integer": false,
+              "label": "Lead width (%)"
+             },
+             "font": {
+              "kind": "text",
+              "localized": false,
+              "max": 60,
+              "label": "Font"
+             },
+             "titleSize": {
+              "kind": "number",
+              "min": 10,
+              "max": 200,
+              "integer": false,
+              "label": "Title size (px)"
+             },
+             "leadSize": {
+              "kind": "number",
+              "min": 8,
+              "max": 80,
+              "integer": false,
+              "label": "Lead size (px)"
+             },
+             "titleWeight": {
+              "kind": "number",
+              "min": 100,
+              "max": 900,
+              "integer": true,
+              "label": "Title weight"
+             },
+             "titleLineHeight": {
+              "kind": "number",
+              "min": 0.6,
+              "max": 3,
+              "integer": false,
+              "label": "Title line height"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "hidden": {
+              "kind": "boolean",
+              "label": "Hidden"
+             },
+             "dx": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move across (% of width)"
+             },
+             "dy": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move down (% of width)"
+             },
+             "z": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": true,
+              "label": "Stacking order"
+             },
+             "color": {
+              "kind": "text",
+              "localized": false,
+              "max": 40,
+              "label": "Title colour"
+             },
+             "mutedColor": {
+              "kind": "text",
+              "localized": false,
+              "max": 40,
+              "label": "Second line colour"
+             },
+             "leadColor": {
+              "kind": "text",
+              "localized": false,
+              "max": 40,
+              "label": "Lead colour"
+             },
+             "align": {
+              "kind": "enum",
+              "values": [
+               "start",
+               "center",
+               "end"
+              ],
+              "label": "Alignment"
+             },
+             "leadWidth": {
+              "kind": "number",
+              "min": 10,
+              "max": 100,
+              "integer": false,
+              "label": "Lead width (%)"
+             },
+             "font": {
+              "kind": "text",
+              "localized": false,
+              "max": 60,
+              "label": "Font"
+             },
+             "titleSize": {
+              "kind": "number",
+              "min": 10,
+              "max": 200,
+              "integer": false,
+              "label": "Title size (px)"
+             },
+             "leadSize": {
+              "kind": "number",
+              "min": 8,
+              "max": 80,
+              "integer": false,
+              "label": "Lead size (px)"
+             },
+             "titleWeight": {
+              "kind": "number",
+              "min": 100,
+              "max": 900,
+              "integer": true,
+              "label": "Title weight"
+             },
+             "titleLineHeight": {
+              "kind": "number",
+              "min": 0.6,
+              "max": 3,
+              "integer": false,
+              "label": "Title line height"
+             }
+            }
+           }
+          }
+         },
+         "product": {
+          "kind": "group",
+          "label": "Product image",
+          "fields": {
+           "alt": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 300,
+            "label": "Description (alt)"
+           },
+           "hidden": {
+            "kind": "boolean",
+            "label": "Hidden"
+           },
+           "dx": {
+            "kind": "number",
+            "min": -100,
+            "max": 100,
+            "integer": false,
+            "label": "Move across (% of width)"
+           },
+           "dy": {
+            "kind": "number",
+            "min": -100,
+            "max": 100,
+            "integer": false,
+            "label": "Move down (% of width)"
+           },
+           "z": {
+            "kind": "number",
+            "min": 0,
+            "max": 100,
+            "integer": true,
+            "label": "Stacking order"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image (transparent PNG or WebP)"
+           },
+           "scale": {
+            "kind": "number",
+            "min": 0.2,
+            "max": 3,
+            "integer": false,
+            "label": "Size (×)"
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "hidden": {
+              "kind": "boolean",
+              "label": "Hidden"
+             },
+             "dx": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move across (% of width)"
+             },
+             "dy": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move down (% of width)"
+             },
+             "z": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": true,
+              "label": "Stacking order"
+             },
+             "image": {
+              "kind": "image",
+              "label": "Image (transparent PNG or WebP)"
+             },
+             "scale": {
+              "kind": "number",
+              "min": 0.2,
+              "max": 3,
+              "integer": false,
+              "label": "Size (×)"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "hidden": {
+              "kind": "boolean",
+              "label": "Hidden"
+             },
+             "dx": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move across (% of width)"
+             },
+             "dy": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move down (% of width)"
+             },
+             "z": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": true,
+              "label": "Stacking order"
+             },
+             "image": {
+              "kind": "image",
+              "label": "Image (transparent PNG or WebP)"
+             },
+             "scale": {
+              "kind": "number",
+              "min": 0.2,
+              "max": 3,
+              "integer": false,
+              "label": "Size (×)"
+             }
+            }
+           }
+          }
+         },
+         "ctas": {
+          "kind": "group",
+          "label": "Buttons",
+          "fields": {
+           "buttons": {
+            "kind": "list",
+            "key": "key",
+            "max": 6,
+            "label": "Buttons",
+            "of": {
+             "kind": "group",
+             "label": "Button",
+             "fields": {
+              "key": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Key",
+               "required": true
+              },
+              "text": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Text"
+              },
+              "action": {
+               "kind": "enum",
+               "values": [
+                "inquiry",
+                "form",
+                "link",
+                "section"
+               ],
+               "label": "Action"
+              },
+              "href": {
+               "kind": "text",
+               "localized": false,
+               "max": 500,
+               "label": "Link or section"
+              },
+              "form": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Form (slug)"
+              },
+              "department": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Department"
+              },
+              "subject": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Subject"
+              },
+              "newTab": {
+               "kind": "boolean",
+               "label": "Open in a new tab"
+              },
+              "style": {
+               "kind": "enum",
+               "values": [
+                "solid",
+                "light",
+                "ghost",
+                "outline",
+                "link"
+               ],
+               "label": "Style"
+              },
+              "icon": {
+               "kind": "enum",
+               "values": [
+                "arrow",
+                "play",
+                "none"
+               ],
+               "label": "Icon"
+              },
+              "color": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Text colour"
+              },
+              "background": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Background colour"
+              },
+              "border": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Border colour"
+              },
+              "hoverColor": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Text colour on hover"
+              },
+              "hoverBackground": {
+               "kind": "text",
+               "localized": false,
+               "max": 40,
+               "label": "Background colour on hover"
+              },
+              "hidden": {
+               "kind": "boolean",
+               "label": "Hidden"
+              },
+              "tablet": {
+               "kind": "group",
+               "label": "Tablet",
+               "fields": {
+                "hidden": {
+                 "kind": "boolean",
+                 "label": "Hidden"
+                }
+               }
+              },
+              "mobile": {
+               "kind": "group",
+               "label": "Mobile",
+               "fields": {
+                "hidden": {
+                 "kind": "boolean",
+                 "label": "Hidden"
+                }
+               }
+              }
+             }
+            }
+           },
+           "hidden": {
+            "kind": "boolean",
+            "label": "Hidden"
+           },
+           "dx": {
+            "kind": "number",
+            "min": -100,
+            "max": 100,
+            "integer": false,
+            "label": "Move across (% of width)"
+           },
+           "dy": {
+            "kind": "number",
+            "min": -100,
+            "max": 100,
+            "integer": false,
+            "label": "Move down (% of width)"
+           },
+           "z": {
+            "kind": "number",
+            "min": 0,
+            "max": 100,
+            "integer": true,
+            "label": "Stacking order"
+           },
+           "secondary": {
+            "kind": "boolean",
+            "label": "Show the second button"
+           },
+           "place": {
+            "kind": "enum",
+            "values": [
+             "below",
+             "top"
+            ],
+            "label": "Place"
+           },
+           "join": {
+            "kind": "enum",
+            "values": [
+             "separate",
+             "joined"
+            ],
+            "label": "Layout"
+           },
+           "direction": {
+            "kind": "enum",
+            "values": [
+             "row",
+             "column"
+            ],
+            "label": "Direction"
+           },
+           "gap": {
+            "kind": "number",
+            "min": 0,
+            "max": 120,
+            "integer": false,
+            "label": "Gap (px)"
+           },
+           "align": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "center",
+             "end"
+            ],
+            "label": "Alignment"
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "hidden": {
+              "kind": "boolean",
+              "label": "Hidden"
+             },
+             "dx": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move across (% of width)"
+             },
+             "dy": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move down (% of width)"
+             },
+             "z": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": true,
+              "label": "Stacking order"
+             },
+             "secondary": {
+              "kind": "boolean",
+              "label": "Show the second button"
+             },
+             "place": {
+              "kind": "enum",
+              "values": [
+               "below",
+               "top"
+              ],
+              "label": "Place"
+             },
+             "join": {
+              "kind": "enum",
+              "values": [
+               "separate",
+               "joined"
+              ],
+              "label": "Layout"
+             },
+             "direction": {
+              "kind": "enum",
+              "values": [
+               "row",
+               "column"
+              ],
+              "label": "Direction"
+             },
+             "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 120,
+              "integer": false,
+              "label": "Gap (px)"
+             },
+             "align": {
+              "kind": "enum",
+              "values": [
+               "start",
+               "center",
+               "end"
+              ],
+              "label": "Alignment"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "hidden": {
+              "kind": "boolean",
+              "label": "Hidden"
+             },
+             "dx": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move across (% of width)"
+             },
+             "dy": {
+              "kind": "number",
+              "min": -100,
+              "max": 100,
+              "integer": false,
+              "label": "Move down (% of width)"
+             },
+             "z": {
+              "kind": "number",
+              "min": 0,
+              "max": 100,
+              "integer": true,
+              "label": "Stacking order"
+             },
+             "secondary": {
+              "kind": "boolean",
+              "label": "Show the second button"
+             },
+             "place": {
+              "kind": "enum",
+              "values": [
+               "below",
+               "top"
+              ],
+              "label": "Place"
+             },
+             "join": {
+              "kind": "enum",
+              "values": [
+               "separate",
+               "joined"
+              ],
+              "label": "Layout"
+             },
+             "direction": {
+              "kind": "enum",
+              "values": [
+               "row",
+               "column"
+              ],
+              "label": "Direction"
+             },
+             "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 120,
+              "integer": false,
+              "label": "Gap (px)"
+             },
+             "align": {
+              "kind": "enum",
+              "values": [
+               "start",
+               "center",
+               "end"
+              ],
+              "label": "Alignment"
+             }
+            }
+           }
+          }
+         },
+         "mark": {
+          "kind": "group",
+          "label": "Wordmark",
+          "fields": {
+           "hidden": {
+            "kind": "boolean",
+            "label": "Hidden"
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "hidden": {
+              "kind": "boolean",
+              "label": "Hidden"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "hidden": {
+              "kind": "boolean",
+              "label": "Hidden"
+             }
+            }
+           }
+          }
+         },
+         "layers": {
+          "kind": "list",
+          "key": "key",
+          "max": 40,
+          "label": "Layers",
+          "of": {
+           "kind": "group",
+           "label": "Layer",
+           "fields": {
+            "key": {
+             "kind": "text",
+             "localized": false,
+             "max": 40,
+             "label": "Key",
+             "required": true
+            },
+            "kind": {
+             "kind": "enum",
+             "values": [
+              "text",
+              "image",
+              "button",
+              "shape"
+             ],
+             "label": "Kind",
+             "required": true
+            },
+            "name": {
+             "kind": "text",
+             "localized": false,
+             "max": 80,
+             "label": "Name"
+            },
+            "text": {
+             "kind": "text",
+             "localized": true,
+             "multiline": true,
+             "max": 2000,
+             "label": "Text"
+            },
+            "tag": {
+             "kind": "enum",
+             "values": [
+              "p",
+              "h2",
+              "h3",
+              "span"
+             ],
+             "label": "Tag"
+            },
+            "href": {
+             "kind": "url",
+             "label": "Link"
+            },
+            "alt": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 300,
+             "label": "Description (alt)"
+            },
+            "animation": {
+             "kind": "group",
+             "label": "Entrance",
+             "fields": {
+              "type": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "fade",
+                "up",
+                "down",
+                "start",
+                "end",
+                "zoom",
+                "mask"
+               ],
+               "label": "Animation"
+              },
+              "delay": {
+               "kind": "number",
+               "min": 0,
+               "max": 10,
+               "integer": false,
+               "label": "Delay (s)"
+              },
+              "duration": {
+               "kind": "number",
+               "min": 0.1,
+               "max": 5,
+               "integer": false,
+               "label": "Duration (s)"
+              },
+              "ease": {
+               "kind": "enum",
+               "values": [
+                "smooth",
+                "snappy",
+                "soft",
+                "bounce",
+                "elastic",
+                "linear"
+               ],
+               "label": "Easing"
+              },
+              "out": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "fade",
+                "up",
+                "down",
+                "start",
+                "end",
+                "zoom",
+                "mask"
+               ],
+               "label": "Exit"
+              },
+              "outDuration": {
+               "kind": "number",
+               "min": 0.1,
+               "max": 3,
+               "integer": false,
+               "label": "Exit duration (s)"
+              },
+              "loop": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "float",
+                "pulse",
+                "sway",
+                "spin"
+               ],
+               "label": "Motion while shown"
+              },
+              "loopSeconds": {
+               "kind": "number",
+               "min": 1,
+               "max": 30,
+               "integer": false,
+               "label": "Seconds per motion cycle"
+              }
+             }
+            },
+            "locked": {
+             "kind": "boolean",
+             "label": "Locked in the builder"
             },
             "hidden": {
              "kind": "boolean",
@@ -3910,7 +7520,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -4052,6 +7670,367 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
            }
           }
          }
@@ -5997,7 +9976,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -6139,6 +10126,367 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
            }
           }
          }
@@ -6942,6 +11290,560 @@
       }
      }
     },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "hero",
+           "tech",
+           "guide",
+           "samples",
+           "downloads",
+           "compare",
+           "cta",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
+      }
+     }
+    },
     "images": {
      "kind": "group",
      "fields": {
@@ -7437,6 +12339,557 @@
      "fields": {
       "poster": {
        "kind": "image"
+      }
+     }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "hero",
+           "story",
+           "gallery",
+           "honours",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
       }
      }
     }
@@ -8189,6 +13642,561 @@
        }
       }
      }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "hero",
+           "industries",
+           "finder",
+           "engineering",
+           "projects",
+           "quality",
+           "quote",
+           "faq",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
+      }
+     }
     }
    }
   }
@@ -8630,6 +14638,554 @@
          "internal": true
         }
        }
+      }
+     }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "list",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
       }
      }
     }
@@ -9290,6 +15846,560 @@
         }
        },
        "key": "id"
+      }
+     }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "hero",
+           "directory",
+           "locations",
+           "request",
+           "careers",
+           "feedback",
+           "faq",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
       }
      }
     },

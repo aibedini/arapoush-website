@@ -7,6 +7,8 @@ import RollText from "@/components/ui/RollText";
 import MaybeLink from "@/components/ui/MaybeLink";
 import { findPart } from "@/lib/parts";
 import PartViewer from "./PartViewer";
+import BlockTabs from "./BlockTabs";
+import { localeMeta } from "@/lib/i18n";
 import styles from "./Block.module.css";
 
 type Props = { kind: BlockKind; id: string; props: BlockProps; t: Dictionary; locale: Locale };
@@ -149,6 +151,178 @@ export default function Block({ kind, id, props: p, t, locale }: Props) {
               {viewer}
               {image}
             </div>
+          </div>
+        </section>
+      );
+    }
+    case "gallery": {
+      const items = (p.gallery ?? []).filter((x) => x.image?.src);
+      if (!items.length) return null;
+      const cols = Number(p.columns ?? 3);
+      return (
+        <section id={id} className={`${styles.block} ${tone}`} aria-labelledby={title ? titleId : undefined}>
+          <div className={styles.inner}>
+            {head}
+            <ul className={styles.gallery} style={{ "--cols": cols } as React.CSSProperties} data-reveal>
+              {items.map((x, i) => (
+                <li key={i}>
+                  <figure>
+                    <Image src={x.image!.src} alt={L(x.caption) ? "" : L(x.image!.alt)} width={x.image!.width ?? 1200} height={x.image!.height ?? 900} sizes={`(max-width: 600px) 100vw, (max-width: 900px) 50vw, ${Math.round(100 / cols)}vw`} />
+                    {L(x.caption) && <figcaption>{L(x.caption)}</figcaption>}
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+    }
+    case "stats": {
+      const items = (p.stats ?? []).filter((x) => L(x.value));
+      if (!items.length) return null;
+      return (
+        <section id={id} className={`${styles.block} ${tone}`} aria-labelledby={title ? titleId : undefined}>
+          <div className={styles.inner}>
+            {head}
+            <dl className={styles.stats} data-reveal>
+              {items.map((x, i) => (
+                <div key={i}>
+                  <dt>{L(x.label)}</dt>
+                  <dd>{L(x.value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      );
+    }
+    case "logos": {
+      const items = (p.logos ?? []).filter((x) => x.image?.src);
+      if (!items.length) return null;
+      return (
+        <section id={id} className={`${styles.block} ${tone}`} aria-labelledby={title ? titleId : undefined}>
+          <div className={styles.inner}>
+            {head}
+            <ul className={styles.logos} data-reveal>
+              {items.map((x, i) => {
+                const img = <Image src={x.image!.src} alt={L(x.name) || L(x.image!.alt)} width={x.image!.width ?? 320} height={x.image!.height ?? 160} sizes="(max-width: 600px) 40vw, 200px" />;
+                return <li key={i}>{x.href ? <MaybeLink href={x.href}>{img}</MaybeLink> : img}</li>;
+              })}
+            </ul>
+          </div>
+        </section>
+      );
+    }
+    case "testimonial": {
+      const items = (p.quotes ?? []).filter((x) => L(x.quote));
+      if (!items.length) return null;
+      return (
+        <section id={id} className={`${styles.block} ${tone}`} aria-labelledby={title ? titleId : undefined}>
+          <div className={styles.inner}>
+            {head}
+            <div className={styles.quotes} data-reveal>
+              {items.map((x, i) => (
+                <figure key={i} className={styles.quote}>
+                  <blockquote>
+                    <Paragraphs text={L(x.quote)} />
+                  </blockquote>
+                  <figcaption>
+                    {x.image?.src && <Image src={x.image.src} alt="" width={96} height={96} sizes="48px" />}
+                    <span>
+                      <b>{L(x.name)}</b>
+                      {L(x.role) && <span>{L(x.role)}</span>}
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+    case "video": {
+      // Only the site's own files: no third-party players or trackers.
+      const src = p.video && /^\/(media|videos)\/[\w\-./]+\.(mp4|webm)$/i.test(p.video) && !p.video.includes("..") ? p.video : null;
+      if (!src) return null;
+      return (
+        <section id={id} className={`${styles.block} ${tone}`} aria-labelledby={title ? titleId : undefined}>
+          <div className={`${styles.inner} ${styles.narrow}`}>
+            {head}
+            <Paragraphs text={L(p.body)} className={styles.lead} />
+            <video className={styles.video} controls preload="none" playsInline poster={p.image?.src} aria-label={title || undefined}>
+              <source src={src} type={src.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} />
+            </video>
+          </div>
+        </section>
+      );
+    }
+    case "tabs": {
+      const tabs = (p.tabs ?? []).map((x) => ({ title: L(x.title), body: L(x.body) })).filter((x) => x.title);
+      if (!tabs.length) return null;
+      return (
+        <section id={id} className={`${styles.block} ${tone}`} aria-labelledby={title ? titleId : undefined}>
+          <div className={`${styles.inner} ${styles.narrow}`}>
+            {head}
+            <BlockTabs tabs={tabs} dir={localeMeta[locale].dir} />
+          </div>
+        </section>
+      );
+    }
+    case "compare": {
+      const cols = (p.compareHead ?? []).map(L);
+      const rows = (p.compareRows ?? []).filter((r) => L(r.label));
+      if (!cols.length || !rows.length) return null;
+      return (
+        <section id={id} className={`${styles.block} ${tone}`} aria-labelledby={title ? titleId : undefined}>
+          <div className={styles.inner}>
+            {head}
+            <Paragraphs text={L(p.body)} className={styles.lead} />
+            <div className={styles.tableWrap} data-reveal tabIndex={0} role="region" aria-label={cols.join(" / ")}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <td />
+                    {cols.map((c, i) => (
+                      <th key={i} scope="col">
+                        {c}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={i}>
+                      <th scope="row">{L(r.label)}</th>
+                      {cols.map((_, j) => (
+                        <td key={j}>{L(r.cells?.[j])}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      );
+    }
+    case "timeline": {
+      const items = (p.events ?? []).filter((x) => L(x.title) || L(x.year));
+      if (!items.length) return null;
+      return (
+        <section id={id} className={`${styles.block} ${tone}`} aria-labelledby={title ? titleId : undefined}>
+          <div className={`${styles.inner} ${styles.narrow}`}>
+            {head}
+            <ol className={styles.timeline}>
+              {items.map((x, i) => (
+                <li key={i} data-reveal>
+                  <span className={styles.year}>{L(x.year)}</span>
+                  <div>
+                    {L(x.title) && <h3>{L(x.title)}</h3>}
+                    <Paragraphs text={L(x.body)} className={styles.lead} />
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
       );

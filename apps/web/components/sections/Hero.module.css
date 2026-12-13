@@ -577,3 +577,15 @@
   width: 100%;
   aspect-ratio: 1;
 }
+
+/* Phase 6: numbers of slides skipped on a device are hidden there too (tablet includes phones, as in the builder). */
+@media (max-width: 1099px) {
+  .dotWrap[data-hide-on~="tablet"] {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .dotWrap[data-hide-on~="mobile"] {
+    display: none;
+  }
+}

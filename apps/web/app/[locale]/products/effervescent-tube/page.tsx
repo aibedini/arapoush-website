@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { editMode } from "@/lib/content/edit";
 import EditScope from "@/components/opex/EditScope";
+import SectionFrame from "@/components/sections/frame/SectionFrame";
 import { notFound } from "next/navigation";
 import Header from "@/components/layout/Header";
 import ContactCTA from "@/components/sections/ContactCTA";
@@ -86,7 +87,7 @@ export default async function EffervescentTubePage({ params }: { params: Params 
             const def = block ? null : EFF_SECTIONS[sec.type as keyof typeof EFF_SECTIONS];
             return (
               <EditScope key={sec.id} on={edit} section={sec.id} label={def?.label ?? sec.type} entry={block ? "product.effervescent.page" : def!.entry} base={block ? `/layout/sections[${i}]/props` : undefined}>
-                {render(sec)}
+                <SectionFrame look={sec.look} locale={locale}>{render(sec)}</SectionFrame>
               </EditScope>
             );
           })}

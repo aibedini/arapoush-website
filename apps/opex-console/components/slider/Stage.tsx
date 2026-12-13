@@ -42,7 +42,24 @@ const KEYFRAMES: Record<SlideTransition, Keyframe[]> = {
   none: [{ opacity: 1 }, { opacity: 1 }],
 };
 
-type Drag = { kind: "layer" | "copy" | "product" | "ctas"; key?: string; x0: number; y0: number; a: number; b: number };
+type Drag =
+  | { kind: "layer"; key: string; x0: number; y0: number; a: number; b: number; start: Record<string, [number, number]> }
+  | { kind: "copy" | "product" | "ctas"; key?: undefined; x0: number; y0: number; a: number; b: number }
+  | { kind: "resize"; key: string; x0: number; y0: number; a: number; b: number }
+  | { kind: "rotate"; key: string; x0: number; y0: number; a: number; b: number; cx: number; cy: number };
+/** A guide line drawn while dragging (% of the slide). */
+type Guide = { x?: number; y?: number };
+/** Distance (in % of the slide) within which a dragged layer sticks to a guide. */
+const SNAP = 0.8;
+/** Margin of the safe area (% of the slide), also a snap line. */
+export const SAFE = 5;
+
+/** The nearest line within SNAP of `v`, if any. */
+function nearest(v: number, lines: number[]) {
+  let best: number | undefined;
+  for (const l of lines) if (Math.abs(l - v) <= SNAP && (best === undefined || Math.abs(l - v) < Math.abs(best - v))) best = l;
+  return best;
+}
 
 export function Stage({
   slide,
@@ -58,6 +75,11 @@ export function Stage({
   transition,
   duration,
   canEdit,
+  selected = [],
+  onToggle,
+  onMenu,
+  zoom = 1,
+  showGuides = false,
 }: {
   slide: Slide;
   prev?: Slide;
@@ -69,6 +91,16 @@ export function Stage({
   onChange: (s: Slide, merge?: boolean) => void;
   onStart: () => void;
   fonts: Record<string, string>;
+  /** Layer keys selected together (multi-select); the target is the primary one. */
+  selected?: string[];
+  /** Shift-click on a layer adds it to (or takes it out of) the selection. */
+  onToggle?: (key: string) => void;
+  /** Right-click on the stage. */
+  onMenu?: (e: React.MouseEvent, t: Target) => void;
+  /** 1 = fit the stage to its box; 2 = twice that. */
+  zoom?: number;
+  /** Safe area and centre lines. */
+  showGuides?: boolean;
   play: number;
   transition: SlideTransition;
   duration: number;
@@ -76,7 +108,9 @@ export function Stage({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.5);
+  const [fit, setFit] = useState(0.5);
+  const scale = fit * zoom;
+  const [guides, setGuides] = useState<Guide[]>([]);
   const [playing, setPlaying] = useState(false);
   const drag = useRef<Drag | null>(null);
   const [W, H] = DEVICE_SIZE[device];
@@ -87,7 +121,7 @@ export function Stage({
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setScale(Math.min(1, (el.clientWidth - 22) / W, (window.innerHeight * 0.72) / H)));
+    const ro = new ResizeObserver(() => setFit(Math.min(1, (el.clientWidth - 22) / W, (window.innerHeight * 0.72) / H)));
     ro.observe(el);
     return () => ro.disconnect();
   }, [W, H]);
@@ -110,12 +144,33 @@ export function Stage({
   const shift = (dx: unknown, dy: unknown) => `translate(${(n(dx) * W * flip) / 100}px, ${(n(dy) * W) / 100}px)`;
   const sel = (t: Target) => JSON.stringify(t) === JSON.stringify(target);
 
-  const down = (e: React.PointerEvent, t: Target, d: Omit<Drag, "x0" | "y0">) => {
+  const down = (e: React.PointerEvent, t: Target, d: { kind: "copy" | "product" | "ctas"; a: number; b: number } | { kind: "layer"; key: string; a: number; b: number }) => {
+    if (e.button === 2) return;
     e.stopPropagation();
-    onSelect(t);
-    if (!canEdit) return;
+    if (d.kind === "layer" && e.shiftKey && onToggle) return onToggle(d.key);
+    const layer = d.kind === "layer" ? (slide.layers ?? []).find((l) => l.key === d.key) : undefined;
+    // Clicking a member of a multi-selection keeps the group; otherwise select just this one.
+    if (!(d.kind === "layer" && selected.includes(d.key))) onSelect(t);
+    if (!canEdit || layer?.locked) return;
     onStart();
-    drag.current = { ...d, x0: e.clientX, y0: e.clientY };
+    if (d.kind === "layer") {
+      const keys = selected.includes(d.key) ? selected : [d.key];
+      const start: Record<string, [number, number]> = {};
+      for (const l of slide.layers ?? []) if (keys.includes(l.key) && !l.locked) start[l.key] = [n(atDevice(l, device).x), n(atDevice(l, device).y)];
+      drag.current = { kind: "layer", key: d.key, a: d.a, b: d.b, start, x0: e.clientX, y0: e.clientY };
+    } else drag.current = { ...d, x0: e.clientX, y0: e.clientY };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  /** Resize (width) and rotate handles of the selected layer. */
+  const handle = (e: React.PointerEvent, kind: "resize" | "rotate", layer: Layer) => {
+    e.stopPropagation();
+    if (!canEdit || layer.locked) return;
+    onStart();
+    const el = (e.currentTarget as HTMLElement).parentElement!;
+    const l = atDevice(layer, device);
+    const r = el.getBoundingClientRect();
+    const width = n(l.width) || Math.round(((r.width / scale) / W) * 1000) / 10;
+    drag.current = kind === "resize" ? { kind, key: layer.key, x0: e.clientX, y0: e.clientY, a: width, b: 0 } : { kind, key: layer.key, x0: e.clientX, y0: e.clientY, a: n(l.rotate), b: 0, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const move = (e: React.PointerEvent) => {
@@ -124,18 +179,41 @@ export function Stage({
     const px = (e.clientX - d.x0) / scale;
     const py = (e.clientY - d.y0) / scale;
     const round = (v: number) => Math.round(v * 10) / 10;
-    const snap = (v: number) => (Math.abs(v - 50) < 1 ? 50 : v);
+    const setLayers = (fn: (l: Layer) => Layer) => onChange({ ...slide, layers: (slide.layers ?? []).map(fn) }, true);
     if (d.kind === "layer") {
-      const x = snap(round(d.a + ((px / W) * 100) * flip));
-      const y = snap(round(d.b + (py / H) * 100));
-      onChange({ ...slide, layers: (slide.layers ?? []).map((l) => (l.key === d.key ? write(l, device, { x, y }) : l)) }, true);
+      let x = round(d.a + ((px / W) * 100) * flip);
+      let y = round(d.b + (py / H) * 100);
+      // Smart guides: the slide's edges, centre and safe area, and the other layers' anchors.
+      const others = (slide.layers ?? []).filter((l) => !(l.key in d.start) && !atDevice(l, device).hidden).map((l) => atDevice(l, device));
+      const gx = nearest(x, [0, SAFE, 50, 100 - SAFE, 100, ...others.map((o) => n(o.x))]);
+      const gy = nearest(y, [0, SAFE, 50, 100 - SAFE, 100, ...others.map((o) => n(o.y))]);
+      if (e.altKey) setGuides([]);
+      else {
+        if (gx !== undefined) x = gx;
+        if (gy !== undefined) y = gy;
+        setGuides([...(gx !== undefined ? [{ x: gx }] : []), ...(gy !== undefined ? [{ y: gy }] : [])]);
+      }
+      const ddx = x - d.a;
+      const ddy = y - d.b;
+      setLayers((l) => (d.start[l.key] ? write(l, device, { x: round(d.start[l.key]![0] + ddx), y: round(d.start[l.key]![1] + ddy) }) : l));
+    } else if (d.kind === "resize") {
+      const width = Math.max(1, Math.min(200, round(d.a + ((px / W) * 100) * flip)));
+      setLayers((l) => (l.key === d.key ? write(l, device, { width }) : l));
+    } else if (d.kind === "rotate") {
+      let deg = (Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180) / Math.PI + 90;
+      if (deg > 180) deg -= 360;
+      deg = e.shiftKey ? Math.round(deg / 15) * 15 : Math.round(deg);
+      setLayers((l) => (l.key === d.key ? write(l, device, { rotate: deg }) : l));
     } else {
       const dx = round(d.a + ((px / W) * 100) * flip);
       const dy = round(d.b + (py / W) * 100);
       onChange({ ...slide, [d.kind]: write(slide[d.kind], device, { dx, dy }) }, true);
     }
   };
-  const up = () => void (drag.current = null);
+  const up = () => {
+    drag.current = null;
+    setGuides([]);
+  };
 
   // Background selected: a click sets the focal point (what stays in frame when the crop changes).
   const stageDown = (e: React.PointerEvent) => {
@@ -149,9 +227,25 @@ export function Stage({
   const layers = slide.layers ?? [];
 
   return (
-    <div ref={box} className="ss-stage-box">
+    <div ref={box} className="ss-stage-box" data-zoomed={zoom > 1 || undefined} tabIndex={zoom > 1 ? 0 : undefined} role={zoom > 1 ? "region" : undefined} aria-label={zoom > 1 ? "بوم اسلاید (بزرگ‌نمایی‌شده)" : undefined}>
       <div className="ss-stage-clip" style={{ width: W * scale, height: H * scale }}>
-        <div className="ss-stage" dir={rtl ? "rtl" : "ltr"} lang={locale} style={{ width: W, height: H, transform: `scale(${scale})` }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerDown={stageDown} data-tone={slide.tone}>
+        <div
+          className="ss-stage"
+          dir={rtl ? "rtl" : "ltr"}
+          lang={locale}
+          style={{ width: W, height: H, transform: `scale(${scale})` }}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onPointerDown={stageDown}
+          onContextMenu={(e) => {
+            if (!onMenu) return;
+            e.preventDefault();
+            const hit = (e.target as HTMLElement).closest<HTMLElement>("[data-layer]");
+            onMenu(e, hit ? { kind: "layer", key: hit.dataset.layer! } : target);
+          }}
+          data-tone={slide.tone}
+        >
           {playing && prev && (
             <div className="ss-layer-abs">
               <Bg slide={prev} device={device} rtl={rtl} />
@@ -184,6 +278,7 @@ export function Stage({
             if (l.hidden) return null;
             const [ax, ay] = ANCHOR[(l.anchor ?? "top-start") as Anchor] ?? [0, 0];
             const t: Target = { kind: "layer", key: layer.key };
+            const isSel = sel(t) || selected.includes(layer.key);
             const content =
               layer.kind === "image" ? (
                 l.image?.src ? <img src={img(l.image)} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <div className="ss-empty-img">تصویر</div>
@@ -197,8 +292,10 @@ export function Stage({
               <div
                 key={layer.key}
                 className="ss-free"
+                data-layer={layer.key}
                 data-kind={layer.kind}
-                data-selected={sel(t) || undefined}
+                data-selected={isSel || undefined}
+                data-locked={layer.locked || undefined}
                 style={{
                   insetInlineStart: `${n(l.x)}%`,
                   top: `${n(l.y)}%`,
@@ -228,6 +325,12 @@ export function Stage({
                 >
                   {content}
                 </div>
+                {sel(t) && canEdit && !layer.locked && selected.length <= 1 && (
+                  <>
+                    <span className="ss-handle ss-handle-resize" role="presentation" title="تغییر عرض" onPointerDown={(e) => handle(e, "resize", layer)} />
+                    <span className="ss-handle ss-handle-rotate" role="presentation" title="چرخش (Shift: گام ۱۵ درجه)" onPointerDown={(e) => handle(e, "rotate", layer)} />
+                  </>
+                )}
               </div>
             );
           })}
@@ -269,6 +372,15 @@ export function Stage({
               <StageButtons ctas={slide.ctas} device={device} locale={locale} />
             </div>
           )}
+          {showGuides && (
+            <div className="ss-safe" aria-hidden="true" style={{ inset: `${SAFE}%` }}>
+              <span className="ss-center-x" />
+              <span className="ss-center-y" />
+            </div>
+          )}
+          {guides.map((g, i) => (
+            <span key={i} className="ss-guide" aria-hidden="true" style={g.x !== undefined ? { insetInlineStart: `${g.x}%`, top: 0, bottom: 0, width: 0 } : { top: `${g.y}%`, left: 0, right: 0, height: 0 }} />
+          ))}
         </div>
       </div>
     </div>

@@ -32948,6 +32948,12 @@
                     "type": "string",
                     "maxLength": 200,
                     "pattern": "^[\\w=&.-]*$"
+                  },
+                  "slug": {
+                    "description": "With type `page.landings`: the landing page to open (`/<locale>/<slug>`, drafts and unpublished pages included).",
+                    "type": "string",
+                    "maxLength": 60,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
                   }
                 },
                 "required": [

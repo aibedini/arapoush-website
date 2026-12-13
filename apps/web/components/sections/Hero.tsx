@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { atDevice, ctaButtonsOf, ctaHref, safeFormSlug, type CtaButton, type Slide, type SlideTransition } from "@arapoush/schema";
+import { atDevice, ctaButtonsOf, DEVICE_MEDIA, ctaHref, safeFormSlug, type CtaButton, type Slide, type SlideTransition } from "@arapoush/schema";
 import RollText from "@/components/ui/RollText";
 import { Magnetic } from "@animate-ui/react/primitives/effects/magnetic";
 import { Shine } from "@animate-ui/react/primitives/effects/shine";
@@ -66,16 +66,58 @@ function layerFrom(type: string, rtl: boolean): gsap.TweenVars | null {
   }
 }
 
-/** Adds the entrances of one slide's free layers to a timeline, starting at `at`. */
+/** Entrance eases chosen in the slider builder (phase 6). */
+const LAYER_EASE: Record<string, string> = { smooth: ease.out, snappy: "expo.out", soft: "sine.out", bounce: "back.out(1.7)", elastic: "elastic.out(1, 0.5)", linear: "none" };
+
+/** Motion a layer keeps while its slide shows (phase 6): transform only, never with reduced motion. */
+const loops = new WeakMap<HTMLElement, gsap.core.Tween>();
+function startLoop(el: HTMLElement) {
+  const kind = el.dataset.loop;
+  if (!kind || prefersReducedMotion()) return;
+  const s = Math.max(1, Number(el.dataset.loopSeconds) || 4);
+  loops.get(el)?.kill();
+  const vars: Record<string, gsap.TweenVars> = {
+    float: { y: "-=12", yoyo: true, repeat: -1, duration: s / 2, ease: "sine.inOut" },
+    pulse: { scale: 1.06, yoyo: true, repeat: -1, duration: s / 2, ease: "sine.inOut" },
+    sway: { rotation: 4, yoyo: true, repeat: -1, duration: s / 2, ease: "sine.inOut" },
+    spin: { rotation: "+=360", repeat: -1, duration: s, ease: "none" },
+  };
+  if (vars[kind]) loops.set(el, gsap.to(el, vars[kind]));
+}
+function stopLoops(els: Element[]) {
+  for (const el of els) {
+    loops.get(el as HTMLElement)?.kill();
+    loops.delete(el as HTMLElement);
+  }
+}
+
+/** Adds the entrances of one slide's free layers to a timeline, starting at `at`; loops start after each entrance. */
 function animateLayers(tl: gsap.core.Timeline, root: HTMLElement, index: number, at: number) {
   const rtl = document.documentElement.dir === "rtl";
   root.querySelectorAll<HTMLElement>(`[data-slide-layers][data-index='${index}'] [data-anim]`).forEach((el) => {
     const from = layerFrom(el.dataset.anim ?? "fade", rtl);
-    if (!from) return void tl.set(el, { autoAlpha: 1 }, at);
-    const to: gsap.TweenVars = { autoAlpha: 1, x: 0, y: 0, scale: 1, duration: Number(el.dataset.duration) || 0.8, ease: ease.out };
+    const start = at + (Number(el.dataset.delay) || 0);
+    if (!from) {
+      tl.set(el, { autoAlpha: 1 }, at);
+      tl.call(() => startLoop(el), [], at);
+      return;
+    }
+    const duration = Number(el.dataset.duration) || 0.8;
+    const to: gsap.TweenVars = { autoAlpha: 1, x: 0, y: 0, scale: 1, rotation: 0, duration, ease: LAYER_EASE[el.dataset.ease ?? ""] ?? ease.out };
     if (from.clipPath) to.clipPath = "inset(0% 0% 0% 0%)";
-    tl.fromTo(el, from, to, at + (Number(el.dataset.delay) || 0));
+    tl.fromTo(el, from, to, start);
+    if (el.dataset.loop) tl.call(() => startLoop(el), [], start + duration);
   });
+}
+
+/** The leaving slide's layers: each by its own exit (phase 6), or a quick fade. */
+function exitLayers(tl: gsap.core.Timeline, els: Element[]) {
+  stopLoops(els);
+  const rtl = document.documentElement.dir === "rtl";
+  for (const el of els as HTMLElement[]) {
+    const out = el.dataset.out ? layerFrom(el.dataset.out, rtl) : null;
+    tl.to(el, out ? { ...out, duration: Number(el.dataset.outDuration) || 0.45, ease: "power2.in" } : { autoAlpha: 0, duration: 0.45, ease: "power2.in" }, 0);
+  }
 }
 
 /** Client half of the hero. `css` is the per-slide design, built on the server (`HeroSection`). */
@@ -228,6 +270,7 @@ function HeroSlider({ t, css, locale, formPages }: SectionProps & { css: string;
       if (prefersReducedMotion() || kind === "none") {
         gsap.set(parts(from), { autoAlpha: 0 });
         gsap.set(parts(next), { autoAlpha: 1, clearProps: "clipPath,transform" });
+        stopLoops(pick("layers", from, "[data-anim]"));
         gsap.set(pick("layers", from), { visibility: "hidden" });
         gsap.set(pick("layers", next), { visibility: "visible" });
         gsap.set(pick("layers", next, "[data-anim]"), { autoAlpha: 1, clearProps: "transform,clipPath" });
@@ -254,8 +297,8 @@ function HeroSlider({ t, css, locale, formPages }: SectionProps & { css: string;
       // Copy out: lines lift away, supporting text fades; free layers fade.
       tl.to(pick("copy", from, "[data-line] > span"), { yPercent: -110, duration: 0.6, stagger: 0.05, ease: "power3.in" }, 0)
         .to(pick("copy", from, "[data-fade]"), { autoAlpha: 0, y: -12, duration: 0.45 }, 0)
-        .to(pick("layers", from, "[data-anim]"), { autoAlpha: 0, duration: 0.45, ease: "power2.in" }, 0)
         .to(pick("product", from), { xPercent: -8 * sign, autoAlpha: 0, duration: 0.8 }, 0.05);
+      exitLayers(tl, pick("layers", from, "[data-anim]"));
 
       // Background change.
       const nextBg = pick("bg", next);
@@ -301,8 +344,28 @@ function HeroSlider({ t, css, locale, formPages }: SectionProps & { css: string;
     [settings.duration, settings.transition, slides, syncVideos, startKenBurns],
   );
 
-  const next = useCallback(() => goTo((activeRef.current + 1) % count, 1), [goTo, count]);
-  const prev = useCallback(() => goTo((activeRef.current - 1 + count) % count, -1), [goTo, count]);
+  /** Slides skipped on this device (phase 6); the first slide always shows, it loads with the page. */
+  const skipped = useCallback(
+    (i: number) => {
+      const hide = slides[i]?.hideOn;
+      if (!i || !hide?.length) return false;
+      return hide.some((d) => d !== "desktop" && window.matchMedia(DEVICE_MEDIA[d]).matches);
+    },
+    [slides],
+  );
+  const step = useCallback(
+    (by: 1 | -1) => {
+      let i = activeRef.current;
+      for (let n = 0; n < count; n++) {
+        i = (i + by + count) % count;
+        if (!skipped(i)) break;
+      }
+      goTo(i, by);
+    },
+    [goTo, count, skipped],
+  );
+  const next = useCallback(() => step(1), [step]);
+  const prev = useCallback(() => step(-1), [step]);
 
   // ── Autoplay with visible progress (pauses on hover/focus, tab hidden, reduced motion) ──
   useEffect(() => {
@@ -476,7 +539,7 @@ function HeroSlider({ t, css, locale, formPages }: SectionProps & { css: string;
         <div className={styles.slides}>
           {settings.numbers &&
             slides.map((s, i) => (
-              <span key={s.key} className={styles.dotWrap}>
+              <span key={s.key} className={styles.dotWrap} data-hide-on={i && s.hideOn?.length ? s.hideOn.join(" ") : undefined}>
                 <button
                   type="button"
                   className={`${styles.num} ${i === active ? styles.numActive : ""}`}

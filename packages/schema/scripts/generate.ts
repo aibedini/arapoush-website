@@ -14,7 +14,9 @@ import { mergeLocales } from "../src/localize.ts";
 import { applyOverrides } from "../src/overrides.ts";
 import type { ContentType, Field, GroupField, ListField, MapField } from "../src/fields.ts";
 import { COLOUR_IDS } from "../src/tubeChart.ts";
-import { BLOCK_KINDS, BLOCK_PROPS, EFF_SECTIONS, SECTION_STYLES, SECTION_TYPES, TUBE_SECTIONS } from "../src/blocks.ts";
+import { LIBRARY_FIELD, LIBRARY_KEY, NOTES_FIELD, NOTES_KEY } from "../src/library.ts";
+import { LANDING_FIELD, LANDING_KEY } from "../src/landing.ts";
+import { ABOUT_SECTIONS, APPLICATIONS_SECTIONS, BLOCK_KINDS, BLOCK_PROPS, BLOG_PAGE_SECTIONS, CONTACT_SECTIONS, EFF_SECTIONS, PRINTING_SECTIONS, SECTION_LOOK, SECTION_STYLES, SECTION_TYPES, TUBE_SECTIONS } from "../src/blocks.ts";
 import { effFields } from "../src/effervescent.ts";
 import { SLIDER_FIELD } from "../src/slider.ts";
 import { FONTS_FIELD } from "../src/fonts.ts";
@@ -69,6 +71,11 @@ const defs: Def[] = [
     },
   },
   { key: "page.home.layout", label: "Home: section order", data: json("content/home-layout.json") },
+  // Phase 4: the editors' shared library (console only; the site never reads it).
+  { key: LIBRARY_KEY, label: "Editor library: slide templates, saved sections, style presets", data: { slides: [], sections: [], styles: [] } },
+  // Phase 7: comments on sections and publish requests (console only).
+  { key: NOTES_KEY, label: "Editor notes: comments and publish requests", data: { notes: [] } },
+  { key: LANDING_KEY, label: "Landing pages (made in the visual editor)", data: { pages: [] } },
   {
     key: "page.home.hero",
     label: "Home: hero slideshow",
@@ -171,6 +178,7 @@ const defs: Def[] = [
     label: "Printing technologies",
     data: {
       ...json("content/printing.json"),
+      layout: json("content/printing-layout.json"),
       images: {
         bgLight: await img("/images/printing/bg-light.webp"),
         bgNavy: await img("/images/printing/bg-navy.webp"),
@@ -184,23 +192,24 @@ const defs: Def[] = [
   {
     key: "page.about",
     label: "About Arapoush",
-    data: { ...json("content/about.json"), images: { poster: await img("/images/about/hero-poster.webp") } },
+    data: { ...json("content/about.json"), images: { poster: await img("/images/about/hero-poster.webp") }, layout: json("content/about-layout.json") },
   },
   {
     key: "page.applications",
     label: "Applications by industry",
-    data: json("content/applications.json"),
+    data: { ...json("content/applications.json"), layout: json("content/applications-layout.json") },
   },
   {
     key: "page.blog",
     label: "Blog: page texts (posts are in the blog section)",
-    data: json("content/blog.json"),
+    data: { ...json("content/blog.json"), layout: json("content/blog-layout.json") },
   },
   {
     key: "page.contact",
     label: "Contact page",
     data: {
       ...json("content/contact.json"),
+      layout: json("content/contact-layout.json"),
       images: {
         hero: await img("/images/contact/building.webp"),
         places: [
@@ -324,6 +333,7 @@ function layoutSections(g: GroupField, builtIns: readonly string[]): GroupField 
         type: { kind: "enum", values: [...builtIns, ...BLOCK_KINDS], label: "Section type" },
         style: { kind: "enum", values: SECTION_STYLES, label: "Style" },
         props: BLOCK_PROPS,
+        look: SECTION_LOOK,
       },
     },
   };
@@ -464,7 +474,14 @@ function extend(key: string, g: GroupField): GroupField {
   }
   if (key === "product.tube.catalogue") return tubeCatalogue(g);
   if (key === "product.parts") return partsLibrary(g);
-  if (key === "page.applications") return applicationsPage(g);
+  if (key === "page.applications") return layoutSections(applicationsPage(g), Object.keys(APPLICATIONS_SECTIONS));
+  if (key === LIBRARY_KEY) return LIBRARY_FIELD;
+  if (key === NOTES_KEY) return NOTES_FIELD;
+  if (key === LANDING_KEY) return LANDING_FIELD;
+  if (key === "page.about") return layoutSections(g, Object.keys(ABOUT_SECTIONS));
+  if (key === "page.printing") return layoutSections(g, Object.keys(PRINTING_SECTIONS));
+  if (key === "page.contact") return layoutSections(g, Object.keys(CONTACT_SECTIONS));
+  if (key === "page.blog") return layoutSections(g, Object.keys(BLOG_PAGE_SECTIONS));
   if (key === "product.tube.page") return tubePage(g);
   if (key === "product.effervescent.page") return effPage(g);
   // Slider builder and site fonts: not in the seed (entries without them read the designed defaults).
@@ -477,7 +494,7 @@ function extend(key: string, g: GroupField): GroupField {
     ...g,
     fields: {
       ...g.fields,
-      sections: { ...sections, label: "Sections", of: { ...item, fields: { ...item.fields, type: { kind: "enum", values: [...SECTION_TYPES, ...BLOCK_KINDS], label: "Section type" }, props: BLOCK_PROPS } } },
+      sections: { ...sections, label: "Sections", of: { ...item, fields: { ...item.fields, type: { kind: "enum", values: [...SECTION_TYPES, ...BLOCK_KINDS], label: "Section type" }, props: BLOCK_PROPS, look: SECTION_LOOK } } },
     },
   };
 }

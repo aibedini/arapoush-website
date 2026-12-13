@@ -50,6 +50,8 @@ export const BACKFILL: { type: string; paths: string[] }[] = [
   { type: "page.about", paths: ["/story/ghost"] },
   // 2026-12-07: the home stat figures (20+, 500+, 2B+, 99%) became content, editable in the console.
   { type: "page.home.partners", paths: [0, 1, 2, 3].flatMap((i) => [`/partners/stats[${i}]/value`, `/partners/stats[${i}]/suffix`]) },
+  // 2026-12-13 (editors phase 3): section order, visibility and look of the other pages, for the visual editor.
+  ...["page.printing", "page.about", "page.applications", "page.blog", "page.contact"].map((type) => ({ type, paths: ["/layout"] })),
 ];
 
 /**

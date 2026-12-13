@@ -1,0 +1,15 @@
+{
+  "$comment": "Blog page: section order, visibility and look (OPEX: page.blog → layout; visual editor). Built-in sections are listed below; page-builder blocks can go anywhere with their own props. `closing` is the shared closing call to action (hidden = footer only).",
+  "sections": [
+    {
+      "id": "list",
+      "type": "list",
+      "enabled": true
+    },
+    {
+      "id": "closing",
+      "type": "closing",
+      "enabled": false
+    }
+  ]
+}

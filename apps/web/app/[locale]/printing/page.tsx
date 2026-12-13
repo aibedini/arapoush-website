@@ -19,6 +19,9 @@ import { getPrinting, t } from "@/lib/printing";
 import { ensureContent } from "@/lib/content";
 import { editMode } from "@/lib/content/edit";
 import EditScope from "@/components/opex/EditScope";
+import PageSections, { closingOn } from "@/components/sections/frame/PageSections";
+import { getPageLayout } from "@/lib/pageLayouts";
+import { PRINTING_SECTIONS } from "@arapoush/schema";
 
 const PATH = printingPath;
 type Params = Promise<{ locale: string }>;
@@ -44,6 +47,7 @@ export default async function PrintingPage({ params }: { params: Params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const layout = getPageLayout("printing");
   const p = getPrinting();
 
   return (
@@ -56,16 +60,21 @@ export default async function PrintingPage({ params }: { params: Params }) {
       <Header t={dict} locale={locale} path={PATH} />
       <EditScope on={edit} entry="page.printing" label="صفحهٔ چاپ">
       <main id="main" className={styles.page}>
-          <PrintHero c={p.hero} locale={locale} images={dict.media.printing} />
-          <TechExplorer c={p.tech} locale={locale} contact={dict.site.contact} />
-          <SelectionGuide c={p.guide} techs={p.tech.items} locale={locale} images={dict.media.printing} contact={dict.site.contact} />
-          <SampleCarousel c={p.samples} techs={p.tech.items} locale={locale} />
-          <Downloads c={p.downloads} locale={locale} images={dict.media.printing} contact={dict.site.contact} />
-          <Comparison c={p.compare} techs={p.tech.items} locale={locale} contact={dict.site.contact} />
-          <PrintCta c={p.cta} locale={locale} images={dict.media.printing} contact={dict.site.contact} />
+          <PageSections layout={layout} defs={PRINTING_SECTIONS} entry="page.printing" edit={edit} t={dict} locale={locale} render={(sec) => {
+            switch (sec.type) {
+              case "hero": return <PrintHero c={p.hero} locale={locale} images={dict.media.printing} />;
+              case "tech": return <TechExplorer c={p.tech} locale={locale} contact={dict.site.contact} />;
+              case "guide": return <SelectionGuide c={p.guide} techs={p.tech.items} locale={locale} images={dict.media.printing} contact={dict.site.contact} />;
+              case "samples": return <SampleCarousel c={p.samples} techs={p.tech.items} locale={locale} />;
+              case "downloads": return <Downloads c={p.downloads} locale={locale} images={dict.media.printing} contact={dict.site.contact} />;
+              case "compare": return <Comparison c={p.compare} techs={p.tech.items} locale={locale} contact={dict.site.contact} />;
+              case "cta": return <PrintCta c={p.cta} locale={locale} images={dict.media.printing} contact={dict.site.contact} />;
+              default: return null;
+            }
+          }} />
         </main>
       </EditScope>
-      <ContactCTA t={dict} locale={locale} footerOnly />
+      <ContactCTA t={dict} locale={locale} footerOnly={!closingOn(layout)} />
       <Reveals />
       <TouchFeedback />
       <Drift />

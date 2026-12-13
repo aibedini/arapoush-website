@@ -1,3 +1,4 @@
+import { readLook } from "../look.ts";
 import { isBlockKind, TUBE_SECTIONS, type BlockProps, type LayoutSection, type PageSectionDef } from "@arapoush/schema";
 
 export type TubeSection = LayoutSection & { style?: string };
@@ -27,7 +28,8 @@ export function normalizeLayout(raw: unknown[], SECTIONS: Record<string, PageSec
     const styles: readonly string[] = builtIn ? SECTIONS[type]!.styles : [];
     const style = styles.includes(String(s.style)) ? String(s.style) : styles[0];
     const props = s.props && typeof s.props === "object" && !Array.isArray(s.props) ? (s.props as BlockProps) : undefined;
-    return [{ id, type, enabled: s.enabled !== false || (always && type === keep.type), ...(style ? { style } : {}), ...(props ? { props } : {}) }];
+    const look = readLook(s.look);
+    return [{ id, type, enabled: s.enabled !== false || (always && type === keep.type), ...(style ? { style } : {}), ...(props ? { props } : {}), ...(look ? { look } : {}) }];
   });
   if (!out.some((s) => s.type === keep.type)) out.splice(Math.min(at, out.length), 0, keep);
   return out;

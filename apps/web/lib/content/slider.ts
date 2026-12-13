@@ -1,4 +1,4 @@
-import { ctaButtonsOf, pickLocale, sliderOf, SLIDER_DEFAULTS, type ButtonSettings, type FontSettings, type Slide, type SliderSettings } from "@arapoush/schema";
+import { ctaButtonsOf, pickLocale, slideLive, sliderOf, SLIDER_DEFAULTS, type ButtonSettings, type FontSettings, type Slide, type SliderSettings } from "@arapoush/schema";
 import type { Locale } from "@/lib/i18n/config";
 import { entryOrSnapshot } from "./index";
 
@@ -15,7 +15,8 @@ export function getSlider(locale: Locale): HeroSlider {
   const raw = { ...stored, slides: (stored.slides ?? []).map((s) => ({ ...s, ctas: { ...(s.ctas ?? {}), buttons: ctaButtonsOf(s.ctas) } })) };
   const picked = pickLocale<typeof raw>(raw, locale);
   const slides = (picked.slides ?? [])
-    .filter((s) => s.enabled !== false)
+    // Hidden, outside its schedule, or not for this language (phase 6). The page is rebuilt at least hourly.
+    .filter((s) => slideLive(s, locale))
     .map((s) => (locale === "fa" && s.background?.imageRtl ? { ...s, background: { ...s.background, image: s.background.imageRtl } } : s));
   return { settings: { ...SLIDER_DEFAULTS, ...stripEmpty(picked.settings ?? {}) }, slides };
 }
