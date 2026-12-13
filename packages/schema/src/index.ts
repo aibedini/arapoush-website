@@ -22,6 +22,7 @@ export * from "./tubeChart.ts";
 export * from "./blog.ts";
 export * from "./translate.ts";
 export * from "./slider.ts";
+export * from "./library.ts";
 export * from "./fonts.ts";
 export * from "./buttons.ts";
 export * from "./effervescent.ts";

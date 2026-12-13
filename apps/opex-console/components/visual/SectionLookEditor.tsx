@@ -1,7 +1,7 @@
 "use client";
 
-import { SECTION_SPACES, type SectionLook, type SectionSpace } from "@arapoush/schema";
-import { DesktopTower, DeviceMobile, DeviceTablet, ImageSquare, X } from "@phosphor-icons/react";
+import { LOOK_PRESETS, SECTION_SPACES, type SectionLook, type SectionSpace, type StylePreset } from "@arapoush/schema";
+import { BookmarkSimple, DesktopTower, DeviceMobile, DeviceTablet, ImageSquare, X } from "@phosphor-icons/react";
 
 export type Device = "desktop" | "tablet" | "mobile";
 
@@ -57,7 +57,22 @@ export function lookBadges(look: SectionLook | undefined): string[] {
  * section is hidden. Space is edited for the device the editor shows (tablet and mobile override
  * desktop), so what you set is what you see.
  */
-export function SectionLookEditor({ look, onChange, device, canEdit, onPickImage }: { look: SectionLook | undefined; onChange: (look: SectionLook | undefined) => void; device: Device; canEdit: boolean; onPickImage?: () => void }) {
+export function SectionLookEditor({
+  look,
+  onChange,
+  device,
+  canEdit,
+  onPickImage,
+  presets,
+}: {
+  look: SectionLook | undefined;
+  onChange: (look: SectionLook | undefined) => void;
+  device: Device;
+  canEdit: boolean;
+  onPickImage?: () => void;
+  /** Style presets saved by the team (phase 4); the built-in ones always show. */
+  presets?: { saved: StylePreset[]; save: (look: SectionLook) => void; remove: (id: string) => void };
+}) {
   const l = look ?? {};
   const set = (patch: Partial<SectionLook>) => onChange(cleanLook({ ...l, ...patch }));
   const spaceOf = (k: "spaceBefore" | "spaceAfter") => (device === "desktop" ? l[k] : l[device]?.[k]);
@@ -73,6 +88,29 @@ export function SectionLookEditor({ look, onChange, device, canEdit, onPickImage
   return (
     <fieldset className="look-editor" disabled={!canEdit}>
       <legend>ظاهر بخش</legend>
+
+      <div className="look-row">
+        <span className="small look-label" id="look-presets">سبک‌های آماده</span>
+        <span className="look-presets" role="group" aria-labelledby="look-presets">
+          {[...LOOK_PRESETS, ...(presets?.saved ?? [])].map((p) => (
+            <span key={p.id} className="look-preset">
+              <button type="button" className="btn ghost sm" onClick={() => onChange(cleanLook({ ...p.look, anchor: l.anchor, hideOn: l.hideOn, hideLocales: l.hideLocales }))}>
+                {p.name}
+              </button>
+              {presets?.saved.some((x) => x.id === p.id) && (
+                <button type="button" className="btn ghost icon-btn sm" aria-label={`حذف سبک «${p.name}»`} onClick={() => presets.remove(p.id)}>
+                  <X size={12} aria-hidden />
+                </button>
+              )}
+            </span>
+          ))}
+          {presets && look && (
+            <button type="button" className="btn ghost sm" onClick={() => presets.save(look)}>
+              <BookmarkSimple size={14} aria-hidden /> ذخیرهٔ این ظاهر
+            </button>
+          )}
+        </span>
+      </div>
 
       <div className="look-row">
         <span className="small look-label" id="look-bg">رنگ پس‌زمینه</span>

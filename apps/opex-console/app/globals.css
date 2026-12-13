@@ -1084,3 +1084,89 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
   color: var(--accent);
   white-space: nowrap;
 }
+.look-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.look-preset {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Phase 4: slide templates and saved sections */
+.sl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin-block-end: 16px;
+}
+.sl-saved {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.sl-tile {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: block;
+  inline-size: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.sl-tile:hover,
+.sl-tile:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.sl-thumb {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  aspect-ratio: 16 / 9;
+  padding: 10px;
+  overflow: hidden;
+}
+.sl-thumb img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.sl-thumb-title {
+  position: relative;
+  font-weight: 700;
+  font-size: 14px;
+}
+.sl-name {
+  position: relative;
+  justify-self: start;
+  font-size: 12px;
+  background: #ffffffe6;
+  color: #1e1e1e;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.lib-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.lib-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.lib-list li > button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+}

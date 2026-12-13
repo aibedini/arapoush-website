@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ANCHORS, BUILTIN_FONTS, LAYER_ANIMATIONS, newLayer, newSlide, SLIDE_TRANSITIONS, SLIDER_DEFAULTS, sliderOf, type Device, type FontSettings, type Layer, type LayerKind, type Slide, type Slider } from "@arapoush/schema";
+import { ANCHORS, BUILTIN_FONTS, LAYER_ANIMATIONS, newLayer, SLIDE_TRANSITIONS, SLIDER_DEFAULTS, sliderOf, type Device, type FontSettings, type Layer, type LayerKind, type Slide, type Slider } from "@arapoush/schema";
 import {
   ArrowCounterClockwise,
   ArrowClockwise,
@@ -34,6 +34,7 @@ import {
   Square,
   TextT,
   Trash,
+  BookmarkSimple,
 } from "@phosphor-icons/react";
 import { previewSrc } from "@/lib/api";
 import { Colour, MediaField, Num, Pick, Row, Seg, Texts, Toggle } from "./fields";
@@ -42,6 +43,7 @@ import { LivePreview } from "./LivePreview";
 import { LayerMenu, type MenuAction } from "./LayerMenu";
 import { Stage } from "./Stage";
 import { ButtonsPanel } from "./ButtonsPanel";
+import { SlideLibrary, type SlideLibraryApi } from "./SlideLibrary";
 import { useFeedback } from "@/components/ux/Feedback";
 import { ShortcutHelp, type Shortcut } from "@/components/ux/ShortcutHelp";
 
@@ -74,6 +76,8 @@ type Props = {
   fonts?: FontSettings;
   /** When the draft was last saved (the exact preview reloads then). */
   savedAt?: Date | null;
+  /** The shared library (slide templates saved by the team). */
+  library?: SlideLibraryApi;
 };
 
 /**
@@ -81,7 +85,7 @@ type Props = {
  * and the selected element's settings on the end side. Every value can differ per device
  * (desktop → tablet → mobile cascade); a dot marks what this device changes.
  */
-export function SliderStudio({ data, onChange, canEdit, fonts, savedAt }: Props) {
+export function SliderStudio({ data, onChange, canEdit, fonts, savedAt, library }: Props) {
   const stored = !!(data.slider as Slider | undefined)?.slides?.length;
   const slider = useMemo(() => sliderOf(data as Parameters<typeof sliderOf>[0]), [data]);
   const slides = useMemo(() => slider.slides ?? [], [slider]);
@@ -258,11 +262,23 @@ export function SliderStudio({ data, onChange, canEdit, fonts, savedAt }: Props)
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const addSlide = () => {
-    const s = newSlide(uniqueKey("slide", slides.map((x) => x.key)));
-    commit({ ...slider, slides: [...slides, s] });
+  const [picking, setPicking] = useState(false);
+  /** «اسلاید تازه» opens the templates; the new slide goes after the current one. */
+  const addSlide = () => setPicking(true);
+  const addSlideFrom = (make: (key: string) => Slide) => {
+    const s = make(uniqueKey("slide", slides.map((x) => x.key)));
+    const list = [...slides];
+    list.splice(slide ? slides.indexOf(slide) + 1 : list.length, 0, s);
+    commit({ ...slider, slides: list });
     setSlideKey(s.key);
-    setTarget({ kind: "copy" });
+    setTarget({ kind: s.copy?.hidden ? "slide" : "copy" });
+    setPicking(false);
+  };
+  const saveToLibrary = (s: Slide) => {
+    if (!library) return;
+    const name = s.name ?? (L(s.copy?.title, "fa").split("\n")[0] || s.key);
+    library.save(clone(s), name);
+    toast(`«${name}» در کتابخانه ذخیره شد؛ از «اسلاید تازه» در دسترس است.`, { tone: "ok" });
   };
   const duplicateSlide = (s: Slide) => {
     const c = { ...clone(s), key: uniqueKey(`${s.key}-copy`, slides.map((x) => x.key)), name: `${s.name ?? s.key} (کپی)` };
@@ -320,6 +336,7 @@ export function SliderStudio({ data, onChange, canEdit, fonts, savedAt }: Props)
             </button>
           )}
         </div>
+      <SlideLibrary open={picking} onClose={() => setPicking(false)} onPick={addSlideFrom} library={library} canEdit={canEdit} />
       </div>
     );
   }
@@ -731,6 +748,11 @@ export function SliderStudio({ data, onChange, canEdit, fonts, savedAt }: Props)
                       <button type="button" onClick={() => duplicateSlide(s)} aria-label="کپی">
                         <CopyIcon size={13} />
                       </button>
+                      {library && (
+                        <button type="button" onClick={() => saveToLibrary(s)} aria-label="ذخیره در کتابخانه" title="ذخیره در کتابخانه">
+                          <BookmarkSimple size={13} />
+                        </button>
+                      )}
                       <button type="button" onClick={() => removeSlide(s)} disabled={slides.length < 2} aria-label="حذف">
                         <Trash size={13} />
                       </button>
@@ -884,6 +906,7 @@ export function SliderStudio({ data, onChange, canEdit, fonts, savedAt }: Props)
           <div className="ss-fields">{inspector}</div>
         </aside>
       </div>
+      <SlideLibrary open={picking} onClose={() => setPicking(false)} onPick={addSlideFrom} library={library} canEdit={canEdit} />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { mergeLocales } from "../src/localize.ts";
 import { applyOverrides } from "../src/overrides.ts";
 import type { ContentType, Field, GroupField, ListField, MapField } from "../src/fields.ts";
 import { COLOUR_IDS } from "../src/tubeChart.ts";
+import { LIBRARY_FIELD, LIBRARY_KEY } from "../src/library.ts";
 import { ABOUT_SECTIONS, APPLICATIONS_SECTIONS, BLOCK_KINDS, BLOCK_PROPS, BLOG_PAGE_SECTIONS, CONTACT_SECTIONS, EFF_SECTIONS, PRINTING_SECTIONS, SECTION_LOOK, SECTION_STYLES, SECTION_TYPES, TUBE_SECTIONS } from "../src/blocks.ts";
 import { effFields } from "../src/effervescent.ts";
 import { SLIDER_FIELD } from "../src/slider.ts";
@@ -69,6 +70,8 @@ const defs: Def[] = [
     },
   },
   { key: "page.home.layout", label: "Home: section order", data: json("content/home-layout.json") },
+  // Phase 4: the editors' shared library (console only; the site never reads it).
+  { key: LIBRARY_KEY, label: "Editor library: slide templates, saved sections, style presets", data: { slides: [], sections: [], styles: [] } },
   {
     key: "page.home.hero",
     label: "Home: hero slideshow",
@@ -468,6 +471,7 @@ function extend(key: string, g: GroupField): GroupField {
   if (key === "product.tube.catalogue") return tubeCatalogue(g);
   if (key === "product.parts") return partsLibrary(g);
   if (key === "page.applications") return layoutSections(applicationsPage(g), Object.keys(APPLICATIONS_SECTIONS));
+  if (key === LIBRARY_KEY) return LIBRARY_FIELD;
   if (key === "page.about") return layoutSections(g, Object.keys(ABOUT_SECTIONS));
   if (key === "page.printing") return layoutSections(g, Object.keys(PRINTING_SECTIONS));
   if (key === "page.contact") return layoutSections(g, Object.keys(CONTACT_SECTIONS));

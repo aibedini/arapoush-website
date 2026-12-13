@@ -49,6 +49,17 @@ saves its draft on its own 1.5 s after the last change; the bar shows «در ح�
 Motion and the sections' own design are not editable on purpose: they keep the design, RTL and the
 Lighthouse scores intact.
 
+**Library (phase 4):** the team's shared templates, kept in the `console.library` entry (the site
+never reads it; each change is saved and published at once).
+
+- Slider: «اسلاید تازه» opens built-in templates (simple, dark with button, centred, big headline
+  with layers) and the slides saved with «ذخیره در کتابخانه» on a slide's row. A new slide goes
+  after the current one.
+- Visual editor: «افزودن بخش» has three tabs: a new block, a block saved to the library (from a
+  block's row: «ذخیره در کتابخانه»), or a copy of a block on another page. Copies are independent.
+- «ظاهر بخش» starts with style presets (navy, cream with space, boxed, tight) and the team's own
+  («ذخیرهٔ این ظاهر»). A preset keeps the section's anchor and hiding.
+
 **Page layouts:** each page keeps its order in its entry: `page.home.layout` → `sections`,
 `product.tube.page`, `product.effervescent.page`, `page.printing`, `page.about`,
 `page.applications`, `page.blog` and `page.contact` → `layout.sections` (seed files

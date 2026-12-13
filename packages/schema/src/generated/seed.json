@@ -446,6 +446,11 @@
    }
   ]
  },
+ "console.library": {
+  "slides": [],
+  "sections": [],
+  "styles": []
+ },
  "page.home.hero": {
   "hero": {
    "label": {

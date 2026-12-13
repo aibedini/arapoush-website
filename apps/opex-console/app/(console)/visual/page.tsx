@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClockCounterClockwise, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
+import { BookmarkSimple, ClockCounterClockwise, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
 import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, fieldAt, getAt, isBlockKind, isLockedPath, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type Field, type GroupField, type LayoutSection } from "@arapoush/schema";
 import { AiTranslateButton, type TranslateTarget } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
@@ -15,6 +15,8 @@ import { HistoryPanel } from "@/components/publish/HistoryPanel";
 import { useFeedback } from "@/components/ux/Feedback";
 import { ShortcutHelp, type Shortcut } from "@/components/ux/ShortcutHelp";
 import { SectionLookEditor, lookBadges, type Device } from "@/components/visual/SectionLookEditor";
+import { AddSection, type OtherPage } from "@/components/visual/AddSection";
+import { libraryId, useLibrary } from "@/lib/useLibrary";
 
 type Doc = { schema: GroupField; data: Record<string, unknown>; rev: string | null; published: string | null; draft: string | null };
 /** `layout`: pages whose sections can be ordered, hidden, restyled and mixed with blocks (PAGE_LAYOUTS). */
@@ -295,14 +297,41 @@ export default function Visual() {
     next.splice(j, 0, it!);
     setSections(next);
   };
-  const addBlock = (kind: BlockKind, at: number) => {
+  /** Puts a block at `at`: a new one, a saved one or a copy from another page (phase 4). */
+  const insertBlock = (block: Pick<LayoutSection, "type" | "props" | "look">, at: number) => {
+    const kind = block.type;
     let n = 1;
     while (sections.some((s) => s.id === `${kind}-${n}`)) n++;
+    const id = `${kind}-${n}`;
     const next = [...sections];
-    next.splice(at, 0, newBlock(kind, `${kind}-${n}`));
+    next.splice(at, 0, { id, type: kind, enabled: true, ...(block.props ? { props: block.props } : {}), ...(block.look ? { look: block.look } : {}) });
     setSections(next);
-    setSelected({ section: `${kind}-${n}`, entry: L!.entry });
+    setSelected({ section: id, entry: L!.entry });
     setAdding(null);
+  };
+  const addBlock = (kind: BlockKind, at: number) => insertBlock(newBlock(kind, kind), at);
+  const library = useLibrary();
+  const [others, setOthers] = useState<OtherPage[] | null>(null);
+  useEffect(() => setOthers(null), [page]);
+  const loadOthers = async () => {
+    const list = await Promise.all(
+      PAGES.filter((p) => p.layout && p.key !== page.key).map(async (p) => {
+        const def = PAGE_LAYOUTS[p.layout!];
+        try {
+          const r = await api<{ draft: { data: Record<string, unknown> } | null }>(`/v1/manage/entries/${encodeURIComponent(def.entry)}`);
+          const list = (getAt(r.draft?.data ?? {}, def.path) as LayoutSection[] | undefined) ?? [];
+          return { key: p.key, label: p.label, blocks: list.filter((s) => isBlockKind(s.type)) };
+        } catch {
+          return { key: p.key, label: p.label, blocks: [] };
+        }
+      }),
+    );
+    setOthers(list);
+  };
+  const saveSection = (s: LayoutSection) => {
+    const name = (s.props?.title as Record<string, string> | undefined)?.fa || BLOCKS[s.type as BlockKind]?.label || s.type;
+    void library.update((l) => ({ ...l, sections: [...l.sections, { id: libraryId("section"), name, section: { type: s.type as BlockKind, ...(s.props ? { props: structuredClone(s.props) } : {}), ...(s.look ? { look: structuredClone(s.look) } : {}) } }] }));
+    toast(`«${name}» در کتابخانه ذخیره شد؛ در «افزودن بخش» هر صفحه در دسترس است.`, { tone: "ok" });
   };
   const [drag, setDrag] = useState<number | null>(null);
   const device: Device = width <= 390 ? "mobile" : width <= 768 ? "tablet" : "desktop";
@@ -536,6 +565,11 @@ export default function Visual() {
                               >
                                 <Copy size={15} aria-hidden />
                               </button>
+                              {library.lib && (
+                                <button type="button" className="btn ghost icon-btn sm" aria-label="ذخیره در کتابخانه" title="ذخیره در کتابخانه" onClick={() => saveSection(s)}>
+                                  <BookmarkSimple size={15} aria-hidden />
+                                </button>
+                              )}
                               <button type="button" className="btn ghost icon-btn sm danger" aria-label="حذف" onClick={() => (setSections(sections.filter((_, j) => j !== i)), toast("بخش حذف شد.", { undo }))}>
                                 <Trash size={15} aria-hidden />
                               </button>
@@ -624,7 +658,27 @@ export default function Visual() {
                 </label>
               )}
               {selSection && L && (
-                <SectionLookEditor key={`${selSection.id}-${device}`} look={selSection.look} device={device} canEdit={edit} onChange={(look) => setLook(selSection.id, look)} onPickImage={() => setLookImage(selSection.id)} />
+                <SectionLookEditor
+                  key={`${selSection.id}-${device}`}
+                  look={selSection.look}
+                  device={device}
+                  canEdit={edit}
+                  onChange={(look) => setLook(selSection.id, look)}
+                  onPickImage={() => setLookImage(selSection.id)}
+                  presets={
+                    library.lib
+                      ? {
+                          saved: library.lib.styles,
+                          save: (look) => {
+                            const name = `سبک ${(library.lib!.styles.length + 1).toLocaleString("fa")}`;
+                            void library.update((l) => ({ ...l, styles: [...l.styles, { id: libraryId("style"), name, look: structuredClone(look) }] }));
+                            toast(`«${name}» ذخیره شد.`, { tone: "ok" });
+                          },
+                          remove: (id) => void library.update((l) => ({ ...l, styles: l.styles.filter((x) => x.id !== id) })),
+                        }
+                      : undefined
+                  }
+                />
               )}
               {Object.entries(inspector.schema.fields).map(([k, f]) => {
                 const value = (draftInspector ?? inspector.value)[k];
@@ -646,7 +700,17 @@ export default function Visual() {
         </aside>
       </div>
 
-      <Dialog open={adding !== null} onClose={() => setAdding(null)} title="افزودن بخش" wide>
+      <AddSection
+        open={adding !== null}
+        onClose={() => setAdding(null)}
+        saved={library.lib?.sections ?? []}
+        onAdd={(b) => adding !== null && insertBlock(b, adding)}
+        onRemoveSaved={(id) => void library.update((l) => ({ ...l, sections: l.sections.filter((x) => x.id !== id) }))}
+        others={others}
+        onLoadOthers={() => void loadOthers()}
+        labelOf={(t) => BLOCKS[t as BlockKind]?.label ?? t}
+        canEdit={edit}
+      >
         <div className="block-grid">
           {BLOCK_KINDS.map((k) => {
             const b = BLOCKS[k];
@@ -659,7 +723,7 @@ export default function Visual() {
             );
           })}
         </div>
-      </Dialog>
+      </AddSection>
       <PublishReview
         open={review}
         onClose={() => setReview(false)}
