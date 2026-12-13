@@ -11,7 +11,7 @@ import { useEntry } from "@/lib/useEntry";
 /** Slider builder for the home hero (`page.home.hero` → `slider`). */
 export default function SliderPage() {
   const me = useMe();
-  const e = useEntry("page.home.hero");
+  const e = useEntry("page.home.hero", { autosave: 1500 });
   const site = useApi<{ draft: { data: { fonts?: FontSettings } } | null }>("/v1/manage/entries/global.site");
   if (e.view.error) return <ErrorNote error={e.view.error} />;
   return (
@@ -28,7 +28,7 @@ export default function SliderPage() {
         <Loading rows={10} />
       ) : (
         <>
-          <EntryBar e={e} type="page.home.hero" />
+          <EntryBar e={e} type="page.home.hero" label="اسلایدر صفحهٔ اصلی" />
           <SliderStudio data={e.data} onChange={e.setData} canEdit={canWrite(me)} fonts={site.data?.draft?.data.fonts} />
         </>
       )}

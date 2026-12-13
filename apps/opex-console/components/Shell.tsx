@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, onStepUp, setCsrf } from "@/lib/api";
+import { FeedbackProvider } from "@/components/ux/Feedback";
 import { can, MeContext, type Me } from "@/lib/hooks";
 import { ROLE } from "@/lib/fa";
 import { Dialog, ErrorNote, Loading } from "./ui";
@@ -297,7 +298,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
         <main className="main" id="main">
-          {children}
+          <FeedbackProvider>{children}</FeedbackProvider>
         </main>
       </div>
       <StepUp />

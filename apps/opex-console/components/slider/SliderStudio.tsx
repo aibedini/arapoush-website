@@ -26,11 +26,23 @@ import { Colour, MediaField, Num, Pick, Row, Seg, Texts, Toggle } from "./fields
 import { clone, DEVICE_LABEL, L, overridden, read, reset, uniqueKey, updateLayer, updateSlide, write, type Target } from "./model";
 import { Stage } from "./Stage";
 import { ButtonsPanel } from "./ButtonsPanel";
+import { useFeedback } from "@/components/ux/Feedback";
+import { ShortcutHelp, type Shortcut } from "@/components/ux/ShortcutHelp";
 
 const TRANSITION_LABEL: Record<string, string> = { inherit: "مثل تنظیمات اسلایدر", wipe: "پرده‌ای (طراحی فعلی)", fade: "محو شدن", slide: "کشویی", zoom: "زوم", circle: "دایره‌ای", curtain: "باز شدن از وسط", none: "بدون ترنزیشن" };
 const ANIM_LABEL: Record<string, string> = { none: "بدون انیمیشن", fade: "محو", up: "از پایین", down: "از بالا", start: "از ابتدا (کنار متن)", end: "از انتها", zoom: "زوم", mask: "آشکار شدن" };
 const KIND_LABEL: Record<LayerKind, string> = { text: "متن", image: "تصویر", button: "دکمه", shape: "شکل" };
 const KIND_ICON: Record<LayerKind, React.ReactNode> = { text: <TextT size={16} />, image: <ImageIcon size={16} />, button: <Rectangle size={16} />, shape: <Square size={16} /> };
+/** The builder's keyboard shortcuts (listed by «?»). */
+export const SLIDER_SHORTCUTS: Shortcut[] = [
+  { keys: ["Ctrl+Z"], label: "واگرد" },
+  { keys: ["Ctrl+Shift+Z", "Ctrl+Y"], label: "انجام دوباره" },
+  { keys: ["←", "→", "↑", "↓"], label: "جابه‌جایی لایهٔ انتخاب‌شده (نیم درصد)" },
+  { keys: ["Shift+جهت"], label: "جابه‌جایی با گام بزرگ‌تر (۵ درصد)" },
+  { keys: ["Delete", "Backspace"], label: "حذف لایهٔ انتخاب‌شده" },
+  { keys: ["Ctrl+D"], label: "رونوشت لایه" },
+  { keys: ["?"], label: "همین فهرست" },
+];
 const ANCHOR_ARROW = ["↖", "↑", "↗", "←", "•", "→", "↙", "↓", "↘"];
 
 type Props = {
@@ -59,6 +71,7 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
   const past = useRef<Slider[]>([]);
   const future = useRef<Slider[]>([]);
   const [, bump] = useState(0);
+  const { toast } = useFeedback();
 
   const slide = slides.find((s) => s.key === slideKey) ?? slides[0];
   const slideIndex = slide ? slides.indexOf(slide) : -1;
@@ -118,7 +131,7 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
       if (mod && e.key.toLowerCase() === "z") return e.preventDefault(), e.shiftKey ? redo() : undo();
       if (mod && e.key.toLowerCase() === "y") return e.preventDefault(), redo();
       if (!canEdit || !slide) return;
-      if (layer && (e.key === "Delete" || e.key === "Backspace")) return e.preventDefault(), setLayer(layer.key, () => null), setTarget({ kind: "slide" });
+      if (layer && (e.key === "Delete" || e.key === "Backspace")) return e.preventDefault(), removeLayer(layer);
       if (layer && mod && e.key.toLowerCase() === "d") return e.preventDefault(), duplicateLayer(layer);
       const step = e.shiftKey ? 5 : 0.5;
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
@@ -159,15 +172,22 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
     [list[i], list[j]] = [list[j]!, list[i]!];
     commit({ ...slider, slides: list });
   };
+  /** Deletes at once; the notice offers «برگردان» (one undo step), so nothing is asked first. */
   const removeSlide = (s: Slide) => {
-    if (slides.length < 2 || !confirm(`اسلاید «${s.name ?? s.key}» حذف شود؟`)) return;
+    if (slides.length < 2) return;
     commit({ ...slider, slides: slides.filter((x) => x !== s) });
+    toast(`اسلاید «${s.name ?? s.key}» حذف شد.`, { undo });
   };
   const addLayer = (kind: LayerKind) => {
     if (!slide) return;
     const l = newLayer(kind, uniqueKey(kind, (slide.layers ?? []).map((x) => x.key)));
     setSlide({ ...slide, layers: [...(slide.layers ?? []), l] });
     setTarget({ kind: "layer", key: l.key });
+  };
+  const removeLayer = (l: Layer) => {
+    setLayer(l.key, () => null);
+    setTarget({ kind: "slide" });
+    toast(`لایهٔ «${l.name ?? KIND_LABEL[l.kind]}» حذف شد.`, { undo });
   };
   const duplicateLayer = (l: Layer) => {
     if (!slide) return;
@@ -490,6 +510,7 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
           <button type="button" className="btn sm ghost" onClick={redo} disabled={!future.current.length} title="انجام دوباره (Ctrl+Shift+Z)">
             <ArrowClockwise size={16} aria-hidden /> <span className="sr-only">انجام دوباره</span>
           </button>
+          <ShortcutHelp title="میان‌برهای اسلایدساز" shortcuts={SLIDER_SHORTCUTS} />
           <button type="button" className="btn sm" aria-pressed={target.kind === "settings"} onClick={() => setTarget({ kind: "settings" })}>
             تنظیمات اسلایدر
           </button>
@@ -581,7 +602,7 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
                       <button type="button" onClick={() => duplicateLayer(l)} aria-label="کپی">
                         <CopyIcon size={13} />
                       </button>
-                      <button type="button" onClick={() => (setLayer(l.key, () => null), setTarget({ kind: "slide" }))} aria-label="حذف">
+                      <button type="button" onClick={() => removeLayer(l)} aria-label="حذف">
                         <Trash size={13} />
                       </button>
                     </span>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ctaButtonsOf, CTA_ICONS, type CtaButton, type Ctas, type Device } from "@arapoush/schema";
 import { ArrowDown, ArrowUp, CaretDown, CaretLeft, Copy as CopyIcon, Plus, Trash } from "@phosphor-icons/react";
 import { useApi } from "@/lib/hooks";
+import { useFeedback } from "@/components/ux/Feedback";
 import { pickL, type L as Loc } from "@/lib/tickets";
 import { Colour, Num, Pick, Row, Seg, Texts, Toggle } from "./fields";
 import { DEVICE_LABEL, L, overridden, read, reset, uniqueKey, write } from "./model";
@@ -66,6 +67,7 @@ export function ButtonsPanel({ ctas, onChange, device, disabled, locale, slot }:
   const buttons = ctaButtonsOf(c);
   const [open, setOpen] = useState<string | null>(buttons[0]?.key ?? null);
   const forms = useApi<FormRow[]>("/v1/manage/forms");
+  const { toast } = useFeedback();
 
   const setList = (list: CtaButton[]) => onChange({ ...withoutLegacy(c), buttons: list });
   const setButton = (key: string, fn: (b: CtaButton) => CtaButton) => setList(buttons.map((b) => (b.key === key ? fn(b) : b)));
@@ -139,7 +141,7 @@ export function ButtonsPanel({ ctas, onChange, device, disabled, locale, slot }:
                   <button type="button" className="btn sm ghost" disabled={disabled || buttons.length >= 6} onClick={() => copy(b)} aria-label={`کپی ${name}`} title="کپی">
                     <CopyIcon size={14} aria-hidden />
                   </button>
-                  <button type="button" className="btn sm ghost" disabled={disabled} onClick={() => confirm(`دکمهٔ «${name}» حذف شود؟`) && setList(buttons.filter((x) => x.key !== b.key))} aria-label={`حذف ${name}`} title="حذف">
+                  <button type="button" className="btn sm ghost" disabled={disabled} onClick={() => (setList(buttons.filter((x) => x.key !== b.key)), toast(`دکمهٔ «${name}» حذف شد.`, { undo: () => setList(buttons) }))} aria-label={`حذف ${name}`} title="حذف">
                     <Trash size={14} aria-hidden />
                   </button>
                 </span>

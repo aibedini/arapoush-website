@@ -16,9 +16,20 @@ Console: **Visual editor**. Pick a page, a language and a width.
   - Built-in sections can only be hidden or moved. Added blocks can also be duplicated and removed.
 - **Blocks:** text, image + text, call to action, FAQ (also published as FAQPage structured data),
   a form built in **Forms**, and spacing.
-- **Undo / redo:** Ctrl+Z / Ctrl+Y.
-- **Publish:** publishes every draft of the page at once. Change requests and policies still apply
-  to AraCMS, as before.
+- **Undo / redo:** Ctrl+Z / Ctrl+Y. «?» lists the keyboard shortcuts.
+- **Delete:** a removed section goes at once; the notice at the bottom offers «برگردان» (undo).
+- **Publish…:** opens the review before publishing. It lists every entry of the page with unpublished
+  edits and the changed fields (old value struck out, new value under it). Untick an entry to leave
+  it unpublished, then «انتشار الان», or pick a time and «زمان‌بندی» (the API publishes scheduled
+  drafts on its own; a scheduled entry can be cancelled from the same dialog). Change requests and
+  policies still apply to AraCMS, as before.
+- **History:** «تاریخچه» lists each entry's versions (who, when, live or draft). «مقایسه» shows what
+  would change; «بازگرداندن» copies a version into a new draft (nothing goes live until published);
+  «انتشار همین نسخه» publishes an old version at once (needs step-up, like any rollback).
+
+The slider builder (**Slider**) shares the same review, history, notices and shortcuts. It also
+saves its draft on its own 1.5 s after the last change; the bar shows «در حال ذخیره…» / «پیش‌نویس
+ذخیره شد», and edits made while a save is on its way are kept.
 
 Layout, styles and motion are not editable on purpose: they keep the design, RTL and the Lighthouse
 scores intact.

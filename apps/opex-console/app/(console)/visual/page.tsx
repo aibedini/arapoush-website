@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
+import { ClockCounterClockwise, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
 import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, fieldAt, getAt, isBlockKind, isLockedPath, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type Field, type GroupField, type LayoutSection } from "@arapoush/schema";
 import { AiTranslateButton, type TranslateTarget } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
@@ -10,6 +10,10 @@ import { num } from "@/lib/fa";
 import { FieldEditor } from "@/components/FieldEditor";
 import { MediaLibrary, assetUrl, type Asset } from "@/components/MediaLibrary";
 import { Dialog, ErrorNote, Loading } from "@/components/ui";
+import { PublishReview } from "@/components/publish/PublishReview";
+import { HistoryPanel } from "@/components/publish/HistoryPanel";
+import { useFeedback } from "@/components/ux/Feedback";
+import { ShortcutHelp, type Shortcut } from "@/components/ux/ShortcutHelp";
 
 type Doc = { schema: GroupField; data: Record<string, unknown>; rev: string | null; published: string | null; draft: string | null };
 /** `layout`: pages whose sections can be ordered, hidden, restyled and mixed with blocks (PAGE_LAYOUTS). */
@@ -40,6 +44,22 @@ const WIDTHS = [
   { w: 768, icon: DeviceTablet, label: "تبلت" },
   { w: 1440, icon: DesktopTower, label: "دسکتاپ" },
 ] as const;
+const VISUAL_SHORTCUTS: Shortcut[] = [
+  { keys: ["Ctrl+Z"], label: "واگرد" },
+  { keys: ["Ctrl+Y", "Ctrl+Shift+Z"], label: "انجام دوباره" },
+  { keys: ["Enter"], label: "پایان ویرایش متن روی صفحه (ذخیره)" },
+  { keys: ["Esc"], label: "لغو ویرایش متن" },
+  { keys: ["Ctrl+کلیک"], label: "باز کردن پیوند در حالت ویرایش" },
+  { keys: ["?"], label: "همین فهرست" },
+];
+/** A readable name for each entry a page reads (review before publishing, history). */
+function entryLabel(key: string, layout?: keyof typeof PAGE_LAYOUTS): string {
+  if (key === "global.site") return "سربرگ، پانویس و تنظیمات سایت";
+  const L = layout ? PAGE_LAYOUTS[layout] : null;
+  if (L && key === L.entry) return "چیدمان و بلوک‌های صفحه";
+  const section = L ? Object.values(L.sections).find((s) => s.entry === key) : undefined;
+  return section?.label ?? PAGES.find((p) => p.type === key)?.label ?? key;
+}
 /** Persian and Arabic digits as Latin ones. */
 const toLatin = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 const sameDoc = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -72,6 +92,9 @@ export default function Visual() {
   /** Why a clicked image cannot be replaced here (a 3D render, or a locked field). */
   const [notice, setNotice] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
+  const [review, setReview] = useState(false);
+  const [history, setHistory] = useState(false);
+  const { toast } = useFeedback();
   const [past, setPast] = useState<Record<string, Doc>[]>([]);
   const [future, setFuture] = useState<Record<string, Doc>[]>([]);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -282,19 +305,6 @@ export default function Visual() {
   const [drag, setDrag] = useState<number | null>(null);
 
   const unpublished = docs ? Object.entries(docs).filter(([, d]) => d.draft && d.draft !== d.published).map(([k]) => k) : [];
-  const publish = async () => {
-    await flush();
-    setStatus("saving");
-    try {
-      for (const k of unpublished) await api(`/v1/manage/entries/${encodeURIComponent(k)}/publish`, { body: {} });
-      setDocs((s) => (s ? Object.fromEntries(Object.entries(s).map(([k, d]) => [k, unpublished.includes(k) ? { ...d, published: d.draft } : d])) : s));
-      setStatus("saved");
-    } catch (e) {
-      setError(e as ApiError);
-      setStatus("error");
-    }
-  };
-
   const pickImage = async (a: Asset) => {
     if (!picking || !docs) return;
     if (!a.mime.startsWith("image/")) return setNotice("فقط تصویر را می‌شود به‌جای تصویر گذاشت. مدل‌های سه‌بعدی (STEP یا GLB) در استودیوی سه‌بعدی و فهرست قطعات استفاده می‌شوند.");
@@ -412,9 +422,13 @@ export default function Visual() {
         <span className="vis-status small" role="status" aria-live="polite">
           {status === "saving" ? "در حال ذخیره…" : status === "saved" ? "پیش‌نویس ذخیره شد" : status === "error" ? "ذخیره نشد" : ""}
         </span>
+        <ShortcutHelp title="میان‌برهای ویرایشگر بصری" shortcuts={VISUAL_SHORTCUTS} />
+        <button type="button" className="btn ghost sm" onClick={() => setHistory(true)} style={{ marginInlineStart: "auto" }}>
+          <ClockCounterClockwise size={16} aria-hidden /> تاریخچه
+        </button>
         {edit && (
-          <button type="button" className="btn primary" disabled={!unpublished.length || status === "saving"} onClick={publish} style={{ marginInlineStart: "auto" }}>
-            <UploadSimple size={16} aria-hidden /> انتشار{unpublished.length ? ` (${num(unpublished.length)})` : ""}
+          <button type="button" className="btn primary" disabled={!unpublished.length || status === "saving"} onClick={() => setReview(true)}>
+            <UploadSimple size={16} aria-hidden /> انتشار{unpublished.length ? ` (${num(unpublished.length)})` : ""}…
           </button>
         )}
       </header>
@@ -490,7 +504,7 @@ export default function Visual() {
                               >
                                 <Copy size={15} aria-hidden />
                               </button>
-                              <button type="button" className="btn ghost icon-btn sm danger" aria-label="حذف" onClick={() => confirm("این بخش حذف شود؟ (با واگرد برمی‌گردد)") && setSections(sections.filter((_, j) => j !== i))}>
+                              <button type="button" className="btn ghost icon-btn sm danger" aria-label="حذف" onClick={() => (setSections(sections.filter((_, j) => j !== i)), toast("بخش حذف شد.", { undo }))}>
                                 <Trash size={15} aria-hidden />
                               </button>
                             </>
@@ -611,6 +625,27 @@ export default function Visual() {
           })}
         </div>
       </Dialog>
+      <PublishReview
+        open={review}
+        onClose={() => setReview(false)}
+        entries={page.entries.map((k) => ({ key: k, label: entryLabel(k, page.layout) }))}
+        beforeRun={flush}
+        onDone={(keys) => {
+          setDocs((s) => (s ? Object.fromEntries(Object.entries(s).map(([k, d]) => [k, keys.includes(k) ? { ...d, published: d.draft } : d])) : s));
+          toast("انجام شد؛ سایت تا چند ثانیهٔ دیگر به‌روز می‌شود.", { tone: "ok" });
+          void load();
+        }}
+      />
+      <HistoryPanel
+        open={history}
+        onClose={() => setHistory(false)}
+        entries={page.entries.map((k) => ({ key: k, label: entryLabel(k, page.layout) }))}
+        canEdit={edit}
+        onRestored={() => {
+          void load();
+          reloadFrame();
+        }}
+      />
       <Dialog open={!!picking} onClose={() => setPicking(null)} title="جایگزینی تصویر" wide>
         <MediaLibrary onPick={pickImage} accept="image/*" kinds={["image/"]} />
       </Dialog>
