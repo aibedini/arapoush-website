@@ -41,6 +41,8 @@ export const OVERRIDES: Override[] = [
   { type: "product.effervescent.page", path: "/data/capModel", set: { locked: true } },
   // Section order and the exploded parts are operator work, like the tube page's layout (E1, E3).
   { type: "product.effervescent.page", path: "/layout/sections", set: { operatorOnly: true } },
+  // Phase 3: the other pages' section order and look, edited in the visual editor.
+  ...["page.about", "page.printing", "page.applications", "page.contact", "page.blog"].map((type) => ({ type, path: "/layout/sections", set: { operatorOnly: true } })),
   { type: "product.effervescent.page", path: "/data/assembly/parts", set: { operatorOnly: true } },
 
   // Printing: method ids and the guide's scoring are logic, not copy.

@@ -1,0 +1,45 @@
+{
+  "$comment": "Printing page: section order, visibility and look (OPEX: page.printing → layout; visual editor). Built-in sections are listed below; page-builder blocks can go anywhere with their own props. `closing` is the shared closing call to action (hidden = footer only).",
+  "sections": [
+    {
+      "id": "hero",
+      "type": "hero",
+      "enabled": true
+    },
+    {
+      "id": "tech",
+      "type": "tech",
+      "enabled": true
+    },
+    {
+      "id": "guide",
+      "type": "guide",
+      "enabled": true
+    },
+    {
+      "id": "samples",
+      "type": "samples",
+      "enabled": true
+    },
+    {
+      "id": "downloads",
+      "type": "downloads",
+      "enabled": true
+    },
+    {
+      "id": "compare",
+      "type": "compare",
+      "enabled": true
+    },
+    {
+      "id": "cta",
+      "type": "cta",
+      "enabled": true
+    },
+    {
+      "id": "closing",
+      "type": "closing",
+      "enabled": false
+    }
+  ]
+}

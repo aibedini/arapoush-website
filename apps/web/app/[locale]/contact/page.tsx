@@ -5,6 +5,9 @@ import ContactCTA from "@/components/sections/ContactCTA";
 import Reveals from "@/components/motion/Reveals";
 import TouchFeedback from "@/components/motion/TouchFeedback";
 import EditScope from "@/components/opex/EditScope";
+import PageSections, { closingOn, shown } from "@/components/sections/frame/PageSections";
+import { getPageLayout } from "@/lib/pageLayouts";
+import { CONTACT_SECTIONS } from "@arapoush/schema";
 import ContactHero from "@/components/contact/ContactHero";
 import Directory from "@/components/contact/Directory";
 import Locations from "@/components/contact/Locations";
@@ -50,6 +53,7 @@ export default async function ContactPage({ params }: { params: Params }) {
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
   const c = getContactPage();
+  const layout = getPageLayout("contact");
   const page = `/${locale}${PATH}`;
   const formProps = { locale, page, forms: dict.forms };
   const feedbackForms = c.feedback.tabs.map((x) => pageForm(x.form)).filter((f): f is PublicForm => !!f);
@@ -59,21 +63,26 @@ export default async function ContactPage({ params }: { params: Params }) {
       <script
         type="application/ld+json"
         // `<` is escaped so content text can never close the script tag.
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(contactJsonLd(dict, c, locale, PATH)) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(contactJsonLd(dict, c, locale, PATH, shown(layout, "faq", locale))) }}
       />
       <Header t={dict} locale={locale} path={PATH} />
       <EditScope on={edit} entry="page.contact" label="صفحهٔ تماس">
         <main id="main" className={`${printStyles.page} ${styles.page}`}>
-          <ContactHero c={c.hero} locale={locale} image={dict.media.contact.hero} />
-          <Directory c={c.directory} locale={locale} />
-          <Locations c={c.locations} locale={locale} images={dict.media.contact.places} />
-          <RequestSection c={c.request} form={pageForm("request")} phone={c.hero.phone} phoneLabel={t(c.hero.secondary, locale)} {...formProps} />
-          <Careers c={c.careers} form={pageForm("careers")} {...formProps} />
-          <Feedback c={c.feedback} list={feedbackForms} {...formProps} />
-          <Faq c={c.faq} locale={locale} />
+          <PageSections layout={layout} defs={CONTACT_SECTIONS} entry="page.contact" edit={edit} t={dict} locale={locale} render={(sec) => {
+            switch (sec.type) {
+              case "hero": return <ContactHero c={c.hero} locale={locale} image={dict.media.contact.hero} />;
+              case "directory": return <Directory c={c.directory} locale={locale} />;
+              case "locations": return <Locations c={c.locations} locale={locale} images={dict.media.contact.places} />;
+              case "request": return <RequestSection c={c.request} form={pageForm("request")} phone={c.hero.phone} phoneLabel={t(c.hero.secondary, locale)} {...formProps} />;
+              case "careers": return <Careers c={c.careers} form={pageForm("careers")} {...formProps} />;
+              case "feedback": return <Feedback c={c.feedback} list={feedbackForms} {...formProps} />;
+              case "faq": return <Faq c={c.faq} locale={locale} />;
+              default: return null;
+            }
+          }} />
         </main>
       </EditScope>
-      <ContactCTA t={dict} locale={locale} footerOnly />
+      <ContactCTA t={dict} locale={locale} footerOnly={!closingOn(layout)} />
       <Reveals />
       <TouchFeedback />
     </>

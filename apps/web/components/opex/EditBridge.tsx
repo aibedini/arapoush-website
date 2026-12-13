@@ -13,6 +13,10 @@ import { useEffect } from "react";
  * Text and numbers are edited in place (plain text only);
  * images and sections are picked here and edited in the console. Messages are origin-checked both
  * ways.
+ *
+ * Phase 3: the section frame carries quick actions (move up or down, hide, duplicate) that the
+ * console applies to the page layout, and text being edited gets a floating bar (done, cancel, and
+ * its length).
  */
 type Entries = Record<string, unknown>;
 /** What the console says is editable in each entry (`editableLeaves` in @arapoush/schema). */
@@ -128,6 +132,13 @@ img[data-opex-img]:hover{outline:3px dashed #2f6fed;outline-offset:-3px}
 #opex-frame[data-on]{border-color:rgba(47,111,237,.55)}
 #opex-frame[data-sel]{border-color:#2f6fed;box-shadow:0 0 0 4px rgba(47,111,237,.15)}
 #opex-frame b{position:absolute;inset-block-start:-26px;inset-inline-start:-2px;pointer-events:auto;cursor:pointer;font:600 12px/1 system-ui,sans-serif;color:#fff;background:#2f6fed;padding:6px 8px;border-radius:4px 4px 0 0;white-space:nowrap}
+#opex-frame .opex-acts{position:absolute;inset-block-start:-28px;inset-inline-end:-2px;display:none;gap:2px;pointer-events:auto}
+#opex-frame[data-sec] .opex-acts{display:flex}
+#opex-frame .opex-acts button,#opex-bar button{all:unset;box-sizing:border-box;min-width:26px;height:26px;padding:0 6px;display:inline-grid;place-items:center;cursor:pointer;font:600 12px/1 system-ui,sans-serif;color:#fff;background:#2f6fed;border-radius:4px}
+#opex-frame .opex-acts button:hover,#opex-bar button:hover,#opex-frame .opex-acts button:focus-visible,#opex-bar button:focus-visible{background:#1d4fc4;outline:2px solid #fff;outline-offset:-4px}
+#opex-bar{position:absolute;z-index:2147483647;display:none;align-items:center;gap:4px;padding:4px;background:#0f1b33;color:#fff;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:500 12px/1 system-ui,sans-serif}
+#opex-bar[data-on]{display:flex}
+#opex-bar output{padding:0 6px;opacity:.8;font-variant-numeric:tabular-nums}
 `;
 
 export default function EditBridge({ consoleOrigin }: { consoleOrigin: string }) {
@@ -142,8 +153,21 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
     document.head.append(style);
     const frame = document.createElement("div");
     frame.id = "opex-frame";
-    frame.innerHTML = "<b></b>";
+    frame.innerHTML = '<b></b><span class="opex-acts"><button type="button" data-act="up" title="Move up" aria-label="Move up">↑</button><button type="button" data-act="down" title="Move down" aria-label="Move down">↓</button><button type="button" data-act="duplicate" title="Duplicate" aria-label="Duplicate">⧉</button><button type="button" data-act="hide" title="Hide" aria-label="Hide">⊘</button></span>';
     document.body.append(frame);
+    // Floating bar over text being edited: done, cancel and its length.
+    const bar = document.createElement("div");
+    bar.id = "opex-bar";
+    bar.innerHTML = '<button type="button" data-bar="done" title="Done (Enter)" aria-label="Done">✓</button><button type="button" data-bar="cancel" title="Cancel (Esc)" aria-label="Cancel">✕</button><output></output>';
+    document.body.append(bar);
+    let editing: { el: HTMLElement; cancel: () => void } | null = null;
+    const placeBar = () => {
+      if (!editing) return bar.removeAttribute("data-on");
+      const r = editing.el.getBoundingClientRect();
+      Object.assign(bar.style, { top: `${Math.max(0, r.top + scrollY - 40)}px`, left: `${Math.max(4, r.left + scrollX)}px` });
+      bar.querySelector("output")!.textContent = String(getText(editing.el).length);
+      bar.setAttribute("data-on", "");
+    };
     let selected: string | null = null;
     let hovered: HTMLElement | null = null;
     let locale = document.documentElement.lang || "fa";
@@ -163,6 +187,8 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       Object.assign(frame.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` });
       frame.setAttribute("data-on", "");
       frame.toggleAttribute("data-sel", el.dataset.opexSection === selected);
+      frame.toggleAttribute("data-sec", !!el.dataset.opexSection);
+      frame.dataset.section = el.dataset.opexSection ?? "";
       frame.querySelector("b")!.textContent = el.dataset.opexLabel ?? "";
     };
     const sectionOf = (n: Element | null) => n?.closest<HTMLElement>("[data-opex-section]") ?? null;
@@ -201,7 +227,7 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       // Innermost first, so a wrapper never takes the text of the element that shows it.
       const els = Array.from(document.body.querySelectorAll<HTMLElement>("*")).reverse();
       for (const el of els) {
-        if (SKIP.test(el.tagName) || el.closest("form, #opex-frame, [data-opex-skip]")) continue;
+        if (SKIP.test(el.tagName) || el.closest("form, #opex-frame, #opex-bar, [data-opex-skip]")) continue;
         if (el.isContentEditable || (!TEXT_TAGS.test(el.tagName) && el.children.length)) continue;
         // An element whose part is already marked (a stat's sub-line) can still show a line of its own.
         const whole = !el.querySelector("[data-opex-path]") && !!target(el);
@@ -254,21 +280,29 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       el.focus();
       const before = getText(el);
       const send = () => {
+        placeBar();
         const value = getText(el).trim();
         for (const t of twins(el)) if (t !== el) setText(t, value);
         remember(el.dataset.opexOwner!, el.dataset.opexPath!, value);
         post({ type: "edit", entry: el.dataset.opexOwner, path: el.dataset.opexPath, value });
       };
+      const cancel = () => {
+        setText(el, before);
+        el.blur();
+      };
+      editing = { el, cancel };
+      placeBar();
       const onKey = (e: KeyboardEvent) => {
         if (e.key === "Escape") {
-          setText(el, before);
-          el.blur();
+          cancel();
         } else if (e.key === "Enter" && (el.dataset.opexNode !== undefined || !/^(P|DD|LI)$/.test(el.tagName))) {
           e.preventDefault();
           el.blur();
         }
       };
       const onBlur = () => {
+        if (editing?.el === el) editing = null;
+        placeBar();
         el.removeAttribute("contenteditable");
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("input", send);
@@ -281,6 +315,16 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
 
     const onClick = (e: MouseEvent) => {
       const t = e.target as HTMLElement;
+      const act = t.closest<HTMLElement>("#opex-frame [data-act]");
+      if (act) {
+        e.preventDefault();
+        if (frame.dataset.section) post({ type: "section-action", section: frame.dataset.section, action: act.dataset.act });
+        return;
+      }
+      if (t.closest("#opex-bar")) {
+        e.preventDefault();
+        return;
+      }
       if (t.closest("#opex-frame b")) {
         e.preventDefault();
         if (hovered) post({ type: "select", section: hovered.dataset.opexSection ?? null, entry: hovered.dataset.opexEntry });
@@ -306,6 +350,8 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       }
     };
     const onMove = (e: MouseEvent) => {
+      // Over the frame's own label and actions the section stays as it is.
+      if ((e.target as Element).closest?.("#opex-frame, #opex-bar")) return;
       const sec = sectionOf(e.target as Element) ?? (e.target as Element).closest<HTMLElement>("[data-opex-entry]");
       if (sec !== hovered) {
         hovered = sec;
@@ -334,7 +380,10 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
         for (const el of document.querySelectorAll<HTMLElement>(`[data-opex-owner="${CSS.escape(m.entry)}"][data-opex-path="${CSS.escape(m.path)}"]`)) if (!el.isContentEditable) setText(el, m.value);
       }
     };
-    const onScroll = () => place(hovered);
+    const onScroll = () => {
+      place(hovered);
+      placeBar();
+    };
     // Parts that appear later (the next hero slides, a configurator step, a carousel page) are marked
     // when they do.
     let last: Extract<Msg, { type: "content" }> | null = null;
@@ -346,6 +395,14 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
     });
     watch.observe(document.body, { childList: true, subtree: true });
 
+    const onBarDown = (e: MouseEvent) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>("[data-bar]");
+      if (!b || !editing) return;
+      e.preventDefault();
+      if (b.dataset.bar === "cancel") editing.cancel();
+      else editing.el.blur();
+    };
+    bar.addEventListener("mousedown", onBarDown);
     document.addEventListener("click", onClick, true);
     document.addEventListener("mousemove", onMove, { passive: true });
     window.addEventListener("message", onMsg);
@@ -367,6 +424,8 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       window.removeEventListener("resize", onScroll);
       style.remove();
       frame.remove();
+      bar.removeEventListener("mousedown", onBarDown);
+      bar.remove();
       w.__opexBridge = false;
     };
   }, [consoleOrigin]);

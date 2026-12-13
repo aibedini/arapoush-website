@@ -6258,6 +6258,50 @@
     "tr": "Turuncu halkalı beyaz Arapoush tüpü"
    }
   },
+  "layout": {
+   "sections": [
+    {
+     "id": "hero",
+     "type": "hero",
+     "enabled": true
+    },
+    {
+     "id": "tech",
+     "type": "tech",
+     "enabled": true
+    },
+    {
+     "id": "guide",
+     "type": "guide",
+     "enabled": true
+    },
+    {
+     "id": "samples",
+     "type": "samples",
+     "enabled": true
+    },
+    {
+     "id": "downloads",
+     "type": "downloads",
+     "enabled": true
+    },
+    {
+     "id": "compare",
+     "type": "compare",
+     "enabled": true
+    },
+    {
+     "id": "cta",
+     "type": "cta",
+     "enabled": true
+    },
+    {
+     "id": "closing",
+     "type": "closing",
+     "enabled": false
+    }
+   ]
+  },
   "images": {
    "bgLight": {
     "src": "/images/printing/bg-light.webp",
@@ -7459,6 +7503,35 @@
     "width": 850,
     "height": 456
    }
+  },
+  "layout": {
+   "sections": [
+    {
+     "id": "hero",
+     "type": "hero",
+     "enabled": true
+    },
+    {
+     "id": "story",
+     "type": "story",
+     "enabled": true
+    },
+    {
+     "id": "gallery",
+     "type": "gallery",
+     "enabled": true
+    },
+    {
+     "id": "honours",
+     "type": "honours",
+     "enabled": true
+    },
+    {
+     "id": "closing",
+     "type": "closing",
+     "enabled": false
+    }
+   ]
   }
  },
  "page.applications": {
@@ -9213,6 +9286,55 @@
      }
     }
    ]
+  },
+  "layout": {
+   "sections": [
+    {
+     "id": "hero",
+     "type": "hero",
+     "enabled": true
+    },
+    {
+     "id": "industries",
+     "type": "industries",
+     "enabled": true
+    },
+    {
+     "id": "finder",
+     "type": "finder",
+     "enabled": true
+    },
+    {
+     "id": "engineering",
+     "type": "engineering",
+     "enabled": true
+    },
+    {
+     "id": "projects",
+     "type": "projects",
+     "enabled": true
+    },
+    {
+     "id": "quality",
+     "type": "quality",
+     "enabled": true
+    },
+    {
+     "id": "quote",
+     "type": "quote",
+     "enabled": true
+    },
+    {
+     "id": "faq",
+     "type": "faq",
+     "enabled": true
+    },
+    {
+     "id": "closing",
+     "type": "closing",
+     "enabled": false
+    }
+   ]
   }
  },
  "page.blog": {
@@ -9595,6 +9717,20 @@
     },
     "href": "/applications"
    }
+  },
+  "layout": {
+   "sections": [
+    {
+     "id": "list",
+     "type": "list",
+     "enabled": true
+    },
+    {
+     "id": "closing",
+     "type": "closing",
+     "enabled": false
+    }
+   ]
   }
  },
  "page.contact": {
@@ -10502,6 +10638,50 @@
        }
       }
      ]
+    }
+   ]
+  },
+  "layout": {
+   "sections": [
+    {
+     "id": "hero",
+     "type": "hero",
+     "enabled": true
+    },
+    {
+     "id": "directory",
+     "type": "directory",
+     "enabled": true
+    },
+    {
+     "id": "locations",
+     "type": "locations",
+     "enabled": true
+    },
+    {
+     "id": "request",
+     "type": "request",
+     "enabled": true
+    },
+    {
+     "id": "careers",
+     "type": "careers",
+     "enabled": true
+    },
+    {
+     "id": "feedback",
+     "type": "feedback",
+     "enabled": true
+    },
+    {
+     "id": "faq",
+     "type": "faq",
+     "enabled": true
+    },
+    {
+     "id": "closing",
+     "type": "closing",
+     "enabled": false
     }
    ]
   },

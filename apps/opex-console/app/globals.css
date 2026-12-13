@@ -1006,3 +1006,81 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
 .ss-live-frame { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .ss-live-frame iframe { position: absolute; inset-block-start: 0; left: 0; border: 0; transform-origin: 0 0; }
 @media (hover: none) { .ss-handle { inline-size: 24px; block-size: 24px; } }
+
+/* Phase 3: section look in the visual editor */
+.look-editor {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px 12px;
+  margin: 0 0 14px;
+  display: grid;
+  gap: 10px;
+}
+.look-editor legend {
+  font-weight: 600;
+  padding-inline: 4px;
+}
+.look-row {
+  display: grid;
+  gap: 4px;
+}
+.look-label {
+  font-weight: 600;
+}
+.look-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.look-inline input {
+  inline-size: 7.5rem;
+}
+.look-swatches {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.look-swatch {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  padding: 0;
+}
+.look-swatch[aria-checked="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.look-swatch:first-child {
+  background-image: linear-gradient(135deg, transparent 45%, #c0392b 45%, #c0392b 55%, transparent 55%) !important;
+}
+.look-device {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block-start: 6px;
+  border-block-start: 1px dashed var(--line);
+  font-weight: 600;
+}
+.look-checks {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.look-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 24px;
+}
+.vs-badge {
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+}

@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
 import type { BlogCard } from "@/lib/blog";
-import { BLOCK_KINDS, isBlockKind, SECTION_ENTRY, type BlockKind, type BlockProps } from "@arapoush/schema";
+import { BLOCK_KINDS, isBlockKind, SECTION_ENTRY, type BlockKind, type BlockProps, type SectionLook } from "@arapoush/schema";
+import { readLook } from "@/lib/look";
+import SectionFrame from "@/components/sections/frame/SectionFrame";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import Hero from "@/components/sections/hero/HeroSection";
 import Products from "@/components/sections/Products";
@@ -27,7 +29,7 @@ export const sectionRegistry = {
 export type SectionType = keyof typeof sectionRegistry;
 
 /** Built-in sections read their own entries; page-builder blocks (P12) carry their data in `props`. */
-export type SectionConfig = { id: string; type: SectionType | BlockKind; enabled: boolean; props?: BlockProps };
+export type SectionConfig = { id: string; type: SectionType | BlockKind; enabled: boolean; props?: BlockProps; look?: SectionLook };
 export type PageLayout = { sections: SectionConfig[] };
 
 export function isSectionType(value: string): value is SectionType {
@@ -35,7 +37,7 @@ export function isSectionType(value: string): value is SectionType {
 }
 
 /** Validates a layout coming from a CMS: unknown types and duplicates are dropped. */
-export function normalizeLayout(raw: { sections?: { id?: string; type?: string; enabled?: boolean; props?: unknown }[] }): SectionConfig[] {
+export function normalizeLayout(raw: { sections?: { id?: string; type?: string; enabled?: boolean; props?: unknown; look?: unknown }[] }): SectionConfig[] {
   const seen = new Set<string>();
   return (raw.sections ?? []).flatMap((s) => {
     if (!s.type || !(isSectionType(s.type) || isBlockKind(s.type))) return [];
@@ -43,7 +45,8 @@ export function normalizeLayout(raw: { sections?: { id?: string; type?: string; 
     if (!id || seen.has(id)) return [];
     seen.add(id);
     const props = s.props && typeof s.props === "object" && !Array.isArray(s.props) ? (s.props as BlockProps) : undefined;
-    return [{ id, type: s.type as SectionType | BlockKind, enabled: s.enabled !== false, ...(props ? { props } : {}) }];
+    const look = readLook(s.look);
+    return [{ id, type: s.type as SectionType | BlockKind, enabled: s.enabled !== false, ...(props ? { props } : {}), ...(look ? { look } : {}) }];
   });
 }
 
@@ -66,7 +69,7 @@ export function Sections({ layout, edit = false, ...props }: SectionProps & { la
         if (props.t.media.fonts?.sections?.[s.id]) body = <div data-font-scope={s.id} style={{ display: "contents" }}>{body}</div>;
         return (
           <EditScope key={s.id} on={edit} section={s.id} label={LABEL[s.type] ?? s.type} entry={block ? "page.home.layout" : SECTION_ENTRY[s.type as SectionType]} base={block ? `/sections[${index}]/props` : undefined}>
-            {body}
+            <SectionFrame look={s.look} locale={props.locale}>{body}</SectionFrame>
           </EditScope>
         );
       })}

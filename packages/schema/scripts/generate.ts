@@ -14,7 +14,7 @@ import { mergeLocales } from "../src/localize.ts";
 import { applyOverrides } from "../src/overrides.ts";
 import type { ContentType, Field, GroupField, ListField, MapField } from "../src/fields.ts";
 import { COLOUR_IDS } from "../src/tubeChart.ts";
-import { BLOCK_KINDS, BLOCK_PROPS, EFF_SECTIONS, SECTION_STYLES, SECTION_TYPES, TUBE_SECTIONS } from "../src/blocks.ts";
+import { ABOUT_SECTIONS, APPLICATIONS_SECTIONS, BLOCK_KINDS, BLOCK_PROPS, BLOG_PAGE_SECTIONS, CONTACT_SECTIONS, EFF_SECTIONS, PRINTING_SECTIONS, SECTION_LOOK, SECTION_STYLES, SECTION_TYPES, TUBE_SECTIONS } from "../src/blocks.ts";
 import { effFields } from "../src/effervescent.ts";
 import { SLIDER_FIELD } from "../src/slider.ts";
 import { FONTS_FIELD } from "../src/fonts.ts";
@@ -171,6 +171,7 @@ const defs: Def[] = [
     label: "Printing technologies",
     data: {
       ...json("content/printing.json"),
+      layout: json("content/printing-layout.json"),
       images: {
         bgLight: await img("/images/printing/bg-light.webp"),
         bgNavy: await img("/images/printing/bg-navy.webp"),
@@ -184,23 +185,24 @@ const defs: Def[] = [
   {
     key: "page.about",
     label: "About Arapoush",
-    data: { ...json("content/about.json"), images: { poster: await img("/images/about/hero-poster.webp") } },
+    data: { ...json("content/about.json"), images: { poster: await img("/images/about/hero-poster.webp") }, layout: json("content/about-layout.json") },
   },
   {
     key: "page.applications",
     label: "Applications by industry",
-    data: json("content/applications.json"),
+    data: { ...json("content/applications.json"), layout: json("content/applications-layout.json") },
   },
   {
     key: "page.blog",
     label: "Blog: page texts (posts are in the blog section)",
-    data: json("content/blog.json"),
+    data: { ...json("content/blog.json"), layout: json("content/blog-layout.json") },
   },
   {
     key: "page.contact",
     label: "Contact page",
     data: {
       ...json("content/contact.json"),
+      layout: json("content/contact-layout.json"),
       images: {
         hero: await img("/images/contact/building.webp"),
         places: [
@@ -324,6 +326,7 @@ function layoutSections(g: GroupField, builtIns: readonly string[]): GroupField 
         type: { kind: "enum", values: [...builtIns, ...BLOCK_KINDS], label: "Section type" },
         style: { kind: "enum", values: SECTION_STYLES, label: "Style" },
         props: BLOCK_PROPS,
+        look: SECTION_LOOK,
       },
     },
   };
@@ -464,7 +467,11 @@ function extend(key: string, g: GroupField): GroupField {
   }
   if (key === "product.tube.catalogue") return tubeCatalogue(g);
   if (key === "product.parts") return partsLibrary(g);
-  if (key === "page.applications") return applicationsPage(g);
+  if (key === "page.applications") return layoutSections(applicationsPage(g), Object.keys(APPLICATIONS_SECTIONS));
+  if (key === "page.about") return layoutSections(g, Object.keys(ABOUT_SECTIONS));
+  if (key === "page.printing") return layoutSections(g, Object.keys(PRINTING_SECTIONS));
+  if (key === "page.contact") return layoutSections(g, Object.keys(CONTACT_SECTIONS));
+  if (key === "page.blog") return layoutSections(g, Object.keys(BLOG_PAGE_SECTIONS));
   if (key === "product.tube.page") return tubePage(g);
   if (key === "product.effervescent.page") return effPage(g);
   // Slider builder and site fonts: not in the seed (entries without them read the designed defaults).
@@ -477,7 +484,7 @@ function extend(key: string, g: GroupField): GroupField {
     ...g,
     fields: {
       ...g.fields,
-      sections: { ...sections, label: "Sections", of: { ...item, fields: { ...item.fields, type: { kind: "enum", values: [...SECTION_TYPES, ...BLOCK_KINDS], label: "Section type" }, props: BLOCK_PROPS } } },
+      sections: { ...sections, label: "Sections", of: { ...item, fields: { ...item.fields, type: { kind: "enum", values: [...SECTION_TYPES, ...BLOCK_KINDS], label: "Section type" }, props: BLOCK_PROPS, look: SECTION_LOOK } } },
     },
   };
 }

@@ -25,6 +25,9 @@ import { getApplications, t } from "@/lib/applications";
 import { ensureContent } from "@/lib/content";
 import { editMode } from "@/lib/content/edit";
 import EditScope from "@/components/opex/EditScope";
+import PageSections, { closingOn, shown } from "@/components/sections/frame/PageSections";
+import { getPageLayout } from "@/lib/pageLayouts";
+import { APPLICATIONS_SECTIONS } from "@arapoush/schema";
 
 const PATH = applicationsPath;
 type Params = Promise<{ locale: string }>;
@@ -53,6 +56,7 @@ export default async function ApplicationsPage({ params }: { params: Params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const layout = getPageLayout("applications");
   const a = getApplications();
   // The finder suggests real closures (catalogue names and photos) and print methods (printing page).
   const wanted = new Set(a.finder.contents.flatMap((x) => x.closures));
@@ -69,22 +73,27 @@ export default async function ApplicationsPage({ params }: { params: Params }) {
       <script
         type="application/ld+json"
         // `<` is escaped so content text can never close the script tag.
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(applicationsJsonLd(dict, a, locale, PATH)) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(applicationsJsonLd(dict, a, locale, PATH, shown(layout, "faq", locale))) }}
       />
       <Header t={dict} locale={locale} path={PATH} />
       <EditScope on={edit} entry="page.applications" label="صفحهٔ کاربردها">
         <main id="main" className={styles.page}>
-          <AppHero c={a.hero} industries={a.industries.items} locale={locale} />
-          <IndustryShowcase c={a.industries} locale={locale} />
-          <FinderSection c={a.finder} industries={a.industries.items} refs={refs} locale={locale} />
-          <Engineering c={a.engineering} locale={locale} />
-          <Projects c={a.projects} industries={a.industries.items} locale={locale} />
-          <Quality c={a.quality} locale={locale} />
-          {form && <AppQuote c={a.quote} form={form} forms={dict.forms} department={department} email={dict.site.contact.email} locale={locale} />}
-          <Faq c={a.faq} industries={a.industries.items} locale={locale} />
+          <PageSections layout={layout} defs={APPLICATIONS_SECTIONS} entry="page.applications" edit={edit} t={dict} locale={locale} render={(sec) => {
+            switch (sec.type) {
+              case "hero": return <AppHero c={a.hero} industries={a.industries.items} locale={locale} />;
+              case "industries": return <IndustryShowcase c={a.industries} locale={locale} />;
+              case "finder": return <FinderSection c={a.finder} industries={a.industries.items} refs={refs} locale={locale} />;
+              case "engineering": return <Engineering c={a.engineering} locale={locale} />;
+              case "projects": return <Projects c={a.projects} industries={a.industries.items} locale={locale} />;
+              case "quality": return <Quality c={a.quality} locale={locale} />;
+              case "quote": return form ? <AppQuote c={a.quote} form={form} forms={dict.forms} department={department} email={dict.site.contact.email} locale={locale} /> : null;
+              case "faq": return <Faq c={a.faq} industries={a.industries.items} locale={locale} />;
+              default: return null;
+            }
+          }} />
         </main>
       </EditScope>
-      <ContactCTA t={dict} locale={locale} footerOnly />
+      <ContactCTA t={dict} locale={locale} footerOnly={!closingOn(layout)} />
       <Reveals />
       <TouchFeedback />
     </>

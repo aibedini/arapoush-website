@@ -368,7 +368,8 @@ export function printingJsonLd(t: Dictionary, p: Printing, locale: Locale, path:
  * Applications page: each industry as a solution Arapoush offers (with its typical products), the
  * FAQ as a FAQPage, and the breadcrumb trail.
  */
-export function applicationsJsonLd(t: Dictionary, a: Applications, locale: Locale, path: string) {
+/** `faq`: false when the page hides its FAQ section (structured data only describes what is shown). */
+export function applicationsJsonLd(t: Dictionary, a: Applications, locale: Locale, path: string, faq = true) {
   const url = pageUrl(locale, path);
   const tx = (v: Record<string, string>) => pt(v, locale);
   return {
@@ -404,11 +405,15 @@ export function applicationsJsonLd(t: Dictionary, a: Applications, locale: Local
           })),
         },
       },
-      {
-        "@type": "FAQPage",
-        "@id": `${url}#faq`,
-        mainEntity: a.faq.items.map((f) => ({ "@type": "Question", name: tx(f.q), acceptedAnswer: { "@type": "Answer", text: tx(f.a) } })),
-      },
+      ...(faq
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${url}#faq`,
+              mainEntity: a.faq.items.map((f) => ({ "@type": "Question", name: tx(f.q), acceptedAnswer: { "@type": "Answer", text: tx(f.a) } })),
+            },
+          ]
+        : []),
       {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -493,7 +498,8 @@ function contactFacts(c: Contact, l: Locale) {
   ];
 }
 
-export function contactJsonLd(t: Dictionary, c: Contact, locale: Locale, path: string) {
+/** `faq`: false when the page hides its FAQ section. */
+export function contactJsonLd(t: Dictionary, c: Contact, locale: Locale, path: string, faq = true) {
   const url = pageUrl(locale, path);
   const tx = (v: Record<string, string>) => pt(v, locale);
   const org = `${siteUrl}/#organization`;
@@ -532,12 +538,16 @@ export function contactJsonLd(t: Dictionary, c: Contact, locale: Locale, path: s
           hasMap: mapLinks(p, locale)[0]?.href,
         })),
       },
-      {
-        "@type": "FAQPage",
-        "@id": `${url}#faq`,
-        inLanguage: localeMeta[locale].intl,
-        mainEntity: c.faq.groups.flatMap((g) => g.items.map((q) => ({ "@type": "Question", name: tx(q.q), acceptedAnswer: { "@type": "Answer", text: tx(q.a) } }))),
-      },
+      ...(faq
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${url}#faq`,
+              inLanguage: localeMeta[locale].intl,
+              mainEntity: c.faq.groups.flatMap((g) => g.items.map((q) => ({ "@type": "Question", name: tx(q.q), acceptedAnswer: { "@type": "Answer", text: tx(q.a) } }))),
+            },
+          ]
+        : []),
       {
         "@type": "BreadcrumbList",
         itemListElement: [

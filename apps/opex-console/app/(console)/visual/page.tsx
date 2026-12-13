@@ -14,6 +14,7 @@ import { PublishReview } from "@/components/publish/PublishReview";
 import { HistoryPanel } from "@/components/publish/HistoryPanel";
 import { useFeedback } from "@/components/ux/Feedback";
 import { ShortcutHelp, type Shortcut } from "@/components/ux/ShortcutHelp";
+import { SectionLookEditor, lookBadges, type Device } from "@/components/visual/SectionLookEditor";
 
 type Doc = { schema: GroupField; data: Record<string, unknown>; rev: string | null; published: string | null; draft: string | null };
 /** `layout`: pages whose sections can be ordered, hidden, restyled and mixed with blocks (PAGE_LAYOUTS). */
@@ -23,11 +24,11 @@ const PAGES: PageDef[] = [
   { key: "home", label: "صفحهٔ اصلی", type: "page.home.layout", entries: ["page.home.layout", ...Object.values(SECTION_ENTRY), "global.site"], layout: "home" },
   { key: "tube", label: "تیوب چندلایه", type: "product.tube.page", entries: ["product.tube.page", "product.tube.catalogue", "global.site"], layout: "tube" },
   { key: "eff", label: "تیوب قرص جوشان", type: "product.effervescent.page", entries: ["product.effervescent.page", "page.home.certifications", "global.site"], layout: "eff" },
-  { key: "printing", label: "چاپ", type: "page.printing", entries: ["page.printing", "global.site"] },
-  { key: "about", label: "درباره آراپوش", type: "page.about", entries: ["page.about", "global.site"] },
-  { key: "applications", label: "کاربردها", type: "page.applications", entries: ["page.applications", "product.tube.catalogue", "page.printing", "global.site"] },
-  { key: "blog", label: "مجله", type: "page.blog", entries: ["page.blog", "global.site"] },
-  { key: "contact", label: "تماس", type: "page.contact", entries: ["page.contact", "global.site"] },
+  { key: "printing", label: "چاپ", type: "page.printing", entries: ["page.printing", "global.site"], layout: "printing" },
+  { key: "about", label: "درباره آراپوش", type: "page.about", entries: ["page.about", "global.site"], layout: "about" },
+  { key: "applications", label: "کاربردها", type: "page.applications", entries: ["page.applications", "product.tube.catalogue", "page.printing", "global.site"], layout: "applications" },
+  { key: "blog", label: "مجله", type: "page.blog", entries: ["page.blog", "global.site"], layout: "blog" },
+  { key: "contact", label: "تماس", type: "page.contact", entries: ["page.contact", "global.site"], layout: "contact" },
 ];
 const STYLE_LABEL: Record<string, string> = { media: "تصویر تمام‌عرض", compact: "کوتاه", viewerStart: "نمایشگر اول", viewerEnd: "گزینه‌ها اول", grid: "شبکه", rail: "ردیف لغزان", split: "کنار هم", stacked: "زیر هم" };
 const BLOCKS: Record<BlockKind, { label: string; text: string; icon: typeof Rows }> = {
@@ -56,7 +57,7 @@ const VISUAL_SHORTCUTS: Shortcut[] = [
 function entryLabel(key: string, layout?: keyof typeof PAGE_LAYOUTS): string {
   if (key === "global.site") return "سربرگ، پانویس و تنظیمات سایت";
   const L = layout ? PAGE_LAYOUTS[layout] : null;
-  if (L && key === L.entry) return "چیدمان و بلوک‌های صفحه";
+  if (L && key === L.entry) return Object.values(L.sections).some((s) => s.entry === key) ? "محتوا و چیدمان صفحه" : "چیدمان و بلوک‌های صفحه";
   const section = L ? Object.values(L.sections).find((s) => s.entry === key) : undefined;
   return section?.label ?? PAGES.find((p) => p.type === key)?.label ?? key;
 }
@@ -237,9 +238,10 @@ export default function Visual() {
   useEffect(() => {
     const h = (e: MessageEvent) => {
       if (e.origin !== siteOrigin || e.source !== frame.current?.contentWindow || e.data?.source !== "opex-site") return;
-      const m = e.data as { type: string; entry?: string; path?: string; value?: string; section?: string | null };
+      const m = e.data as { type: string; entry?: string; path?: string; value?: string; section?: string | null; action?: string };
       if (m.type === "ready") sendContent();
       else if (m.type === "select" && m.entry) setSelected({ section: m.section ?? null, entry: m.entry });
+      else if (m.type === "section-action" && m.section && m.action) sectionAction(m.section, m.action);
       else if (m.type === "edit" && m.entry && m.path !== undefined && docs?.[m.entry] && edit) {
         const d = docs[m.entry]!;
         if (isLockedPath(d.schema, m.path) && !unlocked) return setNotice("این متن قفل است و فقط مدیر ارشد می‌تواند آن را عوض کند.");
@@ -303,6 +305,33 @@ export default function Visual() {
     setAdding(null);
   };
   const [drag, setDrag] = useState<number | null>(null);
+  const device: Device = width <= 390 ? "mobile" : width <= 768 ? "tablet" : "desktop";
+  const [lookImage, setLookImage] = useState<string | null>(null);
+  const setLook = (id: string, look: LayoutSection["look"]) => setSections(sections.map((x) => (x.id === id ? (look ? { ...x, look } : (Object.fromEntries(Object.entries(x).filter(([k]) => k !== "look")) as LayoutSection)) : x)));
+  const toggleHidden = (i: number) => setSections(sections.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)));
+  const duplicate = (i: number) => {
+    const s = sections[i]!;
+    let n = 1;
+    while (sections.some((x) => x.id === `${s.type}-${n}`)) n++;
+    setSections([...sections.slice(0, i + 1), { ...structuredClone(s), id: `${s.type}-${n}` }, ...sections.slice(i + 1)]);
+  };
+  /** Quick actions from the section frame on the page (phase 3). */
+  const sectionAction = (id: string, action: string) => {
+    const i = sections.findIndex((x) => x.id === id);
+    if (i < 0 || !edit) return;
+    const s = sections[i]!;
+    const block = isBlockKind(s.type);
+    if (action === "up") move(i, i - 1);
+    else if (action === "down") move(i, i + 1);
+    else if (action === "hide") {
+      if (!block && sectionDef(s.type)?.fixed) return setNotice("این بخش اصلی صفحه است و پنهان نمی‌شود.");
+      toggleHidden(i);
+      toast("بخش پنهان شد؛ از فهرست بخش‌ها دوباره نمایش دهید.", { undo });
+    } else if (action === "duplicate") {
+      if (!block) return setNotice("بخش‌های ثابت صفحه یک‌بار می‌آیند؛ رونوشت فقط برای بلوک‌ها است.");
+      duplicate(i);
+    }
+  };
 
   const unpublished = docs ? Object.entries(docs).filter(([, d]) => d.draft && d.draft !== d.published).map(([k]) => k) : [];
   const pickImage = async (a: Asset) => {
@@ -340,7 +369,9 @@ export default function Visual() {
       const onChange = (v: Record<string, unknown>) => {
         const changed = paths.filter((p) => !sameDoc(v[p], getAt(d.data, p)));
         const live = changed.length > 0 && changed.every((p) => LIVE_PATHS.includes(p));
-        change(key, paths.reduce<Record<string, unknown>>((acc, p) => (v[p] === undefined ? acc : setAt(acc, p, v[p])), d.data), live ? "live" : "whole");
+        // The latest draft: the section's look may have changed the same entry since this edit began.
+        const base = docsRef.current?.[key]?.data ?? d.data;
+        change(key, paths.reduce<Record<string, unknown>>((acc, p) => (v[p] === undefined ? acc : setAt(acc, p, v[p])), base), live ? "live" : "whole");
       };
       return { title: def?.label ?? selected.title ?? "", schema, value, onChange };
     }
@@ -478,10 +509,15 @@ export default function Visual() {
                       >
                         <Icon size={16} aria-hidden />
                         <span>{block ? (s.props?.title?.fa || BLOCKS[s.type as BlockKind].label) : (sectionDef(s.type)?.label ?? s.type)}</span>
+                        {lookBadges(s.look).map((b) => (
+                          <span key={b} className="vs-badge">
+                            {b}
+                          </span>
+                        ))}
                       </button>
                       {edit && (
                         <span className="vs-tools">
-                          <button type="button" className="btn ghost icon-btn sm" aria-label={s.enabled ? "پنهان کردن" : "نمایش"} disabled={!block && !!sectionDef(s.type)?.fixed} onClick={() => setSections(sections.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)))}>
+                          <button type="button" className="btn ghost icon-btn sm" aria-label={s.enabled ? "پنهان کردن" : "نمایش"} disabled={!block && !!sectionDef(s.type)?.fixed} onClick={() => toggleHidden(i)}>
                             {s.enabled ? <Eye size={15} aria-hidden /> : <EyeSlash size={15} aria-hidden />}
                           </button>
                           <button type="button" className="btn ghost icon-btn sm" aria-label="بالا" disabled={i === 0} onClick={() => move(i, i - 1)}>
@@ -496,11 +532,7 @@ export default function Visual() {
                                 type="button"
                                 className="btn ghost icon-btn sm"
                                 aria-label="رونوشت"
-                                onClick={() => {
-                                  let n = 1;
-                                  while (sections.some((x) => x.id === `${s.type}-${n}`)) n++;
-                                  setSections([...sections.slice(0, i + 1), { ...structuredClone(s), id: `${s.type}-${n}` }, ...sections.slice(i + 1)]);
-                                }}
+                                onClick={() => duplicate(i)}
                               >
                                 <Copy size={15} aria-hidden />
                               </button>
@@ -591,6 +623,9 @@ export default function Visual() {
                   </select>
                 </label>
               )}
+              {selSection && L && (
+                <SectionLookEditor key={`${selSection.id}-${device}`} look={selSection.look} device={device} canEdit={edit} onChange={(look) => setLook(selSection.id, look)} onPickImage={() => setLookImage(selSection.id)} />
+              )}
               {Object.entries(inspector.schema.fields).map(([k, f]) => {
                 const value = (draftInspector ?? inspector.value)[k];
                 return (
@@ -646,6 +681,18 @@ export default function Visual() {
           reloadFrame();
         }}
       />
+      <Dialog open={!!lookImage} onClose={() => setLookImage(null)} title="تصویر پس‌زمینهٔ بخش" wide>
+        <MediaLibrary
+          accept="image/*"
+          kinds={["image/"]}
+          onPick={(a) => {
+            const id = lookImage;
+            setLookImage(null);
+            const s = sections.find((x) => x.id === id);
+            if (s && a.mime.startsWith("image/")) setLook(s.id, { ...s.look, backgroundImage: { src: assetUrl(a), width: a.width ?? undefined, height: a.height ?? undefined } });
+          }}
+        />
+      </Dialog>
       <Dialog open={!!picking} onClose={() => setPicking(null)} title="جایگزینی تصویر" wide>
         <MediaLibrary onPick={pickImage} accept="image/*" kinds={["image/"]} />
       </Dialog>

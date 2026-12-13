@@ -944,6 +944,151 @@
           "label": "Closure or nozzle (part id from the 3D studio)"
          }
         }
+       },
+       "look": {
+        "kind": "group",
+        "label": "Section look",
+        "fields": {
+         "background": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "Background colour"
+         },
+         "backgroundImage": {
+          "kind": "image",
+          "label": "Background image"
+         },
+         "ink": {
+          "kind": "enum",
+          "values": [
+           "auto",
+           "light",
+           "dark"
+          ],
+          "label": "Text colour"
+         },
+         "spaceBefore": {
+          "kind": "enum",
+          "values": [
+           "none",
+           "s",
+           "m",
+           "l",
+           "xl"
+          ],
+          "label": "Space above"
+         },
+         "spaceAfter": {
+          "kind": "enum",
+          "values": [
+           "none",
+           "s",
+           "m",
+           "l",
+           "xl"
+          ],
+          "label": "Space below"
+         },
+         "width": {
+          "kind": "enum",
+          "values": [
+           "full",
+           "contained"
+          ],
+          "label": "Width"
+         },
+         "anchor": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "Anchor (#link)"
+         },
+         "hideOn": {
+          "kind": "list",
+          "label": "Hidden on",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "desktop",
+            "tablet",
+            "mobile"
+           ],
+           "label": "Device"
+          }
+         },
+         "hideLocales": {
+          "kind": "list",
+          "label": "Hidden in",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "fa",
+            "en",
+            "tr"
+           ],
+           "label": "Language"
+          }
+         },
+         "tablet": {
+          "kind": "group",
+          "label": "Tablet",
+          "fields": {
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           }
+          }
+         },
+         "mobile": {
+          "kind": "group",
+          "label": "Mobile",
+          "fields": {
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           }
+          }
+         }
+        }
        }
       },
       "operatorOnly": true
@@ -4058,6 +4203,151 @@
             "label": "Closure or nozzle (part id from the 3D studio)"
            }
           }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
          }
         },
         "operatorOnly": true
@@ -6145,6 +6435,151 @@
             "label": "Closure or nozzle (part id from the 3D studio)"
            }
           }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
          }
         },
         "operatorOnly": true
@@ -6946,6 +7381,336 @@
       }
      }
     },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "hero",
+           "tech",
+           "guide",
+           "samples",
+           "downloads",
+           "compare",
+           "cta",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
+      }
+     }
+    },
     "images": {
      "kind": "group",
      "fields": {
@@ -7441,6 +8206,333 @@
      "fields": {
       "poster": {
        "kind": "image"
+      }
+     }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "hero",
+           "story",
+           "gallery",
+           "honours",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
       }
      }
     }
@@ -8193,6 +9285,337 @@
        }
       }
      }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "hero",
+           "industries",
+           "finder",
+           "engineering",
+           "projects",
+           "quality",
+           "quote",
+           "faq",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
+      }
+     }
     }
    }
   }
@@ -8634,6 +10057,330 @@
          "internal": true
         }
        }
+      }
+     }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "list",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
       }
      }
     }
@@ -9294,6 +11041,336 @@
         }
        },
        "key": "id"
+      }
+     }
+    },
+    "layout": {
+     "kind": "group",
+     "fields": {
+      "sections": {
+       "kind": "list",
+       "of": {
+        "kind": "group",
+        "fields": {
+         "id": {
+          "kind": "text",
+          "localized": false,
+          "multiline": false,
+          "locked": true
+         },
+         "type": {
+          "kind": "enum",
+          "values": [
+           "hero",
+           "directory",
+           "locations",
+           "request",
+           "careers",
+           "feedback",
+           "faq",
+           "closing",
+           "richText",
+           "imageText",
+           "cta",
+           "faq",
+           "form",
+           "spacer",
+           "product3d"
+          ],
+          "label": "Section type"
+         },
+         "enabled": {
+          "kind": "boolean"
+         },
+         "style": {
+          "kind": "enum",
+          "values": [
+           "media",
+           "compact",
+           "viewerStart",
+           "viewerEnd",
+           "grid",
+           "rail",
+           "split",
+           "stacked"
+          ],
+          "label": "Style"
+         },
+         "props": {
+          "kind": "group",
+          "label": "Block content",
+          "fields": {
+           "eyebrow": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 80,
+            "label": "Eyebrow"
+           },
+           "title": {
+            "kind": "text",
+            "localized": true,
+            "multiline": false,
+            "max": 200,
+            "label": "Title"
+           },
+           "body": {
+            "kind": "text",
+            "localized": true,
+            "multiline": true,
+            "max": 4000,
+            "label": "Text"
+           },
+           "image": {
+            "kind": "image",
+            "label": "Image"
+           },
+           "imageSide": {
+            "kind": "enum",
+            "values": [
+             "start",
+             "end"
+            ],
+            "label": "Image side"
+           },
+           "tone": {
+            "kind": "enum",
+            "values": [
+             "light",
+             "dark"
+            ],
+            "label": "Background"
+           },
+           "button": {
+            "kind": "group",
+            "label": "Button",
+            "fields": {
+             "label": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 60,
+              "label": "Button label"
+             },
+             "href": {
+              "kind": "url",
+              "label": "Button link"
+             }
+            }
+           },
+           "items": {
+            "kind": "list",
+            "label": "Questions",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "q": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 300,
+               "label": "Question"
+              },
+              "a": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Answer"
+              }
+             }
+            }
+           },
+           "form": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Form address (slug)"
+           },
+           "size": {
+            "kind": "enum",
+            "values": [
+             "s",
+             "m",
+             "l"
+            ],
+            "label": "Space"
+           },
+           "display": {
+            "kind": "enum",
+            "values": [
+             "both",
+             "model",
+             "photo"
+            ],
+            "label": "Show (3D, industrial photo or both)"
+           },
+           "bodyPart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Body (part id from the 3D studio)"
+           },
+           "closurePart": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Closure or nozzle (part id from the 3D studio)"
+           }
+          }
+         },
+         "look": {
+          "kind": "group",
+          "label": "Section look",
+          "fields": {
+           "background": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Background colour"
+           },
+           "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+           },
+           "ink": {
+            "kind": "enum",
+            "values": [
+             "auto",
+             "light",
+             "dark"
+            ],
+            "label": "Text colour"
+           },
+           "spaceBefore": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space above"
+           },
+           "spaceAfter": {
+            "kind": "enum",
+            "values": [
+             "none",
+             "s",
+             "m",
+             "l",
+             "xl"
+            ],
+            "label": "Space below"
+           },
+           "width": {
+            "kind": "enum",
+            "values": [
+             "full",
+             "contained"
+            ],
+            "label": "Width"
+           },
+           "anchor": {
+            "kind": "text",
+            "localized": false,
+            "max": 40,
+            "label": "Anchor (#link)"
+           },
+           "hideOn": {
+            "kind": "list",
+            "label": "Hidden on",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "desktop",
+              "tablet",
+              "mobile"
+             ],
+             "label": "Device"
+            }
+           },
+           "hideLocales": {
+            "kind": "list",
+            "label": "Hidden in",
+            "max": 3,
+            "of": {
+             "kind": "enum",
+             "values": [
+              "fa",
+              "en",
+              "tr"
+             ],
+             "label": "Language"
+            }
+           },
+           "tablet": {
+            "kind": "group",
+            "label": "Tablet",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           },
+           "mobile": {
+            "kind": "group",
+            "label": "Mobile",
+            "fields": {
+             "spaceBefore": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space above"
+             },
+             "spaceAfter": {
+              "kind": "enum",
+              "values": [
+               "none",
+               "s",
+               "m",
+               "l",
+               "xl"
+              ],
+              "label": "Space below"
+             }
+            }
+           }
+          }
+         }
+        },
+        "operatorOnly": true
+       },
+       "key": "id",
+       "label": "Sections",
+       "operatorOnly": true
       }
      }
     },

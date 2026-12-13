@@ -17,6 +17,9 @@ import { getAbout, t } from "@/lib/about";
 import { ensureContent } from "@/lib/content";
 import { editMode } from "@/lib/content/edit";
 import EditScope from "@/components/opex/EditScope";
+import PageSections, { closingOn } from "@/components/sections/frame/PageSections";
+import { getPageLayout } from "@/lib/pageLayouts";
+import { ABOUT_SECTIONS } from "@arapoush/schema";
 
 const PATH = aboutPath;
 type Params = Promise<{ locale: string }>;
@@ -42,6 +45,7 @@ export default async function AboutPage({ params }: { params: Params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const layout = getPageLayout("about");
   const a = getAbout();
 
   return (
@@ -54,13 +58,18 @@ export default async function AboutPage({ params }: { params: Params }) {
       <Header t={dict} locale={locale} path={PATH} />
       <EditScope on={edit} entry="page.about" label="صفحهٔ درباره آراپوش">
         <main id="main" className={styles.page}>
-          <AboutHero c={a.hero} locale={locale} poster={dict.media.about.poster} />
-          <AboutStory c={a.story} locale={locale} />
-          <FactoryGallery c={a.gallery} locale={locale} />
-          <Honours c={a.honours} locale={locale} />
+          <PageSections layout={layout} defs={ABOUT_SECTIONS} entry="page.about" edit={edit} t={dict} locale={locale} render={(sec) => {
+            switch (sec.type) {
+              case "hero": return <AboutHero c={a.hero} locale={locale} poster={dict.media.about.poster} />;
+              case "story": return <AboutStory c={a.story} locale={locale} />;
+              case "gallery": return <FactoryGallery c={a.gallery} locale={locale} />;
+              case "honours": return <Honours c={a.honours} locale={locale} />;
+              default: return null;
+            }
+          }} />
         </main>
       </EditScope>
-      <ContactCTA t={dict} locale={locale} footerOnly />
+      <ContactCTA t={dict} locale={locale} footerOnly={!closingOn(layout)} />
       <Reveals />
       <TouchFeedback />
     </>

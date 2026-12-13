@@ -1,0 +1,65 @@
+/* Section look (phase 3). Space steps follow the site's spacing unit; device steps match the site's breakpoints. */
+.frame {
+  --s-none: 0px;
+  --s-s: calc(32 * var(--u));
+  --s-m: calc(64 * var(--u));
+  --s-l: calc(112 * var(--u));
+  --s-xl: calc(176 * var(--u));
+  position: relative;
+  scroll-margin-block-start: var(--header-h);
+}
+.frame[data-bg] {
+  background-color: var(--frame-bg, transparent);
+  background-image: var(--frame-img, none);
+  background-size: cover;
+  background-position: center;
+}
+.frame[data-ink="light"] {
+  color: var(--on-dark);
+}
+.frame[data-ink="dark"] {
+  color: var(--ink);
+}
+.frame[data-width="contained"] {
+  max-inline-size: calc(1440 * var(--u));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.frame[data-sb="s"] { padding-block-start: var(--s-s); }
+.frame[data-sb="m"] { padding-block-start: var(--s-m); }
+.frame[data-sb="l"] { padding-block-start: var(--s-l); }
+.frame[data-sb="xl"] { padding-block-start: var(--s-xl); }
+.frame[data-sa="s"] { padding-block-end: var(--s-s); }
+.frame[data-sa="m"] { padding-block-end: var(--s-m); }
+.frame[data-sa="l"] { padding-block-end: var(--s-l); }
+.frame[data-sa="xl"] { padding-block-end: var(--s-xl); }
+
+@media (min-width: 1100px) {
+  .frame[data-hide-d] { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .frame[data-hide-t] { display: none; }
+  .frame[data-sb-t="none"] { padding-block-start: 0; }
+  .frame[data-sb-t="s"] { padding-block-start: var(--s-s); }
+  .frame[data-sb-t="m"] { padding-block-start: var(--s-m); }
+  .frame[data-sb-t="l"] { padding-block-start: var(--s-l); }
+  .frame[data-sb-t="xl"] { padding-block-start: var(--s-xl); }
+  .frame[data-sa-t="none"] { padding-block-end: 0; }
+  .frame[data-sa-t="s"] { padding-block-end: var(--s-s); }
+  .frame[data-sa-t="m"] { padding-block-end: var(--s-m); }
+  .frame[data-sa-t="l"] { padding-block-end: var(--s-l); }
+  .frame[data-sa-t="xl"] { padding-block-end: var(--s-xl); }
+}
+@media (max-width: 767px) {
+  .frame[data-hide-m] { display: none; }
+  .frame[data-sb-m="none"] { padding-block-start: 0; }
+  .frame[data-sb-m="s"] { padding-block-start: var(--s-s); }
+  .frame[data-sb-m="m"] { padding-block-start: var(--s-m); }
+  .frame[data-sb-m="l"] { padding-block-start: var(--s-l); }
+  .frame[data-sb-m="xl"] { padding-block-start: var(--s-xl); }
+  .frame[data-sa-m="none"] { padding-block-end: 0; }
+  .frame[data-sa-m="s"] { padding-block-end: var(--s-s); }
+  .frame[data-sa-m="m"] { padding-block-end: var(--s-m); }
+  .frame[data-sa-m="l"] { padding-block-end: var(--s-l); }
+  .frame[data-sa-m="xl"] { padding-block-end: var(--s-xl); }
+}

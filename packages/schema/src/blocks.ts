@@ -71,8 +71,53 @@ export type BlockProps = {
   bodyPart?: string;
   closurePart?: string;
 };
-/** `type` is a built-in section of its page or a block kind; `style` picks a variant of a built-in section. */
-export type LayoutSection = { id: string; type: SectionType | BlockKind | (string & {}); enabled: boolean; style?: string; props?: BlockProps };
+/** Spacing steps a section can add above or below itself. */
+export const SECTION_SPACES = ["none", "s", "m", "l", "xl"] as const;
+export type SectionSpace = (typeof SECTION_SPACES)[number];
+/**
+ * How a section sits on the page (phase 3): background, extra space, where it hides and its link
+ * anchor. Spacing and hiding can differ per device (tablet and mobile override desktop).
+ */
+export type SectionLook = {
+  background?: string;
+  backgroundImage?: { src: string; width?: number; height?: number };
+  /** Text colour family on the background: light text on a dark background, or dark text. */
+  ink?: "auto" | "light" | "dark";
+  spaceBefore?: SectionSpace;
+  spaceAfter?: SectionSpace;
+  width?: "full" | "contained";
+  /** `#anchor` other links can jump to (letters, digits, dashes). */
+  anchor?: string;
+  hideOn?: ("desktop" | "tablet" | "mobile")[];
+  hideLocales?: ("fa" | "en" | "tr")[];
+  tablet?: { spaceBefore?: SectionSpace; spaceAfter?: SectionSpace };
+  mobile?: { spaceBefore?: SectionSpace; spaceAfter?: SectionSpace };
+};
+/** `type` is a built-in section of its page or a block kind; `style` picks a variant of a built-in section; `look` places it on the page. */
+export type LayoutSection = { id: string; type: SectionType | BlockKind | (string & {}); enabled: boolean; style?: string; props?: BlockProps; look?: SectionLook };
+
+const space = (label: string) => ({ kind: "enum" as const, values: [...SECTION_SPACES], label });
+/** The `look` field of every section list (console: «ظاهر بخش»). */
+export const SECTION_LOOK: GroupField = {
+  kind: "group",
+  label: "Section look",
+  fields: {
+    background: { kind: "text", localized: false, max: 40, label: "Background colour" },
+    backgroundImage: { kind: "image", label: "Background image" },
+    ink: { kind: "enum", values: ["auto", "light", "dark"], label: "Text colour" },
+    spaceBefore: space("Space above"),
+    spaceAfter: space("Space below"),
+    width: { kind: "enum", values: ["full", "contained"], label: "Width" },
+    anchor: { kind: "text", localized: false, max: 40, label: "Anchor (#link)" },
+    hideOn: { kind: "list", label: "Hidden on", max: 3, of: { kind: "enum", values: ["desktop", "tablet", "mobile"], label: "Device" } },
+    hideLocales: { kind: "list", label: "Hidden in", max: 3, of: { kind: "enum", values: ["fa", "en", "tr"], label: "Language" } },
+    tablet: { kind: "group", label: "Tablet", fields: { spaceBefore: space("Space above"), spaceAfter: space("Space below") } },
+    mobile: { kind: "group", label: "Mobile", fields: { spaceBefore: space("Space above"), spaceAfter: space("Space below") } },
+  },
+};
+
+/** A section anchor as the page can use it in an `id` (empty when unusable). */
+export const anchorOf = (look: SectionLook | undefined) => (look?.anchor ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
 
 /** A new block with sensible starter content. */
 export function newBlock(kind: BlockKind, id: string): LayoutSection {
@@ -124,12 +169,66 @@ export const EFF_SECTIONS = {
 } as const satisfies Record<string, PageSectionDef>;
 export type EffSectionType = keyof typeof EFF_SECTIONS;
 
+/** About page (phase 3): the film, the story, the factory, honours. */
+export const ABOUT_SECTIONS = {
+  hero: { label: "فیلم و معرفی", entry: "page.about", styles: [], paths: ["/hero", "/images/poster"] },
+  story: { label: "داستان آراپوش", entry: "page.about", styles: [], paths: ["/story"] },
+  gallery: { label: "کارخانه", entry: "page.about", styles: [], paths: ["/gallery"] },
+  honours: { label: "افتخارات و گواهینامه‌ها", entry: "page.about", styles: [], paths: ["/honours"] },
+  closing: { label: "دعوت پایانی", entry: "global.site", styles: [] },
+} as const satisfies Record<string, PageSectionDef>;
+/** Printing page (phase 3). */
+export const PRINTING_SECTIONS = {
+  hero: { label: "بالای صفحه", entry: "page.printing", styles: [], paths: ["/hero"] },
+  tech: { label: "روش‌های چاپ", entry: "page.printing", styles: [], paths: ["/tech"] },
+  guide: { label: "راهنمای انتخاب", entry: "page.printing", styles: [], paths: ["/guide"] },
+  samples: { label: "نمونه‌ها", entry: "page.printing", styles: [], paths: ["/samples"] },
+  downloads: { label: "دانلودها", entry: "page.printing", styles: [], paths: ["/downloads"] },
+  compare: { label: "مقایسهٔ روش‌ها", entry: "page.printing", styles: [], paths: ["/compare"] },
+  cta: { label: "دعوت چاپ", entry: "page.printing", styles: [], paths: ["/cta"] },
+  closing: { label: "دعوت پایانی", entry: "global.site", styles: [] },
+} as const satisfies Record<string, PageSectionDef>;
+/** Applications page (phase 3). */
+export const APPLICATIONS_SECTIONS = {
+  hero: { label: "بالای صفحه", entry: "page.applications", styles: [], paths: ["/hero"] },
+  industries: { label: "صنایع", entry: "page.applications", styles: [], paths: ["/industries"] },
+  finder: { label: "یابندهٔ تیوب", entry: "page.applications", styles: [], paths: ["/finder"] },
+  engineering: { label: "مهندسی", entry: "page.applications", styles: [], paths: ["/engineering"] },
+  projects: { label: "پروژه‌ها", entry: "page.applications", styles: [], paths: ["/projects"] },
+  quality: { label: "کیفیت", entry: "page.applications", styles: [], paths: ["/quality"] },
+  quote: { label: "استعلام", entry: "page.applications", styles: [], paths: ["/quote"] },
+  faq: { label: "پرسش‌های پرتکرار", entry: "page.applications", styles: [], paths: ["/faq"] },
+  closing: { label: "دعوت پایانی", entry: "global.site", styles: [] },
+} as const satisfies Record<string, PageSectionDef>;
+/** Contact page (phase 3). */
+export const CONTACT_SECTIONS = {
+  hero: { label: "بالای صفحه", entry: "page.contact", styles: [], paths: ["/hero", "/images/hero"] },
+  directory: { label: "واحدها", entry: "page.contact", styles: [], paths: ["/directory"] },
+  locations: { label: "نشانی‌ها", entry: "page.contact", styles: [], paths: ["/locations", "/images/places"] },
+  request: { label: "ارسال درخواست", entry: "page.contact", styles: [], paths: ["/request"] },
+  careers: { label: "همکاری با ما", entry: "page.contact", styles: [], paths: ["/careers"] },
+  feedback: { label: "پیشنهاد و شکایت", entry: "page.contact", styles: [], paths: ["/feedback"] },
+  faq: { label: "پرسش‌های پرتکرار", entry: "page.contact", styles: [], paths: ["/faq"] },
+  closing: { label: "دعوت پایانی", entry: "global.site", styles: [] },
+} as const satisfies Record<string, PageSectionDef>;
+/** Magazine index (phase 3): the article list always stays; blocks can go around it. */
+export const BLOG_PAGE_SECTIONS = {
+  list: { label: "فهرست مقاله‌ها", entry: "page.blog", styles: [], fixed: true, paths: ["/hero", "/labels"] },
+  closing: { label: "دعوت پایانی", entry: "global.site", styles: [] },
+} as const satisfies Record<string, PageSectionDef>;
+
 const HOME_LABEL: Record<SectionType, string> = { hero: "اسلایدر بالای صفحه", products: "محصولات", applications: "کاربردها", insights: "مقاله‌ها", partners: "مشتریان", certifications: "گواهینامه‌ها" };
 
-export const PAGE_LAYOUTS: Record<"home" | "tube" | "eff", PageLayoutDef> = {
+export type LayoutPage = "home" | "tube" | "eff" | "about" | "printing" | "applications" | "contact" | "blog";
+export const PAGE_LAYOUTS: Record<LayoutPage, PageLayoutDef> = {
   home: { entry: "page.home.layout", path: "/sections", sections: Object.fromEntries(SECTION_TYPES.map((t) => [t, { label: HOME_LABEL[t], entry: SECTION_ENTRY[t], styles: [] }])) },
   tube: { entry: "product.tube.page", path: "/layout/sections", sections: TUBE_SECTIONS },
   eff: { entry: "product.effervescent.page", path: "/layout/sections", sections: EFF_SECTIONS },
+  about: { entry: "page.about", path: "/layout/sections", sections: ABOUT_SECTIONS },
+  printing: { entry: "page.printing", path: "/layout/sections", sections: PRINTING_SECTIONS },
+  applications: { entry: "page.applications", path: "/layout/sections", sections: APPLICATIONS_SECTIONS },
+  contact: { entry: "page.contact", path: "/layout/sections", sections: CONTACT_SECTIONS },
+  blog: { entry: "page.blog", path: "/layout/sections", sections: BLOG_PAGE_SECTIONS },
 };
 /** Every style value any page uses (the schema enum for `style`). */
 export const SECTION_STYLES = [...new Set([...Object.values(TUBE_SECTIONS), ...Object.values(EFF_SECTIONS)].flatMap((s): readonly string[] => s.styles))];

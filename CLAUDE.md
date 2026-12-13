@@ -26,7 +26,9 @@ via `lib/sections.tsx`; copy lives in `lib/i18n/dictionaries/`. The OPEX content
 - A new section or page wraps its content in `EditScope` with the entry it reads, so the editor can
   match its text and images.
 - Page-builder blocks live in a page's section list: `page.home.layout` → `sections`, or
-  `product.tube.page` → `layout.sections`, each block as `sections[i].props`. Pages with sections
+  `<entry>` → `layout.sections` (tube, effervescent, printing, about, applications, blog, contact),
+  each block as `sections[i].props` and each section's look as `sections[i].look`
+  (`components/sections/frame/SectionFrame`). Pages with sections
   are registered in `PAGE_LAYOUTS` (`packages/schema/src/blocks.ts`), with their built-in sections,
   entries and style variants. Block kinds and fields are in the same file, and blocks render in
   `components/sections/blocks/Block.tsx`.

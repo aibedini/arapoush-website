@@ -11,8 +11,11 @@ Console: **Visual editor**. Pick a page, a language and a width.
   says why. A new upload shows in the preview before publishing (signed draft URL).
 - **Sections:**
   - the blue label on a section, or its row in the list, opens its fields on the side;
-  - on the home page, sections can be added, dragged (or moved with the arrows), hidden, duplicated
-    and removed.
+  - on every page with a section list (home, both tube pages, printing, about, applications, blog,
+    contact), sections can be added, dragged (or moved with the arrows), hidden, duplicated and
+    removed;
+  - the section frame on the page has quick actions too: ↑ ↓ move, ⧉ duplicate (blocks), ⊘ hide;
+  - badges in the list show where a section is hidden and its `#anchor`.
   - Built-in sections can only be hidden or moved. Added blocks can also be duplicated and removed.
 - **Blocks:** text, image + text, call to action, FAQ (also published as FAQPage structured data),
   a form built in **Forms**, and spacing.
@@ -31,8 +34,27 @@ The slider builder (**Slider**) shares the same review, history, notices and sho
 saves its draft on its own 1.5 s after the last change; the bar shows «در حال ذخیره…» / «پیش‌نویس
 ذخیره شد», and edits made while a save is on its way are kept.
 
-Layout, styles and motion are not editable on purpose: they keep the design, RTL and the Lighthouse
-scores intact.
+- **Section look («ظاهر بخش»):** under the selected section's fields:
+  - background: a site colour (paper, cream, light grey, sky, navy), a hex colour, or an image from
+    the media library; text colour light or dark on it;
+  - space above and below (none, small, medium, large, extra large), set **for the width the editor
+    shows**: desktop is the base, tablet and mobile override it (empty = as desktop);
+  - width: full or contained; an `#anchor` other links can jump to (letters, digits, dashes);
+  - hidden on desktop, tablet or mobile (CSS only, one page for all screens) and hidden per
+    language (not rendered at all; a hidden FAQ also leaves the page's FAQPage structured data).
+  The site only accepts site colour names, hex and plain rgb()/hsl() values, and images under
+  `/images` or `/media` (`apps/web/lib/look.ts`).
+- **Text being edited** gets a small bar above it: ✓ done, ✕ cancel and the text's length.
+
+Motion and the sections' own design are not editable on purpose: they keep the design, RTL and the
+Lighthouse scores intact.
+
+**Page layouts:** each page keeps its order in its entry: `page.home.layout` → `sections`,
+`product.tube.page`, `product.effervescent.page`, `page.printing`, `page.about`,
+`page.applications`, `page.blog` and `page.contact` → `layout.sections` (seed files
+`apps/web/content/*-layout.json`). `closing` is the shared closing call to action: hidden, the page
+shows only the footer. The page's main section (its hero, or the blog's article list) is put back
+if it goes missing.
 
 **How it works:**
 

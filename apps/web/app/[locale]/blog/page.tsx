@@ -4,6 +4,9 @@ import Header from "@/components/layout/Header";
 import ContactCTA from "@/components/sections/ContactCTA";
 import ListView from "@/components/blog/ListView";
 import EditScope from "@/components/opex/EditScope";
+import PageSections, { closingOn } from "@/components/sections/frame/PageSections";
+import { getPageLayout } from "@/lib/pageLayouts";
+import { BLOG_PAGE_SECTIONS } from "@arapoush/schema";
 import styles from "@/components/blog/Blog.module.css";
 import { ensureContent } from "@/lib/content";
 import { editMode } from "@/lib/content/edit";
@@ -37,6 +40,7 @@ export default async function BlogIndex({ params }: { params: Params }) {
   if (!isLocale(locale) || !blogSettings().enabled) notFound();
   const dict = getDictionary(locale);
   const page = getBlogPage();
+  const layout = getPageLayout("blog");
   const [list, cats] = await Promise.all([listPosts(locale), categoriesFor(locale)]);
   const title = tx(page.hero.title, locale);
   return (
@@ -45,10 +49,12 @@ export default async function BlogIndex({ params }: { params: Params }) {
       <Header t={dict} locale={locale} path={PATH} />
       <EditScope on={edit} entry="page.blog" label="صفحهٔ مجله">
         <main id="main" className={styles.page}>
-          <ListView page={page} locale={locale} list={list} cats={cats} eyebrow={tx(page.hero.eyebrow, locale)} title={title} lead={tx(page.hero.lead, locale)} />
+          <PageSections layout={layout} defs={BLOG_PAGE_SECTIONS} entry="page.blog" edit={edit} t={dict} locale={locale} render={(sec) =>
+            sec.type === "list" ? <ListView page={page} locale={locale} list={list} cats={cats} eyebrow={tx(page.hero.eyebrow, locale)} title={title} lead={tx(page.hero.lead, locale)} /> : null
+          } />
         </main>
       </EditScope>
-      <ContactCTA t={dict} locale={locale} footerOnly />
+      <ContactCTA t={dict} locale={locale} footerOnly={!closingOn(layout)} />
     </>
   );
 }

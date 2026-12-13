@@ -1,0 +1,50 @@
+{
+  "$comment": "Applications page: section order, visibility and look (OPEX: page.applications → layout; visual editor). Built-in sections are listed below; page-builder blocks can go anywhere with their own props. `closing` is the shared closing call to action (hidden = footer only).",
+  "sections": [
+    {
+      "id": "hero",
+      "type": "hero",
+      "enabled": true
+    },
+    {
+      "id": "industries",
+      "type": "industries",
+      "enabled": true
+    },
+    {
+      "id": "finder",
+      "type": "finder",
+      "enabled": true
+    },
+    {
+      "id": "engineering",
+      "type": "engineering",
+      "enabled": true
+    },
+    {
+      "id": "projects",
+      "type": "projects",
+      "enabled": true
+    },
+    {
+      "id": "quality",
+      "type": "quality",
+      "enabled": true
+    },
+    {
+      "id": "quote",
+      "type": "quote",
+      "enabled": true
+    },
+    {
+      "id": "faq",
+      "type": "faq",
+      "enabled": true
+    },
+    {
+      "id": "closing",
+      "type": "closing",
+      "enabled": false
+    }
+  ]
+}
