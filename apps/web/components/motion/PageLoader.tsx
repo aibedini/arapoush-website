@@ -137,7 +137,7 @@ export default function PageLoader({ logo, slogan }: { logo: { src: string; widt
   const words = slogan.split(/\s+/).filter(Boolean);
 
   return (
-    <div ref={root} className={styles.loader} aria-hidden="true">
+    <div ref={root} className={styles.loader} aria-hidden="true" data-site-loader>
       {Array.from({ length: LAYERS }, (_, i) => (
         <div key={i} className={styles.layer} />
       ))}

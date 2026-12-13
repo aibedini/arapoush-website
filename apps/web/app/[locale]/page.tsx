@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import PageLoader from "@/components/motion/PageLoader";
+import SiteLoader from "@/components/motion/SiteLoader";
+import { getLoader } from "@/lib/content/slider";
 import Reveals from "@/components/motion/Reveals";
 import TouchFeedback from "@/components/motion/TouchFeedback";
 import Drift from "@/components/motion/Drift";
@@ -35,7 +36,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         // `<` is escaped so dictionary text can never close the script tag.
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(homeJsonLd(t, locale)) }}
       />
-      <PageLoader logo={t.media.site.logoWhite} slogan={pt(getAbout().hero.slogan, locale)} />
+      {/* The loader for the home page only (for every first page, the layout renders it). */}
+      {getLoader().scope === "home" && !edit && <SiteLoader loader={getLoader()} t={t} slogan={pt(getAbout().hero.slogan, locale)} />}
       {faq.length > 0 && (
         <script
           type="application/ld+json"

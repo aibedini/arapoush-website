@@ -776,6 +776,31 @@
        "label": "دکمهٔ بی‌زمینه"
       }
      }
+    },
+    "loader": {
+     "kind": "group",
+     "label": "لودینگ سایت",
+     "help": "صفحهٔ بارگذاری اولین بازدید. هر بازدیدکننده آن را یک بار در هر نشست می‌بیند.",
+     "fields": {
+      "style": {
+       "kind": "enum",
+       "values": [
+        "logo",
+        "extrusion",
+        "minimal",
+        "none"
+       ],
+       "label": "مدل"
+      },
+      "scope": {
+       "kind": "enum",
+       "values": [
+        "home",
+        "all"
+       ],
+       "label": "کجا نمایش داده شود"
+      }
+     }
     }
    }
   }

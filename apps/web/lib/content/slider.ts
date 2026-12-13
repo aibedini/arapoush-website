@@ -1,4 +1,4 @@
-import { ctaButtonsOf, pickLocale, slideLive, sliderOf, SLIDER_DEFAULTS, type ButtonSettings, type FontSettings, type Slide, type SliderSettings } from "@arapoush/schema";
+import { loaderOf, type LoaderSettings, ctaButtonsOf, pickLocale, slideLive, sliderOf, SLIDER_DEFAULTS, type ButtonSettings, type FontSettings, type Slide, type SliderSettings } from "@arapoush/schema";
 import type { Locale } from "@/lib/i18n/config";
 import { entryOrSnapshot } from "./index";
 
@@ -32,3 +32,8 @@ export function getButtons(): ButtonSettings | undefined {
 }
 
 const stripEmpty = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "")) as Partial<T>;
+
+/** The first-visit loading screen chosen in the console (`global.site` → `loader`). */
+export function getLoader(): Required<LoaderSettings> {
+  return loaderOf(entryOrSnapshot<{ loader?: LoaderSettings }>("global.site")?.loader);
+}

@@ -187,7 +187,9 @@ function HeroSlider({ t, css, locale, formPages }: SectionProps & { css: string;
       return;
     }
 
-    const nav = document.querySelectorAll("[data-intro='nav']");
+    // With the cinematic logo loader, the header logo is placed by the loader itself.
+    const logoLands = document.documentElement.classList.contains("loader-logo");
+    const nav = Array.from(document.querySelectorAll("[data-intro='nav']")).filter((n) => !(logoLands && n.hasAttribute("data-loader-target")));
     let off: () => void = () => {};
     const mm = gsap.matchMedia();
 
@@ -226,7 +228,9 @@ function HeroSlider({ t, css, locale, formPages }: SectionProps & { css: string;
         .to(q("[data-controls]"), { autoAlpha: 1, duration: 0.6 }, 1.75);
       animateLayers(tl, el, 0, 1.2);
 
-      off = onIntro(() => tl.play(0));
+      // No loader on this visit (model "none", or the visual editor): nothing will start the intro, so start it now.
+      if (!document.querySelector("[data-site-loader]")) tl.play(0);
+      else off = onIntro(() => tl.play(0));
 
       mm.add({ desktop: "(min-width: 768px)", mobile: "(max-width: 767px)" }, (c) => {
         const { desktop } = c.conditions as { desktop: boolean };

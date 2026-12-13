@@ -1,0 +1,63 @@
+/* First-visit loader, "minimal" (MinimalLoader.tsx): a small circle on the page colour. */
+
+.loader {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper, #fff);
+  pointer-events: none;
+}
+
+:global(.js) .loader {
+  display: flex;
+  pointer-events: auto;
+  animation: loaderFailsafe 0.4s ease 5s forwards;
+}
+
+:global(.no-loader) .loader {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.js) .loader {
+    display: none;
+  }
+}
+
+@keyframes loaderFailsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.mark {
+  width: 88px;
+  height: auto;
+  aspect-ratio: 100 / 91;
+  overflow: visible;
+}
+
+.track,
+.ring {
+  fill: none;
+  stroke-width: 12.5;
+}
+
+.track {
+  stroke: rgba(28, 13, 26, 0.08);
+}
+
+.ring {
+  stroke: #1c0d1a;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+
+.flag {
+  fill: #bf2028;
+  opacity: 0;
+}

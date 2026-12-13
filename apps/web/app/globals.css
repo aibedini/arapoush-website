@@ -735,3 +735,15 @@ body *:lang(fa) {
   width: auto !important;
   clip-path: inset(0);
 }
+
+/* Cinematic logo loader (components/motion/LogoLoader): the header logo waits for the flying copy to
+   land on it. Failsafe: it shows anyway after 7 s if the loader never finishes. */
+.loader-logo [data-loader-target] {
+  visibility: hidden;
+  animation: loaderTargetShow 0s linear 7s forwards;
+}
+@keyframes loaderTargetShow {
+  to {
+    visibility: visible;
+  }
+}
