@@ -40,3 +40,21 @@ scores intact.
   and loads its small editing bridge; visitors never get it.
 - The bridge matches page text and images to the draft content and reports edits back with exact
   field paths. Messages are origin-checked both ways (`OPEX_CONSOLE_ORIGIN`, `SITE_URL`).
+
+## Slider builder canvas
+
+Console: **Slider**. The stage is a close drawing for arranging; «نمای دقیق» shows the real hero
+with the saved draft under it, at the width of the device being edited, and reloads after each save.
+
+- **Drag** a layer: it sticks to the slide's edges, centre, the 5 % safe area and the other layers'
+  anchors (a pink line shows the guide). Hold Alt to drag freely.
+- **Handles** on the selected layer: the corner changes its width, the round handle on top rotates
+  it (Shift: 15° steps).
+- **Several layers:** Shift+click on the stage or in the list, or Ctrl+A. They move together, and the
+  panel lines them up (start, centre, end, top, middle, bottom) or spaces three or more evenly.
+- **Lock:** a locked layer (lock icon in the list, the menu, or the panel) cannot be dragged or
+  aligned on the stage; it can still be edited in the panel. The site ignores the flag.
+- **List:** drag rows to change the stacking order; double-click a name to rename it.
+- **Right-click** a layer: copy, paste, duplicate, front, back, lock, hide on this device, delete.
+  Ctrl+C / Ctrl+V copy layers between slides (kept in this browser).
+- **Zoom** 50–200 % and «راهنما» (safe area and centre lines) in the top bar.

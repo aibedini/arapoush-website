@@ -16,6 +16,20 @@ import {
   Image as ImageIcon,
   Play,
   Plus,
+  Lock,
+  LockOpen,
+  MagnifyingGlassMinus,
+  MagnifyingGlassPlus,
+  GridFour,
+  MonitorPlay,
+  AlignLeft,
+  AlignCenterHorizontal,
+  AlignRight,
+  AlignTop,
+  AlignCenterVertical,
+  AlignBottom,
+  ArrowsHorizontal,
+  ArrowsVertical,
   Rectangle,
   Square,
   TextT,
@@ -23,7 +37,9 @@ import {
 } from "@phosphor-icons/react";
 import { previewSrc } from "@/lib/api";
 import { Colour, MediaField, Num, Pick, Row, Seg, Texts, Toggle } from "./fields";
-import { clone, DEVICE_LABEL, L, overridden, read, reset, uniqueKey, updateLayer, updateSlide, write, type Target } from "./model";
+import { alignLayers, clone, DEVICE_LABEL, distributeLayers, L, overridden, read, reset, restackByOrder, uniqueKey, updateLayer, updateSlide, write, type AlignMode, type Target } from "./model";
+import { LivePreview } from "./LivePreview";
+import { LayerMenu, type MenuAction } from "./LayerMenu";
 import { Stage } from "./Stage";
 import { ButtonsPanel } from "./ButtonsPanel";
 import { useFeedback } from "@/components/ux/Feedback";
@@ -41,6 +57,11 @@ export const SLIDER_SHORTCUTS: Shortcut[] = [
   { keys: ["Shift+جهت"], label: "جابه‌جایی با گام بزرگ‌تر (۵ درصد)" },
   { keys: ["Delete", "Backspace"], label: "حذف لایهٔ انتخاب‌شده" },
   { keys: ["Ctrl+D"], label: "رونوشت لایه" },
+  { keys: ["Shift+کلیک"], label: "افزودن لایه به انتخاب (چند لایه با هم)" },
+  { keys: ["Ctrl+A"], label: "انتخاب همهٔ لایه‌های اسلاید" },
+  { keys: ["Ctrl+C", "Ctrl+V"], label: "کپی و چسباندن لایه (در اسلاید دیگر هم)" },
+  { keys: ["Alt+کشیدن"], label: "کشیدن بدون چسبیدن به خط‌های راهنما" },
+  { keys: ["Esc"], label: "لغو انتخاب چندتایی" },
   { keys: ["?"], label: "همین فهرست" },
 ];
 const ANCHOR_ARROW = ["↖", "↑", "↗", "←", "•", "→", "↙", "↓", "↘"];
@@ -51,6 +72,8 @@ type Props = {
   onChange: (d: Record<string, unknown>) => void;
   canEdit: boolean;
   fonts?: FontSettings;
+  /** When the draft was last saved (the exact preview reloads then). */
+  savedAt?: Date | null;
 };
 
 /**
@@ -58,13 +81,25 @@ type Props = {
  * and the selected element's settings on the end side. Every value can differ per device
  * (desktop → tablet → mobile cascade); a dot marks what this device changes.
  */
-export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
+export function SliderStudio({ data, onChange, canEdit, fonts, savedAt }: Props) {
   const stored = !!(data.slider as Slider | undefined)?.slides?.length;
   const slider = useMemo(() => sliderOf(data as Parameters<typeof sliderOf>[0]), [data]);
   const slides = useMemo(() => slider.slides ?? [], [slider]);
   const settings = { ...SLIDER_DEFAULTS, ...(slider.settings ?? {}) };
   const [slideKey, setSlideKey] = useState(slides[0]?.key ?? "");
-  const [target, setTarget] = useState<Target>({ kind: "copy" });
+  const [target, setTargetRaw] = useState<Target>({ kind: "copy" });
+  /** Other layers selected with the target (Shift+click, Ctrl+A). */
+  const [multi, setMulti] = useState<string[]>([]);
+  const setTarget = (t: Target) => {
+    setTargetRaw(t);
+    setMulti([]);
+  };
+  const [zoom, setZoom] = useState(1);
+  const [guides, setGuides] = useState(true);
+  const [live, setLive] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; key?: string } | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [dragRow, setDragRow] = useState<string | null>(null);
   const [device, setDevice] = useState<Device>("desktop");
   const [locale, setLocale] = useState<"fa" | "en" | "tr">("fa");
   const [play, setPlay] = useState(0);
@@ -121,6 +156,68 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
   const setSlide = (s: Slide, merge = false) => commit(updateSlide(slider, s.key, () => s), merge);
   const setLayer = (key: string, fn: (l: Layer) => Layer | null) => slide && setSlide(updateLayer(slide, key, fn));
   const layer = target.kind === "layer" ? slide?.layers?.find((l) => l.key === target.key) : undefined;
+  const selectedKeys = target.kind === "layer" ? [target.key, ...multi.filter((k) => k !== target.key)] : [];
+  const toggleLayer = (key: string) => {
+    if (target.kind !== "layer") return setTarget({ kind: "layer", key });
+    if (key === target.key) {
+      const [next, ...more] = multi;
+      if (!next) return;
+      setTargetRaw({ kind: "layer", key: next });
+      return setMulti(more);
+    }
+    setMulti((m) => (m.includes(key) ? m.filter((k) => k !== key) : [...m, key]));
+  };
+  const CLIP = "opex:slider-clipboard";
+  const copyLayers = (keys: string[]) => {
+    const list = (slide?.layers ?? []).filter((l) => keys.includes(l.key));
+    if (!list.length) return;
+    try {
+      localStorage.setItem(CLIP, JSON.stringify(list));
+    } catch {}
+    toast(list.length > 1 ? `${list.length} لایه کپی شد.` : "لایه کپی شد.");
+  };
+  const pasteLayers = () => {
+    if (!slide) return;
+    let list: Layer[] = [];
+    try {
+      list = JSON.parse(localStorage.getItem(CLIP) ?? "[]") as Layer[];
+    } catch {}
+    if (!list.length) return;
+    const taken = (slide.layers ?? []).map((x) => x.key);
+    const fresh = list.map((l) => {
+      const key = uniqueKey(l.kind, taken);
+      taken.push(key);
+      const same = (slide.layers ?? []).some((x) => x.key === l.key);
+      return { ...clone(l), key, ...(same ? { x: ((l.x as number) ?? 0) + 3, y: ((l.y as number) ?? 0) + 3 } : {}) } as Layer;
+    });
+    setSlide({ ...slide, layers: [...(slide.layers ?? []), ...fresh] });
+    setTargetRaw({ kind: "layer", key: fresh[0]!.key });
+    setMulti(fresh.slice(1).map((l) => l.key));
+  };
+  const removeLayers = (keys: string[]) => {
+    if (!slide) return;
+    setSlide({ ...slide, layers: (slide.layers ?? []).filter((l) => !keys.includes(l.key)) });
+    setTarget({ kind: "slide" });
+    toast(keys.length > 1 ? `${keys.length} لایه حذف شد.` : "لایه حذف شد.", { undo });
+  };
+  const setLocked = (keys: string[], locked: boolean) => slide && setSlide({ ...slide, layers: (slide.layers ?? []).map((l) => (keys.includes(l.key) ? { ...l, locked: locked || undefined } : l)) });
+  const arrange = (mode: AlignMode | "distX" | "distY") => {
+    if (!slide) return;
+    setSlide(mode === "distX" ? distributeLayers(slide, selectedKeys, device, "x") : mode === "distY" ? distributeLayers(slide, selectedKeys, device, "y") : alignLayers(slide, selectedKeys, device, mode));
+  };
+  const runMenu = (a: MenuAction, key: string) => {
+    const keys = selectedKeys.includes(key) ? selectedKeys : [key];
+    const l = slide?.layers?.find((x) => x.key === key);
+    if (!l) return;
+    if (a === "copy") copyLayers(keys);
+    else if (a === "paste") pasteLayers();
+    else if (a === "duplicate") duplicateLayer(l);
+    else if (a === "delete") removeLayers(keys);
+    else if (a === "front") setLayer(key, (x) => write(x, device, { z: 100 }));
+    else if (a === "back") setLayer(key, (x) => write(x, device, { z: 0 }));
+    else if (a === "lock") setLocked(keys, !l.locked);
+    else if (a === "hide") setLayer(key, (x) => write(x, device, { hidden: read(x, device, "hidden") ? undefined : true }));
+  };
 
   // Keyboard: undo/redo, nudge, delete, duplicate.
   useEffect(() => {
@@ -131,6 +228,15 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
       if (mod && e.key.toLowerCase() === "z") return e.preventDefault(), e.shiftKey ? redo() : undo();
       if (mod && e.key.toLowerCase() === "y") return e.preventDefault(), redo();
       if (!canEdit || !slide) return;
+      if (e.key === "Escape" && multi.length) return setMulti([]);
+      if (mod && e.key.toLowerCase() === "a" && slide.layers?.length) {
+        e.preventDefault();
+        setTargetRaw({ kind: "layer", key: slide.layers[0]!.key });
+        return setMulti(slide.layers.slice(1).map((l) => l.key));
+      }
+      if (mod && e.key.toLowerCase() === "c" && selectedKeys.length) return e.preventDefault(), copyLayers(selectedKeys);
+      if (mod && e.key.toLowerCase() === "v") return e.preventDefault(), pasteLayers();
+      if (selectedKeys.length > 1 && (e.key === "Delete" || e.key === "Backspace")) return e.preventDefault(), removeLayers(selectedKeys);
       if (layer && (e.key === "Delete" || e.key === "Backspace")) return e.preventDefault(), removeLayer(layer);
       if (layer && mod && e.key.toLowerCase() === "d") return e.preventDefault(), duplicateLayer(layer);
       const step = e.shiftKey ? 5 : 0.5;
@@ -140,7 +246,8 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
       const physical = locale === "fa" ? -mv[0] : mv[0];
       if (layer) {
         e.preventDefault();
-        setLayer(layer.key, (l) => write(l, device, { x: Math.round(((read(l, device, "x") as number) ?? 0) * 10 + physical * 10) / 10, y: Math.round(((read(l, device, "y") as number) ?? 0) * 10 + mv[1] * 10) / 10 }));
+        const keys = selectedKeys.filter((k) => !slide.layers?.find((x) => x.key === k)?.locked);
+        setSlide({ ...slide, layers: (slide.layers ?? []).map((l) => (keys.includes(l.key) ? write(l, device, { x: Math.round(((read(l, device, "x") as number) ?? 0) * 10 + physical * 10) / 10, y: Math.round(((read(l, device, "y") as number) ?? 0) * 10 + mv[1] * 10) / 10 }) : l)) });
       } else if (target.kind === "copy" || target.kind === "product" || target.kind === "ctas") {
         e.preventDefault();
         const o = slide[target.kind];
@@ -460,6 +567,56 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
     );
   }
 
+  if (selectedKeys.length > 1) {
+    title = `${selectedKeys.length} لایهٔ انتخاب‌شده`;
+    const allLocked = selectedKeys.every((k) => slide.layers?.find((l) => l.key === k)?.locked);
+    const tool = (mode: AlignMode | "distX" | "distY", label: string, icon: React.ReactNode, off = false) => (
+      <button type="button" className="btn sm" onClick={() => arrange(mode)} disabled={dis || off} aria-label={label} title={label}>
+        {icon}
+      </button>
+    );
+    inspector = (
+      <>
+        <p className="small muted">با کشیدن یکی، همه با هم جابه‌جا می‌شوند. Esc انتخاب را لغو می‌کند.</p>
+        <h4 className="ss-h">تراز کردن · {DEVICE_LABEL[device]}</h4>
+        <div className="row" role="group" aria-label="تراز افقی" style={{ gap: 4 }}>
+          {tool("start", "تراز ابتدا", locale === "fa" ? <AlignRight size={16} /> : <AlignLeft size={16} />)}
+          {tool("centerX", "تراز وسط افقی", <AlignCenterHorizontal size={16} />)}
+          {tool("end", "تراز انتها", locale === "fa" ? <AlignLeft size={16} /> : <AlignRight size={16} />)}
+          {tool("distX", "فاصلهٔ یکسان افقی", <ArrowsHorizontal size={16} />, selectedKeys.length < 3)}
+        </div>
+        <div className="row" role="group" aria-label="تراز عمودی" style={{ gap: 4 }}>
+          {tool("top", "تراز بالا", <AlignTop size={16} />)}
+          {tool("middle", "تراز وسط عمودی", <AlignCenterVertical size={16} />)}
+          {tool("bottom", "تراز پایین", <AlignBottom size={16} />)}
+          {tool("distY", "فاصلهٔ یکسان عمودی", <ArrowsVertical size={16} />, selectedKeys.length < 3)}
+        </div>
+        <p className="small muted">تراز بر اساس نقطهٔ اتصال هر لایه است؛ لایه‌های قفل‌شده جابه‌جا نمی‌شوند.</p>
+        <h4 className="ss-h">همه با هم</h4>
+        <div className="row" style={{ gap: 6 }}>
+          <button type="button" className="btn sm" disabled={dis} onClick={() => setLocked(selectedKeys, !allLocked)}>
+            {allLocked ? <LockOpen size={14} aria-hidden /> : <Lock size={14} aria-hidden />} {allLocked ? "باز کردن قفل" : "قفل کردن"}
+          </button>
+          <button type="button" className="btn sm" onClick={() => copyLayers(selectedKeys)}>
+            <CopyIcon size={14} aria-hidden /> کپی
+          </button>
+          <button type="button" className="btn sm danger" disabled={dis} onClick={() => removeLayers(selectedKeys)}>
+            <Trash size={14} aria-hidden /> حذف
+          </button>
+        </div>
+      </>
+    );
+  } else if (layer) {
+    inspector = (
+      <>
+        <Row label="قفل در اسلایدساز">
+          <Toggle label="قفل (روی بوم کشیده نمی‌شود)" value={layer.locked} onChange={(x) => setLocked([layer.key], !!x)} disabled={dis} />
+        </Row>
+        {inspector}
+      </>
+    );
+  }
+
   const prevSlide = slides[(slideIndex - 1 + slides.length) % slides.length];
   const transition = slide.transition && slide.transition !== "inherit" ? slide.transition : settings.transition;
   const builtin: [Target, string, boolean][] = [
@@ -509,6 +666,23 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
           </button>
           <button type="button" className="btn sm ghost" onClick={redo} disabled={!future.current.length} title="انجام دوباره (Ctrl+Shift+Z)">
             <ArrowClockwise size={16} aria-hidden /> <span className="sr-only">انجام دوباره</span>
+          </button>
+          <span className="seg" role="group" aria-label="بزرگ‌نمایی">
+            <button type="button" onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} disabled={zoom <= 0.5} aria-label="کوچک‌نمایی" title="کوچک‌نمایی">
+              <MagnifyingGlassMinus size={16} aria-hidden />
+            </button>
+            <button type="button" onClick={() => setZoom(1)} aria-label={`${Math.round(zoom * 100)}٪ (اندازهٔ کادر)`} title="برگشت به اندازهٔ کادر" style={{ minInlineSize: 52 }}>
+              {Math.round(zoom * 100)}٪
+            </button>
+            <button type="button" onClick={() => setZoom((z) => Math.min(2, Math.round((z + 0.25) * 100) / 100))} disabled={zoom >= 2} aria-label="بزرگ‌نمایی" title="بزرگ‌نمایی">
+              <MagnifyingGlassPlus size={16} aria-hidden />
+            </button>
+          </span>
+          <button type="button" className="btn sm ghost" aria-pressed={guides} onClick={() => setGuides((g) => !g)} title="حاشیهٔ امن و خط‌های وسط">
+            <GridFour size={16} aria-hidden /> راهنما
+          </button>
+          <button type="button" className="btn sm ghost" aria-pressed={live} onClick={() => setLive((v) => !v)} title="نمای دقیق خود سایت با پیش‌نویس ذخیره‌شده">
+            <MonitorPlay size={16} aria-hidden /> نمای دقیق
           </button>
           <ShortcutHelp title="میان‌برهای اسلایدساز" shortcuts={SLIDER_SHORTCUTS} />
           <button type="button" className="btn sm" aria-pressed={target.kind === "settings"} onClick={() => setTarget({ kind: "settings" })}>
@@ -582,12 +756,48 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
           <ul className="ss-layers">
             {layersByZ.map((l) => {
               const hidden = !!read(l, device, "hidden");
+              const selected = selectedKeys.includes(l.key);
               return (
-                <li key={l.key} aria-current={isSel({ kind: "layer", key: l.key }) || undefined}>
-                  <button type="button" className="ss-layer-name" onClick={() => setTarget({ kind: "layer", key: l.key })} data-hidden={hidden || undefined}>
-                    {KIND_ICON[l.kind]} {l.name ?? (L(l.text, "fa").slice(0, 24) || KIND_LABEL[l.kind])}
-                    <span className="ss-z">z {(read(l, device, "z") as number) ?? 50}</span>
-                  </button>
+                <li
+                  key={l.key}
+                  aria-current={selected || undefined}
+                  draggable={canEdit && renaming !== l.key}
+                  onDragStart={() => setDragRow(l.key)}
+                  onDragOver={(e) => dragRow && e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (!dragRow || dragRow === l.key) return setDragRow(null);
+                    const order = layersByZ.map((x) => x.key).filter((k) => k !== dragRow);
+                    order.splice(order.indexOf(l.key), 0, dragRow);
+                    setSlide(restackByOrder(slide, order, device));
+                    setDragRow(null);
+                  }}
+                  data-dragging={dragRow === l.key || undefined}
+                >
+                  {renaming === l.key ? (
+                    <input
+                      className="ss-rename"
+                      autoFocus
+                      defaultValue={l.name ?? ""}
+                      placeholder={KIND_LABEL[l.kind]}
+                      aria-label="نام لایه"
+                      onBlur={(e) => (setLayer(l.key, (x) => ({ ...x, name: e.target.value.trim() || undefined })), setRenaming(null))}
+                      onKeyDown={(e) => (e.key === "Enter" ? (e.currentTarget as HTMLInputElement).blur() : e.key === "Escape" && setRenaming(null))}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="ss-layer-name"
+                      onClick={(e) => (e.shiftKey ? toggleLayer(l.key) : setTarget({ kind: "layer", key: l.key }))}
+                      onDoubleClick={() => canEdit && setRenaming(l.key)}
+                      title="دوبار کلیک: تغییر نام · Shift+کلیک: انتخاب چندتایی · کشیدن: ترتیب"
+                      data-hidden={hidden || undefined}
+                    >
+                      {KIND_ICON[l.kind]} {l.name ?? (L(l.text, "fa").slice(0, 24) || KIND_LABEL[l.kind])}
+                      {l.locked && <Lock size={12} aria-label="قفل" />}
+                      <span className="ss-z">z {(read(l, device, "z") as number) ?? 50}</span>
+                    </button>
+                  )}
                   {canEdit && (
                     <span className="ss-tools">
                       <button type="button" onClick={() => restack(l, 1)} aria-label="جلوتر">
@@ -595,6 +805,9 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
                       </button>
                       <button type="button" onClick={() => restack(l, -1)} aria-label="عقب‌تر">
                         <ArrowDown size={13} />
+                      </button>
+                      <button type="button" onClick={() => setLocked([l.key], !l.locked)} aria-label={l.locked ? "باز کردن قفل" : "قفل"}>
+                        {l.locked ? <Lock size={13} /> : <LockOpen size={13} />}
                       </button>
                       <button type="button" onClick={() => setLayer(l.key, (x) => write(x, device, { hidden: hidden ? undefined : true }))} aria-label={hidden ? "نمایش" : "پنهان"}>
                         {hidden ? <EyeSlash size={13} /> : <Eye size={13} />}
@@ -618,7 +831,7 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
               </li>
             ))}
           </ul>
-          <p className="small muted">بالاتر در فهرست = جلوتر. برای بردن متن زیر یک عکس، ترتیب عکس را از متن بیشتر کنید.</p>
+          <p className="small muted">بالاتر در فهرست = جلوتر؛ ردیف‌ها را بکشید تا ترتیب عوض شود. برای بردن متن زیر یک عکس، ترتیب عکس را از متن بیشتر کنید.</p>
         </aside>
 
         <div className="ss-center">
@@ -629,6 +842,15 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
             locale={locale}
             target={target}
             onSelect={setTarget}
+            selected={selectedKeys}
+            onToggle={toggleLayer}
+            onMenu={(e, t) => {
+              if (t.kind !== "layer") return;
+              if (!selectedKeys.includes(t.key)) setTarget(t);
+              setMenu({ x: e.clientX, y: e.clientY, key: t.key });
+            }}
+            zoom={zoom}
+            showGuides={guides}
             onChange={setSlide}
             onStart={startGesture}
             fonts={fontMap}
@@ -638,8 +860,20 @@ export function SliderStudio({ data, onChange, canEdit, fonts }: Props) {
             canEdit={canEdit}
           />
           <p className="small muted">
-            پیش‌نمایش تقریبی است: لایه‌ها را بکشید، با کلیدهای جهت جابه‌جا کنید (Shift برای گام بزرگ‌تر)، Delete برای حذف و Ctrl+D برای کپی. نمای دقیق: ذخیره، سپس «پیش‌نمایش روی سایت».
+            بوم تقریبی است و برای چیدن است: لایه‌ها را بکشید (به خط‌های راهنما می‌چسبند؛ Alt برای آزاد)، با دستگیرهٔ گوشه عرض و با دستگیرهٔ بالا چرخش را عوض کنید، Shift+کلیک برای چند لایه و کلیک راست برای منو. «نمای دقیق» خود سایت را با پیش‌نویس نشان می‌دهد؛ کلید ? همهٔ میان‌برها.
           </p>
+          {live && <LivePreview device={device} locale={locale} version={savedAt?.getTime() ?? 0} />}
+          {menu?.key && slide.layers?.some((l) => l.key === menu.key) && (
+            <LayerMenu
+              x={menu.x}
+              y={menu.y}
+              locked={!!slide.layers.find((l) => l.key === menu.key)?.locked}
+              count={selectedKeys.includes(menu.key) ? selectedKeys.length : 1}
+              canEdit={canEdit}
+              onClose={() => setMenu(null)}
+              onPick={(a) => (runMenu(a, menu.key!), setMenu(null))}
+            />
+          )}
         </div>
 
         <aside className="ss-panel ss-inspector" aria-label="تنظیمات">

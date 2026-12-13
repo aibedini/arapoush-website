@@ -141,6 +141,8 @@ export type Layer = Responsive<
     href?: string;
     alt?: L10n;
     animation?: { type?: LayerAnimation; delay?: number; duration?: number };
+    /** Builder only: a locked layer cannot be dragged or picked on the stage (the site ignores it). */
+    locked?: boolean;
   },
   LayerStyle
 >;
@@ -269,6 +271,7 @@ const LAYER = responsive(
     href: { kind: "url", label: "Link" },
     alt: L("Description (alt)", false, 300),
     animation: group("Entrance", { type: e("Animation", LAYER_ANIMATIONS), delay: n("Delay (s)", 0, 10), duration: n("Duration (s)", 0.1, 5) }),
+    locked: b("Locked in the builder"),
   },
   {
     hidden: b("Hidden"),

@@ -29,7 +29,7 @@ export default function SliderPage() {
       ) : (
         <>
           <EntryBar e={e} type="page.home.hero" label="اسلایدر صفحهٔ اصلی" />
-          <SliderStudio data={e.data} onChange={e.setData} canEdit={canWrite(me)} fonts={site.data?.draft?.data.fonts} />
+          <SliderStudio data={e.data} onChange={e.setData} canEdit={canWrite(me)} fonts={site.data?.draft?.data.fonts} savedAt={e.savedAt} />
         </>
       )}
     </>
