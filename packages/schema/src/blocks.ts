@@ -6,7 +6,7 @@ import type { GroupField } from "./fields.ts";
  * only the fields of the selected kind (BLOCK_FIELDS).
  */
 export const SECTION_TYPES = ["hero", "products", "applications", "insights", "partners", "certifications"] as const;
-export const BLOCK_KINDS = ["richText", "imageText", "cta", "faq", "form", "spacer", "product3d"] as const;
+export const BLOCK_KINDS = ["richText", "imageText", "cta", "faq", "form", "spacer", "product3d", "gallery", "stats", "logos", "testimonial", "video", "tabs", "compare", "timeline"] as const;
 export type SectionType = (typeof SECTION_TYPES)[number];
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 export const isBlockKind = (t: string): t is BlockKind => (BLOCK_KINDS as readonly string[]).includes(t);
@@ -40,6 +40,17 @@ export const BLOCK_PROPS: GroupField = {
     display: { kind: "enum", values: ["both", "model", "photo"], label: "Show (3D, industrial photo or both)" },
     bodyPart: { kind: "text", localized: false, max: 40, label: "Body (part id from the 3D studio)" },
     closurePart: { kind: "text", localized: false, max: 40, label: "Closure or nozzle (part id from the 3D studio)" },
+    // Phase 5 blocks: each list has only the fields its block shows.
+    gallery: { kind: "list", label: "Gallery pictures", max: 24, of: { kind: "group", fields: { image: { kind: "image", label: "Picture" }, caption: L("Caption", false, 200) } } },
+    columns: { kind: "enum", values: ["2", "3", "4"], label: "Columns" },
+    stats: { kind: "list", label: "Figures", max: 8, of: { kind: "group", fields: { value: L("Figure (e.g. 20+)", false, 20), label: L("What it counts", false, 120) } } },
+    logos: { kind: "list", label: "Logos", max: 40, of: { kind: "group", fields: { image: { kind: "image", label: "Logo" }, name: L("Name", false, 120), href: { kind: "url", label: "Link" } } } },
+    quotes: { kind: "list", label: "Quotes", max: 12, of: { kind: "group", fields: { quote: L("Quote", true, 1200), name: L("Name", false, 120), role: L("Role and company", false, 160), image: { kind: "image", label: "Photo" } } } },
+    video: { kind: "text", localized: false, max: 300, label: "Video file (/media/… or /videos/…, MP4 or WebM)" },
+    tabs: { kind: "list", label: "Tabs", max: 8, of: { kind: "group", fields: { title: L("Tab title", false, 80), body: L("Text", true, 3000) } } },
+    compareHead: { kind: "list", label: "Column titles", max: 5, of: L("Column", false, 80) },
+    compareRows: { kind: "list", label: "Rows", max: 30, of: { kind: "group", fields: { label: L("Row", false, 120), cells: { kind: "list", label: "Cells (in column order)", max: 5, of: L("Cell", false, 200) } } } },
+    events: { kind: "list", label: "Milestones", max: 30, of: { kind: "group", fields: { year: L("Year or date", false, 30), title: L("Title", false, 160), body: L("Text", true, 1200) } } },
   },
 };
 
@@ -52,6 +63,14 @@ export const BLOCK_FIELDS: Record<BlockKind, (keyof typeof BLOCK_PROPS.fields)[]
   form: ["eyebrow", "title", "body", "form", "tone"],
   spacer: ["size"],
   product3d: ["eyebrow", "title", "body", "display", "bodyPart", "closurePart", "image", "imageSide", "button", "tone"],
+  gallery: ["eyebrow", "title", "gallery", "columns", "tone"],
+  stats: ["eyebrow", "title", "stats", "tone"],
+  logos: ["eyebrow", "title", "logos", "tone"],
+  testimonial: ["eyebrow", "title", "quotes", "tone"],
+  video: ["eyebrow", "title", "body", "video", "image", "tone"],
+  tabs: ["eyebrow", "title", "tabs", "tone"],
+  compare: ["eyebrow", "title", "body", "compareHead", "compareRows", "tone"],
+  timeline: ["eyebrow", "title", "events", "tone"],
 };
 
 export type L10n = Partial<Record<"fa" | "en" | "tr", string>>;
@@ -70,7 +89,19 @@ export type BlockProps = {
   display?: "both" | "model" | "photo";
   bodyPart?: string;
   closurePart?: string;
+  gallery?: { image?: Img; caption?: L10n }[];
+  columns?: "2" | "3" | "4";
+  stats?: { value?: L10n; label?: L10n }[];
+  logos?: { image?: Img; name?: L10n; href?: string }[];
+  quotes?: { quote?: L10n; name?: L10n; role?: L10n; image?: Img }[];
+  /** A site path to an MP4 or WebM file; `image` is its poster. */
+  video?: string;
+  tabs?: { title?: L10n; body?: L10n }[];
+  compareHead?: L10n[];
+  compareRows?: { label?: L10n; cells?: L10n[] }[];
+  events?: { year?: L10n; title?: L10n; body?: L10n }[];
 };
+type Img = { src: string; width?: number; height?: number; alt?: L10n };
 /** Spacing steps a section can add above or below itself. */
 export const SECTION_SPACES = ["none", "s", "m", "l", "xl"] as const;
 export type SectionSpace = (typeof SECTION_SPACES)[number];
@@ -129,6 +160,27 @@ export function newBlock(kind: BlockKind, id: string): LayoutSection {
     form: { title: { fa: "با ما در تماس باشید", en: "Get in touch" }, form: "contact", tone: "light" },
     spacer: { size: "m" },
     product3d: { title: { fa: "محصول را از هر زاویه ببینید", en: "See the product from every side" }, body: { fa: "مدل سه‌بعدی از فایل صنعتی خود قطعه.", en: "A 3D model made from the part's own factory file." }, display: "both", imageSide: "end", tone: "light" },
+    gallery: { title: { fa: "گالری", en: "Gallery" }, gallery: [], columns: "3", tone: "light" },
+    stats: {
+      title: { fa: "آراپوش در یک نگاه", en: "Arapoush at a glance" },
+      stats: [
+        { value: { fa: "۲۰+", en: "20+" }, label: { fa: "سال تجربه", en: "years of experience" } },
+        { value: { fa: "۵۰۰+", en: "500+" }, label: { fa: "مشتری", en: "customers" } },
+        { value: { fa: "۹۹٪", en: "99%" }, label: { fa: "تحویل به‌موقع", en: "on-time delivery" } },
+      ],
+      tone: "light",
+    },
+    logos: { title: { fa: "مشتریان ما", en: "Our customers" }, logos: [], tone: "light" },
+    testimonial: { title: { fa: "مشتریان دربارهٔ ما", en: "What customers say" }, quotes: [{ quote: { fa: "متن نظر مشتری.", en: "The customer's words." }, name: { fa: "نام", en: "Name" }, role: { fa: "سمت، شرکت", en: "Role, company" } }], tone: "light" },
+    video: { title: { fa: "ویدیو", en: "Video" }, tone: "dark" },
+    tabs: { title: { fa: "بیشتر بدانید", en: "Learn more" }, tabs: [{ title: { fa: "تب اول", en: "First tab" }, body: { fa: "متن تب اول.", en: "First tab text." } }, { title: { fa: "تب دوم", en: "Second tab" }, body: { fa: "متن تب دوم.", en: "Second tab text." } }], tone: "light" },
+    compare: {
+      title: { fa: "مقایسه", en: "Comparison" },
+      compareHead: [{ fa: "گزینهٔ الف", en: "Option A" }, { fa: "گزینهٔ ب", en: "Option B" }],
+      compareRows: [{ label: { fa: "ویژگی", en: "Feature" }, cells: [{ fa: "بله", en: "Yes" }, { fa: "خیر", en: "No" }] }],
+      tone: "light",
+    },
+    timeline: { title: { fa: "مسیر ما", en: "Our journey" }, events: [{ year: { fa: "۱۳۸۳", en: "2004" }, title: { fa: "آغاز", en: "The start" }, body: { fa: "شرح کوتاه.", en: "A short note." } }], tone: "light" },
   };
   return { id, type: kind, enabled: true, props: base[kind] };
 }

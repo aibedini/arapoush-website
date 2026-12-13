@@ -814,7 +814,15 @@
          "faq",
          "form",
          "spacer",
-         "product3d"
+         "product3d",
+         "gallery",
+         "stats",
+         "logos",
+         "testimonial",
+         "video",
+         "tabs",
+         "compare",
+         "timeline"
         ],
         "label": "Section type"
        },
@@ -942,6 +950,222 @@
           "localized": false,
           "max": 40,
           "label": "Closure or nozzle (part id from the 3D studio)"
+         },
+         "gallery": {
+          "kind": "list",
+          "label": "Gallery pictures",
+          "max": 24,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "image": {
+             "kind": "image",
+             "label": "Picture"
+            },
+            "caption": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 200,
+             "label": "Caption"
+            }
+           }
+          }
+         },
+         "columns": {
+          "kind": "enum",
+          "values": [
+           "2",
+           "3",
+           "4"
+          ],
+          "label": "Columns"
+         },
+         "stats": {
+          "kind": "list",
+          "label": "Figures",
+          "max": 8,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "value": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 20,
+             "label": "Figure (e.g. 20+)"
+            },
+            "label": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 120,
+             "label": "What it counts"
+            }
+           }
+          }
+         },
+         "logos": {
+          "kind": "list",
+          "label": "Logos",
+          "max": 40,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "image": {
+             "kind": "image",
+             "label": "Logo"
+            },
+            "name": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 120,
+             "label": "Name"
+            },
+            "href": {
+             "kind": "url",
+             "label": "Link"
+            }
+           }
+          }
+         },
+         "quotes": {
+          "kind": "list",
+          "label": "Quotes",
+          "max": 12,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "quote": {
+             "kind": "text",
+             "localized": true,
+             "multiline": true,
+             "max": 1200,
+             "label": "Quote"
+            },
+            "name": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 120,
+             "label": "Name"
+            },
+            "role": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 160,
+             "label": "Role and company"
+            },
+            "image": {
+             "kind": "image",
+             "label": "Photo"
+            }
+           }
+          }
+         },
+         "video": {
+          "kind": "text",
+          "localized": false,
+          "max": 300,
+          "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+         },
+         "tabs": {
+          "kind": "list",
+          "label": "Tabs",
+          "max": 8,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "title": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Tab title"
+            },
+            "body": {
+             "kind": "text",
+             "localized": true,
+             "multiline": true,
+             "max": 3000,
+             "label": "Text"
+            }
+           }
+          }
+         },
+         "compareHead": {
+          "kind": "list",
+          "label": "Column titles",
+          "max": 5,
+          "of": {
+           "kind": "text",
+           "localized": true,
+           "multiline": false,
+           "max": 80,
+           "label": "Column"
+          }
+         },
+         "compareRows": {
+          "kind": "list",
+          "label": "Rows",
+          "max": 30,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "label": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 120,
+             "label": "Row"
+            },
+            "cells": {
+             "kind": "list",
+             "label": "Cells (in column order)",
+             "max": 5,
+             "of": {
+              "kind": "text",
+              "localized": true,
+              "multiline": false,
+              "max": 200,
+              "label": "Cell"
+             }
+            }
+           }
+          }
+         },
+         "events": {
+          "kind": "list",
+          "label": "Milestones",
+          "max": 30,
+          "of": {
+           "kind": "group",
+           "fields": {
+            "year": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 30,
+             "label": "Year or date"
+            },
+            "title": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 160,
+             "label": "Title"
+            },
+            "body": {
+             "kind": "text",
+             "localized": true,
+             "multiline": true,
+             "max": 1200,
+             "label": "Text"
+            }
+           }
+          }
          }
         }
        },
@@ -2732,7 +2956,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Block"
          },
@@ -2857,6 +3089,222 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
            }
           }
          },
@@ -6144,7 +6592,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -6286,6 +6742,222 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
            }
           }
          },
@@ -8376,7 +9048,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -8518,6 +9198,222 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
            }
           }
          },
@@ -9497,7 +10393,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -9639,6 +10543,222 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
            }
           }
          },
@@ -10322,7 +11442,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -10464,6 +11592,222 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
            }
           }
          },
@@ -11403,7 +12747,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -11545,6 +12897,222 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
            }
           }
          },
@@ -12170,7 +13738,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -12312,6 +13888,222 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
            }
           }
          },
@@ -13160,7 +14952,15 @@
            "faq",
            "form",
            "spacer",
-           "product3d"
+           "product3d",
+           "gallery",
+           "stats",
+           "logos",
+           "testimonial",
+           "video",
+           "tabs",
+           "compare",
+           "timeline"
           ],
           "label": "Section type"
          },
@@ -13302,6 +15102,222 @@
             "localized": false,
             "max": 40,
             "label": "Closure or nozzle (part id from the 3D studio)"
+           },
+           "gallery": {
+            "kind": "list",
+            "label": "Gallery pictures",
+            "max": 24,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Picture"
+              },
+              "caption": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 200,
+               "label": "Caption"
+              }
+             }
+            }
+           },
+           "columns": {
+            "kind": "enum",
+            "values": [
+             "2",
+             "3",
+             "4"
+            ],
+            "label": "Columns"
+           },
+           "stats": {
+            "kind": "list",
+            "label": "Figures",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "value": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 20,
+               "label": "Figure (e.g. 20+)"
+              },
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "What it counts"
+              }
+             }
+            }
+           },
+           "logos": {
+            "kind": "list",
+            "label": "Logos",
+            "max": 40,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "image": {
+               "kind": "image",
+               "label": "Logo"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "href": {
+               "kind": "url",
+               "label": "Link"
+              }
+             }
+            }
+           },
+           "quotes": {
+            "kind": "list",
+            "label": "Quotes",
+            "max": 12,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "quote": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Quote"
+              },
+              "name": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Name"
+              },
+              "role": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Role and company"
+              },
+              "image": {
+               "kind": "image",
+               "label": "Photo"
+              }
+             }
+            }
+           },
+           "video": {
+            "kind": "text",
+            "localized": false,
+            "max": 300,
+            "label": "Video file (/media/… or /videos/…, MP4 or WebM)"
+           },
+           "tabs": {
+            "kind": "list",
+            "label": "Tabs",
+            "max": 8,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 80,
+               "label": "Tab title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 3000,
+               "label": "Text"
+              }
+             }
+            }
+           },
+           "compareHead": {
+            "kind": "list",
+            "label": "Column titles",
+            "max": 5,
+            "of": {
+             "kind": "text",
+             "localized": true,
+             "multiline": false,
+             "max": 80,
+             "label": "Column"
+            }
+           },
+           "compareRows": {
+            "kind": "list",
+            "label": "Rows",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "label": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 120,
+               "label": "Row"
+              },
+              "cells": {
+               "kind": "list",
+               "label": "Cells (in column order)",
+               "max": 5,
+               "of": {
+                "kind": "text",
+                "localized": true,
+                "multiline": false,
+                "max": 200,
+                "label": "Cell"
+               }
+              }
+             }
+            }
+           },
+           "events": {
+            "kind": "list",
+            "label": "Milestones",
+            "max": 30,
+            "of": {
+             "kind": "group",
+             "fields": {
+              "year": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 30,
+               "label": "Year or date"
+              },
+              "title": {
+               "kind": "text",
+               "localized": true,
+               "multiline": false,
+               "max": 160,
+               "label": "Title"
+              },
+              "body": {
+               "kind": "text",
+               "localized": true,
+               "multiline": true,
+               "max": 1200,
+               "label": "Text"
+              }
+             }
+            }
            }
           }
          },

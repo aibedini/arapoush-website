@@ -28,7 +28,13 @@ const FA: Record<string, string> = {
   q: "پرسش", a: "پاسخ", common: "عمومی", search: "جستجو", downloads: "دانلودها", samples: "نمونه‌ها", guide: "راهنمای انتخاب", compare: "مقایسه", tech: "فناوری‌ها",
   configurator: "پیکربندی‌کننده", quote: "درخواست قیمت", note: "یادداشت", caption: "زیرنویس", value: "مقدار", unit: "واحد", id: "شناسه",
   "Block content": "محتوای بخش", "Eyebrow": "برچسب بالای عنوان", "Title": "عنوان", "Text": "متن", "Image": "تصویر", "Image side": "جای تصویر", "Background": "زمینه",
-  "Button": "دکمه", "Button label": "متن دکمه", "Button link": "پیوند دکمه", "Questions": "پرسش‌ها", "Question": "پرسش", "Answer": "پاسخ", "Form address (slug)": "فرم (نشانی)",
+  "Button": "دکمه", "Button label": "متن دکمه", "Button link": "پیوند دکمه", "Questions": "پرسش‌ها", "Question": "پرسش", "Answer": "پاسخ",
+  // Phase 5 blocks and phase 3 section look.
+  "Gallery pictures": "تصویرهای گالری", "Picture": "تصویر", "Caption": "زیرنویس", "Columns": "تعداد ستون", "Figures": "عددها", "Figure (e.g. 20+)": "عدد (مثلاً ۲۰+)", "What it counts": "توضیح عدد",
+  "Logos": "لوگوها", "Logo": "لوگو", "Name": "نام", "Quotes": "نقل‌قول‌ها", "Quote": "نقل‌قول", "Role and company": "سمت و شرکت", "Photo": "عکس",
+  "Video file (/media/… or /videos/…, MP4 or WebM)": "فایل ویدیو (/media/… یا /videos/…، MP4 یا WebM)", "Tabs": "تب‌ها", "Tab title": "عنوان تب",
+  "Column titles": "عنوان ستون‌ها", "Column": "ستون", "Rows": "ردیف‌ها", "Row": "ردیف", "Cells (in column order)": "خانه‌ها (به ترتیب ستون‌ها)", "Cell": "خانه",
+  "Milestones": "رویدادها", "Year or date": "سال یا تاریخ", "Section look": "ظاهر بخش", "Form address (slug)": "فرم (نشانی)",
   "Space": "اندازهٔ فاصله", "Sections": "بخش‌ها", "Section type": "نوع بخش",
   "Search and sharing (SEO)": "سئو و اشتراک‌گذاری", "Search title": "عنوان در نتایج جست‌وجو", "Search description": "توضیح در نتایج جست‌وجو",
   "Hero: glass, tube and tablets": "صحنهٔ اول: لیوان، تیوب و قرص‌ها", "Show the glass of water": "نمایش لیوان آب",
@@ -43,7 +49,7 @@ const FA: Record<string, string> = {
   "Pictures": "تصویرهای کارت (یک یا دو تایی)", "Digits of the numbers": "ارقام شماره‌ها", "Locations style": "چیدمان مکان‌ها",
   "Share image (Open Graph)": "تصویر اشتراک‌گذاری (Open Graph)", "Hide from search engines (noindex)": "پنهان از موتورهای جست‌وجو (noindex)",
 };
-const ENUM_FA: Record<string, string> = { start: "سمت شروع", end: "سمت پایان", light: "روشن", dark: "تیره", s: "کم", m: "متوسط", l: "زیاد", richText: "متن", imageText: "تصویر و متن", cta: "دعوت به اقدام", faq: "پرسش‌های پرتکرار", form: "فرم", spacer: "فاصله", product3d: "محصول سه‌بعدی", both: "سه‌بعدی و عکس", model: "فقط سه‌بعدی", photo: "فقط عکس", hero: "اسلایدر", products: "محصولات", applications: "کاربردها", insights: "مقاله‌ها", partners: "مشتریان", certifications: "گواهینامه‌ها", mapAndPhoto: "نقشه و عکس (دوتایی)", map: "فقط نقشه", latin: "ارقام انگلیسی (021)", persian: "ارقام فارسی (۰۲۱)", google: "گوگل‌مپ", neshan: "نشان", balad: "بلد", waze: "ویز", apple: "اپل مپ", osm: "اوپن‌استریت‌مپ", other: "اپ یا سایت دیگر" };
+const ENUM_FA: Record<string, string> = { start: "سمت شروع", end: "سمت پایان", light: "روشن", dark: "تیره", s: "کم", m: "متوسط", l: "زیاد", richText: "متن", imageText: "تصویر و متن", cta: "دعوت به اقدام", faq: "پرسش‌های پرتکرار", form: "فرم", spacer: "فاصله", product3d: "محصول سه‌بعدی", gallery: "گالری تصویر", stats: "آمار و ارقام", logos: "لوگوها", testimonial: "نظر مشتری", video: "ویدیو", tabs: "تب‌ها", compare: "جدول مقایسه", timeline: "خط زمانی", both: "سه‌بعدی و عکس", model: "فقط سه‌بعدی", photo: "فقط عکس", hero: "اسلایدر", products: "محصولات", applications: "کاربردها", insights: "مقاله‌ها", partners: "مشتریان", certifications: "گواهینامه‌ها", mapAndPhoto: "نقشه و عکس (دوتایی)", map: "فقط نقشه", latin: "ارقام انگلیسی (021)", persian: "ارقام فارسی (۰۲۱)", google: "گوگل‌مپ", neshan: "نشان", balad: "بلد", waze: "ویز", apple: "اپل مپ", osm: "اوپن‌استریت‌مپ", other: "اپ یا سایت دیگر" };
 export const faLabel = (key: string, schemaLabel?: string) => (schemaLabel && FA[schemaLabel]) || FA[key] || schemaLabel || nice(key);
 
 /** Which language(s) the localized inputs show: one at a time keeps long forms readable. */

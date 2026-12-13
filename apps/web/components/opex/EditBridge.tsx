@@ -14,6 +14,7 @@ import { useEffect } from "react";
  * images and sections are picked here and edited in the console. Messages are origin-checked both
  * ways.
  *
+ * Phase 5: sections are dragged by the frame's ⠿ handle; a blue line shows where they land.
  * Phase 3: the section frame carries quick actions (move up or down, hide, duplicate) that the
  * console applies to the page layout, and text being edited gets a floating bar (done, cancel, and
  * its length).
@@ -136,6 +137,9 @@ img[data-opex-img]:hover{outline:3px dashed #2f6fed;outline-offset:-3px}
 #opex-frame[data-sec] .opex-acts{display:flex}
 #opex-frame .opex-acts button,#opex-bar button{all:unset;box-sizing:border-box;min-width:26px;height:26px;padding:0 6px;display:inline-grid;place-items:center;cursor:pointer;font:600 12px/1 system-ui,sans-serif;color:#fff;background:#2f6fed;border-radius:4px}
 #opex-frame .opex-acts button:hover,#opex-bar button:hover,#opex-frame .opex-acts button:focus-visible,#opex-bar button:focus-visible{background:#1d4fc4;outline:2px solid #fff;outline-offset:-4px}
+#opex-frame [data-drag]{cursor:grab}
+#opex-drop{position:absolute;z-index:2147483647;height:4px;background:#2f6fed;border-radius:2px;pointer-events:none;display:none;box-shadow:0 0 0 2px rgba(255,255,255,.8)}
+#opex-drop[data-on]{display:block}
 #opex-bar{position:absolute;z-index:2147483647;display:none;align-items:center;gap:4px;padding:4px;background:#0f1b33;color:#fff;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:500 12px/1 system-ui,sans-serif}
 #opex-bar[data-on]{display:flex}
 #opex-bar output{padding:0 6px;opacity:.8;font-variant-numeric:tabular-nums}
@@ -153,7 +157,7 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
     document.head.append(style);
     const frame = document.createElement("div");
     frame.id = "opex-frame";
-    frame.innerHTML = '<b></b><span class="opex-acts"><button type="button" data-act="up" title="Move up" aria-label="Move up">↑</button><button type="button" data-act="down" title="Move down" aria-label="Move down">↓</button><button type="button" data-act="duplicate" title="Duplicate" aria-label="Duplicate">⧉</button><button type="button" data-act="hide" title="Hide" aria-label="Hide">⊘</button></span>';
+    frame.innerHTML = '<b></b><span class="opex-acts"><button type="button" data-drag draggable="true" title="Drag to move" aria-label="Drag to move">⠿</button><button type="button" data-act="up" title="Move up" aria-label="Move up">↑</button><button type="button" data-act="down" title="Move down" aria-label="Move down">↓</button><button type="button" data-act="duplicate" title="Duplicate" aria-label="Duplicate">⧉</button><button type="button" data-act="hide" title="Hide" aria-label="Hide">⊘</button></span>';
     document.body.append(frame);
     // Floating bar over text being edited: done, cancel and its length.
     const bar = document.createElement("div");
@@ -161,6 +165,44 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
     bar.innerHTML = '<button type="button" data-bar="done" title="Done (Enter)" aria-label="Done">✓</button><button type="button" data-bar="cancel" title="Cancel (Esc)" aria-label="Cancel">✕</button><output></output>';
     document.body.append(bar);
     let editing: { el: HTMLElement; cancel: () => void } | null = null;
+    // Dragging a section by its frame handle onto another section (phase 5).
+    const drop = document.createElement("div");
+    drop.id = "opex-drop";
+    document.body.append(drop);
+    let dragging: string | null = null;
+    let dropAt: { section: string; after: boolean } | null = null;
+    const onDragStart = (e: DragEvent) => {
+      if (!(e.target as HTMLElement).closest?.("#opex-frame [data-drag]") || !frame.dataset.section) return;
+      dragging = frame.dataset.section;
+      e.dataTransfer?.setData("text/plain", dragging);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+    };
+    const onDragOver = (e: DragEvent) => {
+      if (!dragging) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const sec = el?.closest?.<HTMLElement>("[data-opex-section]");
+      const r = sec && rectOf(sec);
+      if (!sec || !r || sec.dataset.opexSection === dragging) {
+        dropAt = null;
+        return drop.removeAttribute("data-on");
+      }
+      e.preventDefault();
+      const after = e.clientY + scrollY > r.top + r.height / 2;
+      dropAt = { section: sec.dataset.opexSection!, after };
+      Object.assign(drop.style, { top: `${(after ? r.top + r.height : r.top) - 2}px`, left: `${r.left}px`, width: `${r.width}px` });
+      drop.setAttribute("data-on", "");
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!dragging) return;
+      e.preventDefault();
+      if (dropAt) post({ type: "section-move", section: dragging, target: dropAt.section, after: dropAt.after });
+      onDragEnd();
+    };
+    const onDragEnd = () => {
+      dragging = null;
+      dropAt = null;
+      drop.removeAttribute("data-on");
+    };
     const placeBar = () => {
       if (!editing) return bar.removeAttribute("data-on");
       const r = editing.el.getBoundingClientRect();
@@ -403,6 +445,10 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       else editing.el.blur();
     };
     bar.addEventListener("mousedown", onBarDown);
+    document.addEventListener("dragstart", onDragStart);
+    document.addEventListener("dragover", onDragOver);
+    document.addEventListener("drop", onDrop);
+    document.addEventListener("dragend", onDragEnd);
     document.addEventListener("click", onClick, true);
     document.addEventListener("mousemove", onMove, { passive: true });
     window.addEventListener("message", onMsg);
@@ -426,6 +472,11 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       frame.remove();
       bar.removeEventListener("mousedown", onBarDown);
       bar.remove();
+      document.removeEventListener("dragstart", onDragStart);
+      document.removeEventListener("dragover", onDragOver);
+      document.removeEventListener("drop", onDrop);
+      document.removeEventListener("dragend", onDragEnd);
+      drop.remove();
       w.__opexBridge = false;
     };
   }, [consoleOrigin]);

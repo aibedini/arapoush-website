@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookmarkSimple, ClockCounterClockwise, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
+import { BookmarkSimple, Buildings, ChartBar, Flag, Images, Quotes, Table, Tabs, VideoCamera, ClockCounterClockwise, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
 import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, fieldAt, getAt, isBlockKind, isLockedPath, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type Field, type GroupField, type LayoutSection } from "@arapoush/schema";
 import { AiTranslateButton, type TranslateTarget } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
@@ -41,6 +41,14 @@ const BLOCKS: Record<BlockKind, { label: string; text: string; icon: typeof Rows
   form: { label: "فرم", text: "یکی از فرم‌های OPEX", icon: ListChecks },
   spacer: { label: "فاصله", text: "فضای خالی بین بخش‌ها", icon: ArrowsVertical },
   product3d: { label: "محصول سه‌بعدی", text: "مدل سه‌بعدی از استودیو، عکس صنعتی یا هر دو", icon: Cube },
+  gallery: { label: "گالری تصویر", text: "شبکهٔ عکس با زیرنویس، ۲ تا ۴ ستون", icon: Images },
+  stats: { label: "آمار و ارقام", text: "عددهای کلیدی با توضیح کوتاه", icon: ChartBar },
+  logos: { label: "لوگوها", text: "لوگوی مشتریان یا همکاران، با پیوند دلخواه", icon: Buildings },
+  testimonial: { label: "نظر مشتری", text: "نقل‌قول با نام، سمت و عکس", icon: Quotes },
+  video: { label: "ویدیو", text: "ویدیوی خود سایت با تصویر پیش‌نمایش", icon: VideoCamera },
+  tabs: { label: "تب‌ها", text: "چند متن کوتاه پشت چند زبانه", icon: Tabs },
+  compare: { label: "جدول مقایسه", text: "ستون‌ها و ردیف‌های مقایسه", icon: Table },
+  timeline: { label: "خط زمانی", text: "رویدادها به ترتیب سال", icon: Flag },
 };
 const WIDTHS = [
   { w: 390, icon: DeviceMobile, label: "موبایل" },
@@ -240,10 +248,19 @@ export default function Visual() {
   useEffect(() => {
     const h = (e: MessageEvent) => {
       if (e.origin !== siteOrigin || e.source !== frame.current?.contentWindow || e.data?.source !== "opex-site") return;
-      const m = e.data as { type: string; entry?: string; path?: string; value?: string; section?: string | null; action?: string };
+      const m = e.data as { type: string; entry?: string; path?: string; value?: string; section?: string | null; action?: string; target?: string; after?: boolean };
       if (m.type === "ready") sendContent();
       else if (m.type === "select" && m.entry) setSelected({ section: m.section ?? null, entry: m.entry });
       else if (m.type === "section-action" && m.section && m.action) sectionAction(m.section, m.action);
+      else if (m.type === "section-move" && m.section && m.target && edit) {
+        // Dragged on the page (phase 5): before or after the section it was dropped on.
+        const from = sections.findIndex((x) => x.id === m.section);
+        const at = sections.findIndex((x) => x.id === m.target);
+        if (from >= 0 && at >= 0) {
+          const to = (m.after ? at + 1 : at) - (from < at ? 1 : 0);
+          if (to !== from) move(from, to);
+        }
+      }
       else if (m.type === "edit" && m.entry && m.path !== undefined && docs?.[m.entry] && edit) {
         const d = docs[m.entry]!;
         if (isLockedPath(d.schema, m.path) && !unlocked) return setNotice("این متن قفل است و فقط مدیر ارشد می‌تواند آن را عوض کند.");

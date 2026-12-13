@@ -18,7 +18,11 @@ Console: **Visual editor**. Pick a page, a language and a width.
   - badges in the list show where a section is hidden and its `#anchor`.
   - Built-in sections can only be hidden or moved. Added blocks can also be duplicated and removed.
 - **Blocks:** text, image + text, call to action, FAQ (also published as FAQPage structured data),
-  a form built in **Forms**, and spacing.
+  a form built in **Forms**, spacing, product in 3D, and (phase 5) picture gallery, key figures,
+  logos, customer quotes, video (the site's own MP4/WebM under `/media` or `/videos`, loaded only
+  when played), tabs (all panels are in the HTML; arrow keys switch), comparison table and
+  timeline. Blocks render as server components; only tabs, forms and 3D load script.
+- **Drag on the page:** the ⠿ handle on a section's frame drags it; a blue line shows where it lands.
 - **Undo / redo:** Ctrl+Z / Ctrl+Y. «?» lists the keyboard shortcuts.
 - **Delete:** a removed section goes at once; the notice at the bottom offers «برگردان» (undo).
 - **Publish…:** opens the review before publishing. It lists every entry of the page with unpublished
