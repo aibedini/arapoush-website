@@ -2,6 +2,28 @@
   "$comment": "Release notes shown in the console («تغییرات»). Newest first. Every PR merged into main adds one release with the next patch version: run `pnpm release \"…\"` (scripts/release/add.mjs). CI refuses a PR that does not raise the version; merging tags the commit v<version> and publishes a GitHub release.",
   "releases": [
     {
+      "version": "1.4.3",
+      "date": "2026-12-13",
+      "title": "انتشار امن در اسلایدساز و ویرایشگر بصری",
+      "changes": [
+        {
+          "type": "feat",
+          "pr": 32,
+          "text": "ویرایشگر بصری و اسلایدساز: پیش از انتشار، فهرست تغییرات هر بخش با مقدار قبلی و تازه نشان داده می‌شود؛ می‌توانید بخشی را کنار بگذارید، همین الان منتشر کنید یا برای زمان دیگری زمان‌بندی کنید"
+        },
+        {
+          "type": "feat",
+          "pr": 32,
+          "text": "تاریخچهٔ نسخه‌ها در هر دو ابزار: مقایسه با پیش‌نویس، بازگرداندن نسخهٔ قدیمی به پیش‌نویس، یا انتشار دوبارهٔ همان نسخه"
+        },
+        {
+          "type": "feat",
+          "pr": 32,
+          "text": "اسلایدساز خودش پیش‌نویس را ذخیره می‌کند؛ حذف اسلاید، لایه، دکمه یا بخش فوراً انجام می‌شود و پیام پایین صفحه دکمهٔ «برگردان» دارد؛ کلید ? فهرست میان‌برها را نشان می‌دهد"
+        }
+      ]
+    },
+    {
       "version": "1.4.2",
       "date": "2026-12-12",
       "title": "دایره نارنجی استودیو فقط به انتخاب اپراتور",
