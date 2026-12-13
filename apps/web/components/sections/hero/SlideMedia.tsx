@@ -76,7 +76,16 @@ export function SlideLayer({ layer, slide, index }: { layer: Layer; slide: numbe
   }
   return (
     <div className={styles.layer} data-layer={`${slide}-${index}`}>
-      <div data-anim={anim.type ?? "fade"} data-delay={anim.delay ?? 0} data-duration={anim.duration ?? 0.8}>
+      <div
+        data-anim={anim.type ?? "fade"}
+        data-delay={anim.delay ?? 0}
+        data-duration={anim.duration ?? 0.8}
+        data-ease={anim.ease}
+        data-out={anim.out}
+        data-out-duration={anim.outDuration}
+        data-loop={anim.loop && anim.loop !== "none" ? anim.loop : undefined}
+        data-loop-seconds={anim.loopSeconds}
+      >
         {content}
       </div>
     </div>

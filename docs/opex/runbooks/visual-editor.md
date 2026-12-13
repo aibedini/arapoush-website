@@ -95,3 +95,16 @@ with the saved draft under it, at the width of the device being edited, and relo
 - **Right-click** a layer: copy, paste, duplicate, front, back, lock, hide on this device, delete.
   Ctrl+C / Ctrl+V copy layers between slides (kept in this browser).
 - **Zoom** 50–200 % and «راهنما» (safe area and centre lines) in the top bar.
+
+## Slider motion and schedule (phase 6)
+
+- **Timeline:** under the stage, one bar per layer from its delay to the end of its entrance, on the
+  slide's own time (the blue line is the end of the slide). Drag a bar to change when it starts and
+  its end to change its length; one drag is one undo step. Keyboard: arrows move the start by
+  0.1 s, Shift + arrows change the length.
+- **Layer motion** (layer settings): easing (smooth, snappy, soft, a little bounce, springy,
+  linear), motion while the slide shows (float, pulse, sway, spin; seconds per cycle) and an exit
+  (fade by default, or move/zoom/hide with its own length). Loops never run with reduced motion.
+- **Slide schedule and audience** (slide settings): show from / until (your computer's clock; the
+  site checks at least hourly, `revalidate` = 1 h), languages (none ticked = all), and skipped on
+  tablet and phone, or phone only. The first slide loads with the page, so it is never skipped.

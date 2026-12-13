@@ -1407,6 +1407,45 @@
           "integer": false,
           "label": "Seconds (0 = slider)"
          },
+         "from": {
+          "kind": "text",
+          "localized": false,
+          "max": 30,
+          "label": "Show from (date and time)"
+         },
+         "until": {
+          "kind": "text",
+          "localized": false,
+          "max": 30,
+          "label": "Show until (date and time)"
+         },
+         "locales": {
+          "kind": "list",
+          "label": "Languages",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "fa",
+            "en",
+            "tr"
+           ],
+           "label": "Language"
+          }
+         },
+         "hideOn": {
+          "kind": "list",
+          "label": "Skipped on",
+          "max": 2,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "tablet",
+            "mobile"
+           ],
+           "label": "Device"
+          }
+         },
          "background": {
           "kind": "group",
           "label": "Background",
@@ -2511,6 +2550,57 @@
                "max": 5,
                "integer": false,
                "label": "Duration (s)"
+              },
+              "ease": {
+               "kind": "enum",
+               "values": [
+                "smooth",
+                "snappy",
+                "soft",
+                "bounce",
+                "elastic",
+                "linear"
+               ],
+               "label": "Easing"
+              },
+              "out": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "fade",
+                "up",
+                "down",
+                "start",
+                "end",
+                "zoom",
+                "mask"
+               ],
+               "label": "Exit"
+              },
+              "outDuration": {
+               "kind": "number",
+               "min": 0.1,
+               "max": 3,
+               "integer": false,
+               "label": "Exit duration (s)"
+              },
+              "loop": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "float",
+                "pulse",
+                "sway",
+                "spin"
+               ],
+               "label": "Motion while shown"
+              },
+              "loopSeconds": {
+               "kind": "number",
+               "min": 1,
+               "max": 30,
+               "integer": false,
+               "label": "Seconds per motion cycle"
               }
              }
             },
@@ -3852,6 +3942,45 @@
           "integer": false,
           "label": "Seconds (0 = slider)"
          },
+         "from": {
+          "kind": "text",
+          "localized": false,
+          "max": 30,
+          "label": "Show from (date and time)"
+         },
+         "until": {
+          "kind": "text",
+          "localized": false,
+          "max": 30,
+          "label": "Show until (date and time)"
+         },
+         "locales": {
+          "kind": "list",
+          "label": "Languages",
+          "max": 3,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "fa",
+            "en",
+            "tr"
+           ],
+           "label": "Language"
+          }
+         },
+         "hideOn": {
+          "kind": "list",
+          "label": "Skipped on",
+          "max": 2,
+          "of": {
+           "kind": "enum",
+           "values": [
+            "tablet",
+            "mobile"
+           ],
+           "label": "Device"
+          }
+         },
          "background": {
           "kind": "group",
           "label": "Background",
@@ -4956,6 +5085,57 @@
                "max": 5,
                "integer": false,
                "label": "Duration (s)"
+              },
+              "ease": {
+               "kind": "enum",
+               "values": [
+                "smooth",
+                "snappy",
+                "soft",
+                "bounce",
+                "elastic",
+                "linear"
+               ],
+               "label": "Easing"
+              },
+              "out": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "fade",
+                "up",
+                "down",
+                "start",
+                "end",
+                "zoom",
+                "mask"
+               ],
+               "label": "Exit"
+              },
+              "outDuration": {
+               "kind": "number",
+               "min": 0.1,
+               "max": 3,
+               "integer": false,
+               "label": "Exit duration (s)"
+              },
+              "loop": {
+               "kind": "enum",
+               "values": [
+                "none",
+                "float",
+                "pulse",
+                "sway",
+                "spin"
+               ],
+               "label": "Motion while shown"
+              },
+              "loopSeconds": {
+               "kind": "number",
+               "min": 1,
+               "max": 30,
+               "integer": false,
+               "label": "Seconds per motion cycle"
               }
              }
             },

@@ -1170,3 +1170,97 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
   flex: 1;
   justify-content: flex-start;
 }
+
+/* Phase 6: slide timeline */
+.tl {
+  margin-block-start: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+.tl-head {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.tl-grid {
+  display: grid;
+  grid-template-columns: minmax(80px, 160px) 1fr;
+  row-gap: 4px;
+  column-gap: 8px;
+}
+.tl-row {
+  display: contents;
+}
+.tl-ruler,
+.tl-track {
+  position: relative;
+  block-size: 28px;
+}
+.tl-ruler span {
+  position: absolute;
+  inset-block-start: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  transform: translateX(-50%);
+}
+[dir="rtl"] .tl-ruler span {
+  transform: translateX(50%);
+}
+.tl-ruler .tl-slide-end {
+  inset-block: 0;
+  inline-size: 2px;
+  background: var(--accent);
+}
+.tl-track {
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%);
+  border-radius: 4px;
+}
+.tl-name {
+  all: unset;
+  cursor: pointer;
+  min-block-size: 28px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-row[data-on] .tl-name {
+  font-weight: 700;
+  color: var(--accent);
+}
+.tl-bar {
+  position: absolute;
+  inset-block: 4px;
+  min-inline-size: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+}
+.tl-row[data-on] .tl-bar {
+  background: var(--accent);
+}
+.tl-bar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tl-size {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -4px;
+  inline-size: 10px;
+  cursor: ew-resize;
+}
+.tl-loop {
+  position: absolute;
+  inset-block: 12px;
+  inset-inline-end: 0;
+  border-block-start: 2px dashed var(--accent);
+  pointer-events: none;
+}

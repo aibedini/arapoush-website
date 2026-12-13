@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ANCHORS, BUILTIN_FONTS, LAYER_ANIMATIONS, newLayer, SLIDE_TRANSITIONS, SLIDER_DEFAULTS, sliderOf, type Device, type FontSettings, type Layer, type LayerKind, type Slide, type Slider } from "@arapoush/schema";
+import { ANCHORS, BUILTIN_FONTS, LAYER_ANIMATIONS, LAYER_EASES, LAYER_LOOPS, newLayer, SLIDE_TRANSITIONS, SLIDER_DEFAULTS, sliderOf, type Device, type FontSettings, type Layer, type LayerKind, type Slide, type Slider } from "@arapoush/schema";
 import {
   ArrowCounterClockwise,
   ArrowClockwise,
@@ -44,10 +44,22 @@ import { LayerMenu, type MenuAction } from "./LayerMenu";
 import { Stage } from "./Stage";
 import { ButtonsPanel } from "./ButtonsPanel";
 import { SlideLibrary, type SlideLibraryApi } from "./SlideLibrary";
+import { SlideTimeline } from "./SlideTimeline";
 import { useFeedback } from "@/components/ux/Feedback";
 import { ShortcutHelp, type Shortcut } from "@/components/ux/ShortcutHelp";
 
 const TRANSITION_LABEL: Record<string, string> = { inherit: "مثل تنظیمات اسلایدر", wipe: "پرده‌ای (طراحی فعلی)", fade: "محو شدن", slide: "کشویی", zoom: "زوم", circle: "دایره‌ای", curtain: "باز شدن از وسط", none: "بدون ترنزیشن" };
+const EASE_LABEL: Record<string, string> = { smooth: "نرم (پیش‌فرض)", snappy: "سریع و قاطع", soft: "آرام", bounce: "کمی برگشت", elastic: "فنری", linear: "یکنواخت" };
+const OUT_LABEL: Record<string, string> = { fade: "محو", up: "به پایین", down: "به بالا", start: "به سمت ابتدا", end: "به سمت انتها", zoom: "کوچک شدن", mask: "پنهان شدن از بالا" };
+const LOOP_LABEL: Record<string, string> = { none: "بدون حرکت", float: "شناور (بالا و پایین)", pulse: "تپش (بزرگ و کوچک)", sway: "تاب خوردن", spin: "چرخش" };
+/** ISO time ↔ the browser's datetime-local value (the operator's own clock). */
+const toLocal = (iso?: string) => {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+const fromLocal = (v: string) => (v ? new Date(v).toISOString() : undefined);
 const ANIM_LABEL: Record<string, string> = { none: "بدون انیمیشن", fade: "محو", up: "از پایین", down: "از بالا", start: "از ابتدا (کنار متن)", end: "از انتها", zoom: "زوم", mask: "آشکار شدن" };
 const KIND_LABEL: Record<LayerKind, string> = { text: "متن", image: "تصویر", button: "دکمه", shape: "شکل" };
 const KIND_ICON: Record<LayerKind, React.ReactNode> = { text: <TextT size={16} />, image: <ImageIcon size={16} />, button: <Rectangle size={16} />, shape: <Square size={16} /> };
@@ -419,6 +431,28 @@ export function SliderStudio({ data, onChange, canEdit, fonts, savedAt, library 
         <Row label="زمان این اسلاید (ثانیه، ۰ = پیش‌فرض)">
           <Num value={slide.interval ?? 0} min={0} max={60} step={0.5} onChange={(x) => set("interval", x || undefined)} disabled={dis} />
         </Row>
+        <h4 className="ss-h">زمان‌بندی و مخاطب</h4>
+        <Row label="نمایش از">
+          <input type="datetime-local" aria-label="نمایش از" value={toLocal(slide.from)} onChange={(e) => set("from", fromLocal(e.target.value))} disabled={dis} />
+        </Row>
+        <Row label="نمایش تا">
+          <input type="datetime-local" aria-label="نمایش تا" value={toLocal(slide.until)} onChange={(e) => set("until", fromLocal(e.target.value))} disabled={dis} />
+        </Row>
+        <Row label="زبان‌ها (هیچ = همه)">
+          <span className="row" style={{ gap: 10 }}>
+            {(["fa", "en", "tr"] as const).map((l) => (
+              <Toggle key={l} label={{ fa: "فارسی", en: "انگلیسی", tr: "ترکی" }[l]} value={!!slide.locales?.includes(l)} onChange={(x) => set("locales", toggleIn(slide.locales, l, x))} disabled={dis} />
+            ))}
+          </span>
+        </Row>
+        <Row label="رد شدن در">
+          <span className="row" style={{ gap: 10 }}>
+            <Toggle label="تبلت و موبایل" value={!!slide.hideOn?.includes("tablet")} onChange={(x) => set("hideOn", toggleIn(slide.hideOn, "tablet", x))} disabled={dis || slides.indexOf(slide) === 0} />
+            <Toggle label="فقط موبایل" value={!!slide.hideOn?.includes("mobile")} onChange={(x) => set("hideOn", toggleIn(slide.hideOn, "mobile", x))} disabled={dis || slides.indexOf(slide) === 0} />
+          </span>
+        </Row>
+        {slides.indexOf(slide) === 0 && <p className="small muted">اسلاید اول همراه صفحه بار می‌شود و در هیچ دستگاهی رد نمی‌شود.</p>}
+        {(slide.from || slide.until) && <p className="small muted">سایت دست‌کم هر ساعت یک‌بار زمان‌بندی را بررسی می‌کند.</p>}
       </>
     );
   } else if (target.kind === "background") {
@@ -580,6 +614,26 @@ export function SliderStudio({ data, onChange, canEdit, fonts, savedAt, library 
         <Row label="مدت (ثانیه)">
           <Num value={anim.duration ?? 0.8} min={0.1} max={5} step={0.05} onChange={(x) => setFixed("animation", { ...anim, duration: x })} disabled={dis} />
         </Row>
+        <Row label="حرکت">
+          <Pick value={anim.ease ?? "smooth"} options={LAYER_EASES.map((a) => [a, EASE_LABEL[a]!] as const)} onChange={(x) => setFixed("animation", { ...anim, ease: x })} disabled={dis} />
+        </Row>
+        <h4 className="ss-h">در طول نمایش و خروج</h4>
+        <Row label="حرکت مداوم">
+          <Pick value={anim.loop ?? "none"} options={LAYER_LOOPS.map((a) => [a, LOOP_LABEL[a]!] as const)} onChange={(x) => setFixed("animation", { ...anim, loop: x === "none" ? undefined : x })} disabled={dis} />
+        </Row>
+        {anim.loop && anim.loop !== "none" && (
+          <Row label="هر دور (ثانیه)">
+            <Num value={anim.loopSeconds ?? 4} min={1} max={30} step={0.5} onChange={(x) => setFixed("animation", { ...anim, loopSeconds: x })} disabled={dis} />
+          </Row>
+        )}
+        <Row label="خروج">
+          <Pick value={anim.out ?? ""} empty="محو (پیش‌فرض)" options={LAYER_ANIMATIONS.filter((a) => a !== "none").map((a) => [a, OUT_LABEL[a]!] as const)} onChange={(x) => setFixed("animation", { ...anim, out: x })} disabled={dis} />
+        </Row>
+        {anim.out && (
+          <Row label="مدت خروج (ثانیه)">
+            <Num value={anim.outDuration ?? 0.45} min={0.1} max={3} step={0.05} onChange={(x) => setFixed("animation", { ...anim, outDuration: x })} disabled={dis} />
+          </Row>
+        )}
       </>
     );
   }
@@ -884,6 +938,16 @@ export function SliderStudio({ data, onChange, canEdit, fonts, savedAt, library 
           <p className="small muted">
             بوم تقریبی است و برای چیدن است: لایه‌ها را بکشید (به خط‌های راهنما می‌چسبند؛ Alt برای آزاد)، با دستگیرهٔ گوشه عرض و با دستگیرهٔ بالا چرخش را عوض کنید، Shift+کلیک برای چند لایه و کلیک راست برای منو. «نمای دقیق» خود سایت را با پیش‌نویس نشان می‌دهد؛ کلید ? همهٔ میان‌برها.
           </p>
+          <SlideTimeline
+            layers={slide.layers ?? []}
+            seconds={slide.interval || settings.interval}
+            selected={selectedKeys}
+            onSelect={(key) => setTarget({ kind: "layer", key })}
+            onChange={(key, animation, merge) => setSlide(updateLayer(slide, key, (l) => ({ ...l, animation })), merge)}
+            onStart={startGesture}
+            canEdit={canEdit}
+            label={(l) => l.name ?? KIND_LABEL[l.kind]}
+          />
           {live && <LivePreview device={device} locale={locale} version={savedAt?.getTime() ?? 0} />}
           {menu?.key && slide.layers?.some((l) => l.key === menu.key) && (
             <LayerMenu
@@ -909,6 +973,12 @@ export function SliderStudio({ data, onChange, canEdit, fonts, savedAt, library 
       <SlideLibrary open={picking} onClose={() => setPicking(false)} onPick={addSlideFrom} library={library} canEdit={canEdit} />
     </div>
   );
+}
+
+/** Adds or removes `v` in an optional list (empty lists are dropped). */
+function toggleIn<T extends string>(list: T[] | undefined, v: T, on: boolean): T[] | undefined {
+  const next = on ? [...new Set([...(list ?? []), v])] : (list ?? []).filter((x) => x !== v);
+  return next.length ? next : undefined;
 }
 
 /** Loads uploaded font files into the console so the stage shows them. */
