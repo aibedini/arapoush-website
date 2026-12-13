@@ -28,3 +28,4 @@ export * from "./buttons.ts";
 export * from "./effervescent.ts";
 export * from "./editable.ts";
 export * from "./landing.ts";
+export * from "./textStyles.ts";

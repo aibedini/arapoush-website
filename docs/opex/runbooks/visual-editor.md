@@ -49,6 +49,20 @@ saves its draft on its own 1.5 s after the last change; the bar shows «در ح�
   The site only accepts site colour names, hex and plain rgb()/hsl() values, and images under
   `/images` or `/media` (`apps/web/lib/look.ts`).
 - **Text being edited** gets a small bar above it: ✓ done, ✕ cancel and the text's length.
+- **Text style («سبک متن»):** clicking any editable text also opens «سبک متن» at the top of the side
+  panel:
+  - font: «مثل طراحی», the site's own faces (Vazirmatn, Helvetica Neue, Inter, JetBrains Mono) or a
+    family uploaded under Site → Fonts, chosen **for the language being edited** (each script has its
+    own faces);
+  - size in pixels **for the width the editor shows** (desktop is the base; tablet and mobile fall
+    back to it), with a slider; weight (300 to 900); colour from the site's colours, a picker or hex;
+  - «برگرداندن به طراحی اصلی» removes the style. Changes show at once and save as a draft of
+    `global.site` → `textStyles` (publish the site entry to put them live).
+  A style follows the text's field, so it applies in every language. On the site the same words
+  elsewhere on the page get it too (the panel says how many). The site sends one CSS rule per styled
+  text and a small inline script (only when styles exist) that finds the texts, so no font file is
+  downloaded unless a styled text on the page uses it. Values are checked on the site
+  (`packages/schema/src/textStyles.ts`): site colour names, hex or rgb() only, sizes 8 to 200 px.
 
 Motion and the sections' own design are not editable on purpose: they keep the design, RTL and the
 Lighthouse scores intact.

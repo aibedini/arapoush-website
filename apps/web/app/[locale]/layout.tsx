@@ -4,11 +4,11 @@ import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDictionary, isLocale, localeMeta, locales } from "@/lib/i18n";
 import { languageAlternates, pageUrl } from "@/lib/seo";
-import { buttonCss, fontCss } from "@arapoush/schema";
+import { buttonCss, fontCss, TEXT_STYLE_RUNNER, textStyleData, textStylePlan } from "@arapoush/schema";
 import { getButtons, getFonts } from "@/lib/content/slider";
 import { siteUrl } from "@/lib/site";
 import "../globals.css";
-import { ensureContent } from "@/lib/content";
+import { ensureContent, entryOrSnapshot } from "@/lib/content";
 import { editMode } from "@/lib/content/edit";
 import EditBridgeLoader from "@/components/opex/EditBridgeLoader";
 import InquiryLauncher from "@/components/forms/InquiryLauncher";
@@ -81,7 +81,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const fonts = getFonts();
   const fontRules = fontCss(fonts, locale, (fonts?.families ?? []).map((f) => f.key));
   // Button colours (OPEX → visual editor → button colours): custom properties that globals.css reads.
-  const siteRules = fontRules + buttonCss(getButtons());
+  // Text styles (visual editor → any text's font, size, weight, colour): one rule per styled text and
+  // a small inline script that finds those texts on the page. Nothing at all when none are set.
+  const rawStyles = entryOrSnapshot<{ textStyles?: unknown }>("global.site")?.textStyles;
+  const textStyles = textStylePlan(rawStyles, locale, (k) => entryOrSnapshot(k), fonts);
+  const anyTextStyles = Array.isArray(rawStyles) && rawStyles.length > 0;
+  const siteRules = fontRules + buttonCss(getButtons()) + textStyles.css;
   // Every "request a quote" link opens this form in a dialog (components/forms/InquiryLauncher).
   const inquiry = pageForm("request");
 
@@ -106,6 +111,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {t.common.skip}
         </a>
         {children}
+        {anyTextStyles && (
+          <>
+            <script type="application/json" id="opex-ts" dangerouslySetInnerHTML={{ __html: textStyleData(textStyles.targets) }} />
+            <script dangerouslySetInnerHTML={{ __html: TEXT_STYLE_RUNNER }} />
+          </>
+        )}
         {inquiry && <InquiryLauncher form={inquiry} t={t.forms} locale={locale} email={t.site.contact.email} />}
         {!edit && hasAnalytics(settings.analytics) && <Analytics a={settings.analytics} locale={locale} />}
         {edit && <EditBridgeLoader consoleOrigin={process.env.OPEX_CONSOLE_ORIGIN ?? ""} />}

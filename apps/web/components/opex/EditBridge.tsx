@@ -15,6 +15,8 @@ import { useEffect } from "react";
  * ways.
  *
  * Phase 5: sections are dragged by the frame's ⠿ handle; a blue line shows where they land.
+ * Text styles: a text being edited is reported to the console with its look on the page (font,
+ * size, weight, colour), and the console's style panel sends back CSS shown at once.
  * Phase 3: the section frame carries quick actions (move up or down, hide, duplicate) that the
  * console applies to the page layout, and text being edited gets a floating bar (done, cancel, and
  * its length).
@@ -27,7 +29,9 @@ type Msg =
   | { source: "opex-console"; type: "select"; section: string | null }
   | { source: "opex-console"; type: "text"; entry: string; path: string; value: string }
   /** Live 3D stage values while a slider moves (E6); the page's 3D scene picks them up. */
-  | { source: "opex-console"; type: "stage"; stage: Record<string, unknown> };
+  | { source: "opex-console"; type: "stage"; stage: Record<string, unknown> }
+  /** Text styles being edited (font, size, weight, colour), as CSS shown on top of the saved ones. */
+  | { source: "opex-console"; type: "text-styles"; css: string };
 
 const FA = "۰۱۲۳۴۵۶۷۸۹";
 const AR = "٠١٢٣٤٥٦٧٨٩";
@@ -334,6 +338,12 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       };
       editing = { el, cancel };
       placeBar();
+      // The style panel in the console: what the text looks like now, and how many other texts on
+      // the page read the same words from another field (a style follows the field, not the spot).
+      const cs = getComputedStyle(el);
+      const same = norm(before);
+      const others = Array.from(document.querySelectorAll<HTMLElement>("[data-opex-path]")).filter((x) => x !== el && norm(x.textContent ?? "") === same && (x.dataset.opexPath !== el.dataset.opexPath || x.dataset.opexOwner !== el.dataset.opexOwner)).length;
+      post({ type: "text-focus", entry: el.dataset.opexOwner, path: el.dataset.opexPath, text: before.slice(0, 80), others, look: { fontSize: parseFloat(cs.fontSize) || null, fontWeight: Number(cs.fontWeight) || null, color: cs.color, fontFamily: cs.fontFamily } });
       const onKey = (e: KeyboardEvent) => {
         if (e.key === "Escape") {
           cancel();
@@ -416,6 +426,15 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
           hovered = el;
           place(el);
         }
+      } else if (m.type === "text-styles") {
+        let live = document.getElementById("opex-ts-live");
+        if (!live) {
+          live = document.createElement("style");
+          live.id = "opex-ts-live";
+          document.body.append(live);
+        }
+        live.textContent = typeof m.css === "string" ? m.css : "";
+        placeBar();
       } else if (m.type === "stage") {
         window.dispatchEvent(new CustomEvent("opex:stage", { detail: m.stage }));
       } else if (m.type === "text") {
@@ -469,6 +488,7 @@ export default function EditBridge({ consoleOrigin }: { consoleOrigin: string })
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       style.remove();
+      document.getElementById("opex-ts-live")?.remove();
       frame.remove();
       bar.removeEventListener("mousedown", onBarDown);
       bar.remove();

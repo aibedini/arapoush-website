@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilePlus, GearSix, BookmarkSimple, Buildings, ChartBar, Flag, Images, Quotes, Table, Tabs, VideoCamera, ClockCounterClockwise, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
-import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, fieldAt, getAt, isBlockKind, isLockedPath, LANDING_KEY, LANDING_SECTIONS, landingsOf, newBlock, newLanding, PAGE_LAYOUTS, SECTION_ENTRY, setAt, slugProblem, type BlockKind, type Field, type GroupField, type LandingPage, type LayoutSection, type PageLayoutDef } from "@arapoush/schema";
+import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, readTextStyles, textStylePath, textStyleRule, type FontSettings, type TextStyle, fieldAt, getAt, isBlockKind, isLockedPath, LANDING_KEY, LANDING_SECTIONS, landingsOf, newBlock, newLanding, PAGE_LAYOUTS, SECTION_ENTRY, setAt, slugProblem, type BlockKind, type Field, type GroupField, type LandingPage, type LayoutSection, type PageLayoutDef } from "@arapoush/schema";
 import { AiTranslateButton, type TranslateTarget } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
 import { can, canWrite, useMe } from "@/lib/hooks";
@@ -19,6 +19,7 @@ import { AddSection, type OtherPage } from "@/components/visual/AddSection";
 import { libraryId, useLibrary, useNotes } from "@/lib/useLibrary";
 import { SectionNotes } from "@/components/visual/SectionNotes";
 import { NewLandingPage, type NewLanding } from "@/components/visual/NewLandingPage";
+import { TextStyleEditor, type TextFocus } from "@/components/visual/TextStyleEditor";
 
 type Doc = { schema: GroupField; data: Record<string, unknown>; rev: string | null; published: string | null; draft: string | null };
 /** `layout`: pages whose sections can be ordered, hidden, restyled and mixed with blocks (PAGE_LAYOUTS). */
@@ -310,7 +311,13 @@ export default function Visual() {
     const h = (e: MessageEvent) => {
       if (e.origin !== siteOrigin || e.source !== frame.current?.contentWindow || e.data?.source !== "opex-site") return;
       const m = e.data as { type: string; entry?: string; path?: string; value?: string; section?: string | null; action?: string; target?: string; after?: boolean };
-      if (m.type === "ready") sendContent();
+      if (m.type === "ready") {
+        sendContent();
+        send({ type: "text-styles", css: textStyleCss });
+      } else if (m.type === "text-focus" && m.entry && m.path) {
+        const f = e.data as TextFocus & { path: string };
+        setTextSel({ ...f, path: textStylePath(f.path) });
+      }
       else if (m.type === "select" && m.entry) setSelected({ section: m.section ?? null, entry: m.entry });
       else if (m.type === "section-action" && m.section && m.action) sectionAction(m.section, m.action);
       else if (m.type === "section-move" && m.section && m.target && edit) {
@@ -424,6 +431,43 @@ export default function Visual() {
   };
   const [drag, setDrag] = useState<number | null>(null);
   const device: Device = width <= 390 ? "mobile" : width <= 768 ? "tablet" : "desktop";
+
+  // Text styles: font, size, weight and colour of the text clicked on the page (global.site →
+  // textStyles). The page shows a change at once (CSS sent to the frame); it is saved shortly after.
+  const [textSel, setTextSel] = useState<TextFocus | null>(null);
+  useEffect(() => setTextSel(null), [page]);
+  const [tsPending, setTsPending] = useState<TextStyle[] | null>(null);
+  const tsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const siteDoc = docs?.["global.site"];
+  const siteFonts = siteDoc?.data.fonts as FontSettings | undefined;
+  const textStyles = useMemo(() => tsPending ?? readTextStyles(siteDoc?.data.textStyles), [tsPending, siteDoc]);
+  const textStyleCss = useMemo(() => {
+    const q = (v: string) => v.replace(/["\\]/g, "\\$&");
+    return textStyles
+      .map((st) => {
+        const sel = `[data-opex-owner="${q(st.entry)}"]:is([data-opex-path="${q(st.path)}"],[data-opex-path="${q(st.path)}@${locale}"])`;
+        return textStyleRule(sel, st, locale, siteFonts);
+      })
+      .join("");
+  }, [textStyles, locale, siteFonts]);
+  useEffect(() => {
+    send({ type: "text-styles", css: textStyleCss });
+  }, [textStyleCss, send, nonce, url]);
+  const setTextStyle = (st: TextStyle | undefined) => {
+    if (!textSel || !siteDoc) return;
+    const mine = (x: TextStyle) => x.entry === textSel.entry && x.path === textSel.path;
+    const before = textStyles.find(mine);
+    const next = [...textStyles.filter((x) => !mine(x)), ...(st ? [st] : [])];
+    setTsPending(next);
+    if (tsTimer.current) clearTimeout(tsTimer.current);
+    // A part taken away can only leave the page on a reload (the saved rule still applies until then).
+    const removed = !!before && (!st || Object.keys(before).some((k) => !(k in st)) || (["font", "size"] as const).some((k) => Object.keys(before[k] ?? {}).some((x) => !(x in (st[k] ?? {})))));
+    tsTimer.current = setTimeout(() => {
+      const d = docsRef.current?.["global.site"];
+      if (d) change("global.site", { ...d.data, textStyles: next }, removed ? "whole" : "live");
+      setTsPending(null);
+    }, 500);
+  };
   const [lookImage, setLookImage] = useState<string | null>(null);
   const setLook = (id: string, look: LayoutSection["look"]) => setSections(sections.map((x) => (x.id === id ? (look ? { ...x, look } : (Object.fromEntries(Object.entries(x).filter(([k]) => k !== "look")) as LayoutSection)) : x)));
   const toggleHidden = (i: number) => setSections(sections.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)));
@@ -832,6 +876,19 @@ export default function Visual() {
         </div>
 
         <aside className="vis-inspector" aria-label="ویرایش بخش">
+          {textSel && siteDoc && (
+            <TextStyleEditor
+              key={`${textSel.entry}${textSel.path}`}
+              focus={textSel}
+              style={textStyles.find((x) => x.entry === textSel.entry && x.path === textSel.path)}
+              locale={locale}
+              device={device}
+              families={siteFonts?.families ?? []}
+              canEdit={edit}
+              onChange={setTextStyle}
+              onClose={() => setTextSel(null)}
+            />
+          )}
           {!inspector ? (
             <>
               <div className="empty small">

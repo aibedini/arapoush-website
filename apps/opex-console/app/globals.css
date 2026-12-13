@@ -1334,3 +1334,25 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
 .tpl-tile:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .landing-card { display: grid; gap: 8px; padding: 10px; margin-block-end: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
 .landing-card code { direction: ltr; unicode-bidi: isolate; font-size: 0.85em; word-break: break-all; }
+
+/* «سبک متن» in the visual editor (components/visual/TextStyleEditor) */
+.text-style legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.text-style-sample {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.text-style input[type="range"] {
+  inline-size: 120px;
+}
+.text-style input[type="color"] {
+  inline-size: 32px;
+  block-size: 28px;
+  padding: 0;
+  border: 1px solid var(--line, #ccd);
+  border-radius: 4px;
+}
