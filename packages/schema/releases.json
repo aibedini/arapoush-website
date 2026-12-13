@@ -2,6 +2,18 @@
   "$comment": "Release notes shown in the console («تغییرات»). Newest first. Every PR merged into main adds one release with the next patch version: run `pnpm release \"…\"` (scripts/release/add.mjs). CI refuses a PR that does not raise the version; merging tags the commit v<version> and publishes a GitHub release.",
   "releases": [
     {
+      "version": "1.4.4",
+      "date": "2026-12-13",
+      "title": "فونت، اندازه و رنگ هر متن",
+      "changes": [
+        {
+          "type": "feat",
+          "pr": 33,
+          "text": "در ویرایشگر بصری با کلیک روی هر متن، «سبک متن» باز می‌شود: فونت برای هر زبان، اندازه برای هر دستگاه، ضخامت و رنگ آن متن را عوض کنید."
+        }
+      ]
+    },
+    {
       "version": "1.4.3",
       "date": "2026-12-13",
       "title": "اسلایدساز و ویرایشگر بصری حرفه‌ای: انتشار امن، بوم، کتابخانه، بلوک‌ها و صفحه‌های فرود",
