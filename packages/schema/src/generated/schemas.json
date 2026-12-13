@@ -776,6 +776,96 @@
        "label": "دکمهٔ بی‌زمینه"
       }
      }
+    },
+    "textStyles": {
+     "kind": "list",
+     "max": 500,
+     "label": "سبک متن‌ها",
+     "help": "فونت، اندازه، ضخامت و رنگ متن‌هایی که در ویرایشگر بصری سبک گرفته‌اند. از خود ویرایشگر بصری عوض کنید.",
+     "of": {
+      "kind": "group",
+      "fields": {
+       "entry": {
+        "kind": "text",
+        "localized": false,
+        "max": 80,
+        "required": true,
+        "label": "Entry"
+       },
+       "path": {
+        "kind": "text",
+        "localized": false,
+        "max": 300,
+        "required": true,
+        "label": "Field"
+       },
+       "font": {
+        "kind": "group",
+        "label": "Font per language",
+        "fields": {
+         "fa": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "fa"
+         },
+         "en": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "en"
+         },
+         "tr": {
+          "kind": "text",
+          "localized": false,
+          "max": 40,
+          "label": "tr"
+         }
+        }
+       },
+       "size": {
+        "kind": "group",
+        "label": "Size per device",
+        "fields": {
+         "desktop": {
+          "kind": "number",
+          "min": 8,
+          "max": 200,
+          "unit": "px",
+          "label": "Desktop"
+         },
+         "tablet": {
+          "kind": "number",
+          "min": 8,
+          "max": 200,
+          "unit": "px",
+          "label": "Tablet"
+         },
+         "mobile": {
+          "kind": "number",
+          "min": 8,
+          "max": 200,
+          "unit": "px",
+          "label": "Mobile"
+         }
+        }
+       },
+       "weight": {
+        "kind": "number",
+        "integer": true,
+        "min": 100,
+        "max": 900,
+        "label": "Weight"
+       },
+       "color": {
+        "kind": "text",
+        "localized": false,
+        "max": 40,
+        "color": true,
+        "label": "Colour"
+       }
+      }
+     }
     }
    }
   }
