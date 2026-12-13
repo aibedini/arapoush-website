@@ -13,6 +13,7 @@ import { diametersFor, loc, type TubeProduct } from "@/lib/configurator/model";
 import { defaultLocale, getDictionary, localeMeta, locales, type Dictionary, type Locale } from "@/lib/i18n";
 import { blogPath, getBlogPage, type BlogIndex } from "@/lib/blog";
 import { isNoindex, type SeoPage } from "@/lib/pageSeo";
+import { landingDescription, landingLayout, landingLocales, landingPages, landingPath, landingTitle } from "@/lib/landing";
 
 export const pageUrl = (locale: Locale, path = "") => `${siteUrl}/${locale}${path}`;
 
@@ -129,6 +130,10 @@ export function llmsText(full: boolean, blog?: BlogIndex) {
     ...pageForms()
       .filter((f) => f.page.indexable)
       .flatMap((f) => locales.map((l) => `- [${pickL(f.page.title, l) || pickL(f.title, l)}](${pageUrl(l, formPath(f.slug))}): ${pickL(f.page.description, l) || pickL(f.intro, l) || "Request form"}`)),
+    // Landing pages made in the visual editor (phase 8).
+    ...landingPages()
+      .filter((p) => !p.noindex)
+      .flatMap((p) => landingLocales(p).map((l) => `- [${landingTitle(p, l)}](${pageUrl(l, landingPath(p.slug))}): ${landingDescription(p, l) || "Landing page"}`)),
     "",
     "## Contact",
     `- Email: ${contact.email}`,
@@ -164,7 +169,7 @@ export function llmsText(full: boolean, blog?: BlogIndex) {
       t.certifications.lead,
       ...t.certifications.items.map((c, i) => `- ${["GMP", "ISO 9001", "IFDA", "INSO"][i]} (${c.name}): ${c.text}`),
       "",
-      ...blockFacts(l),
+      ...blockFacts(entry<{ sections?: LayoutSection[] }>("page.home.layout")?.sections ?? [], l),
       `### ${t.insights.eyebrow}`,
       ...(blog?.posts.some((p) => p.locale === l) ? blogLines(blog, l, true) : t.insights.articles.map((a) => `- ${a.title}: ${a.text}`)),
       "",
@@ -183,6 +188,9 @@ export function llmsText(full: boolean, blog?: BlogIndex) {
       "",
       ...contactFacts(getContactPage(), l),
       "",
+      ...landingPages()
+        .filter((p) => !p.noindex && landingLocales(p).includes(l))
+        .flatMap((p) => [`### ${landingTitle(p, l)} (${pageUrl(l, landingPath(p.slug))})`, pickL(p.hero?.lead, l), "", ...blockFacts(landingLayout(p), l)]),
       `### ${t.cta.title.join(" ")}`,
       t.cta.lead,
     );
@@ -604,8 +612,7 @@ function printingFacts(p: Printing, l: Locale) {
 }
 
 /** Text of the page-builder blocks on the home page (P12), for llms-full.txt. */
-function blockFacts(l: Locale) {
-  const sections = entry<{ sections?: LayoutSection[] }>("page.home.layout")?.sections ?? [];
+function blockFacts(sections: LayoutSection[], l: Locale) {
   return sections
     .filter((s) => s.enabled && isBlockKind(s.type) && s.type !== "spacer" && s.type !== "form")
     .flatMap((s) => {

@@ -43,6 +43,8 @@ export const OVERRIDES: Override[] = [
   { type: "product.effervescent.page", path: "/layout/sections", set: { operatorOnly: true } },
   // Phase 3: the other pages' section order and look, edited in the visual editor.
   ...["page.about", "page.printing", "page.applications", "page.contact", "page.blog"].map((type) => ({ type, path: "/layout/sections", set: { operatorOnly: true } })),
+  // Landing pages (phase 8): creating, addressing and publishing pages is for operators, not partners.
+  { type: "page.landings", path: "/pages", set: { operatorOnly: true } },
   { type: "product.effervescent.page", path: "/data/assembly/parts", set: { operatorOnly: true } },
 
   // Printing: method ids and the guide's scoring are logic, not copy.

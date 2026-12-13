@@ -11,7 +11,7 @@ import SectionFrame from "./SectionFrame";
  * page-builder blocks render from their props. Each is marked for the visual editor and placed by
  * its look. The shared closing call to action stays outside (the page renders ContactCTA).
  */
-export default function PageSections({ layout, defs, entry, edit, t, locale, render }: {
+export default function PageSections({ layout, defs, entry, edit, t, locale, render, at = "/layout/sections" }: {
   layout: PageSection[];
   defs: Record<string, PageSectionDef>;
   entry: string;
@@ -19,6 +19,8 @@ export default function PageSections({ layout, defs, entry, edit, t, locale, ren
   t: Dictionary;
   locale: Locale;
   render: (section: PageSection) => ReactNode;
+  /** Where the section list lives in `entry` (landing pages: `/pages[id=…]/layout/sections`). */
+  at?: string;
 }) {
   return (
     <>
@@ -29,7 +31,7 @@ export default function PageSections({ layout, defs, entry, edit, t, locale, ren
         const body = block ? <Block kind={sec.type as BlockKind} id={sec.id} props={sec.props ?? {}} t={t} locale={locale} /> : render(sec);
         if (body == null) return null;
         return (
-          <EditScope key={sec.id} on={edit} section={sec.id} label={def?.label ?? sec.type} entry={block ? entry : (def?.entry ?? entry)} base={block ? `/layout/sections[${i}]/props` : undefined}>
+          <EditScope key={sec.id} on={edit} section={sec.id} label={def?.label ?? sec.type} entry={block ? entry : (def?.entry ?? entry)} base={block ? `${at}[${i}]/props` : undefined}>
             <SectionFrame look={sec.look} locale={locale}>{body}</SectionFrame>
           </EditScope>
         );

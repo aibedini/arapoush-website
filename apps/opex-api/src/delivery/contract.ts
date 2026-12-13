@@ -72,6 +72,12 @@ export const DELIVERY = {
         .regex(/^[\w=&.-]*$/)
         .optional()
         .describe("Query string for the page, e.g. `shape=circular&d=30&cap=conical` to open the tube configurator on one closure."),
+      slug: z
+        .string()
+        .max(60)
+        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        .optional()
+        .describe("With type `page.landings`: the landing page to open (`/<locale>/<slug>`, drafts and unpublished pages included)."),
     }),
     responses: { 200: { description: "The link.", schema: z.object({ url: z.string(), expiresIn: z.number() }) } },
     errors: [{ status: 404, code: "NOT_FOUND", when: "Unknown content type." }],

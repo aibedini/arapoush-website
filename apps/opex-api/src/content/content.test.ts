@@ -191,6 +191,10 @@ test("preview: the console gets a signed link; the site reads drafts only with i
     assert.equal(url.origin + url.pathname, "https://site.test/api/opex/preview");
     assert.equal(url.searchParams.get("path"), "/en/printing");
     const tok = url.searchParams.get("token")!;
+    // A landing page (phase 8) opens at its own address; a bad slug is refused.
+    const landing = await t.app.inject({ method: "POST", url: "/v1/manage/preview", headers: as(op), payload: { type: "page.landings", locale: "fa", slug: "spring-offer" } });
+    assert.equal(new URL(landing.json().url).searchParams.get("path"), "/fa/spring-offer");
+    assert.equal((await t.app.inject({ method: "POST", url: "/v1/manage/preview", headers: as(op), payload: { type: "page.landings", slug: "../x" } })).statusCode, 400);
 
     const preview = (h: Record<string, string>) => t.app.inject({ method: "GET", url: "/v1/delivery/preview", headers: { ...bearer, ...h } });
     const ok = await preview({ "opex-preview": tok });

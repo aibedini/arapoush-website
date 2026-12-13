@@ -1,0 +1,59 @@
+/* Landing pages (phase 8): the hero; the rest of the page is page-builder blocks. */
+.page {
+  min-height: 60vh;
+}
+.hero {
+  padding-block: calc(var(--header-h) + max(32px, calc(72 * var(--u)))) max(48px, calc(96 * var(--u)));
+  background: var(--paper);
+  color: var(--ink);
+}
+.dark {
+  background: var(--navy);
+  color: var(--on-dark);
+}
+.inner {
+  width: min(100%, calc(1824 * var(--u)));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  display: grid;
+  gap: max(28px, calc(96 * var(--u)));
+  align-items: center;
+}
+.hero[data-image] .inner {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.copy {
+  display: grid;
+  gap: max(16px, calc(24 * var(--u)));
+  max-width: 62ch;
+}
+.h1 {
+  font: 700 max(34px, calc(72 * var(--u))) / 1.15 var(--font-sans);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+:lang(fa) .h1 {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+.lead {
+  font: 400 max(17px, calc(24 * var(--u))) / 1.6 var(--font-sans);
+  color: #3f4955;
+}
+.dark .lead {
+  color: rgba(245, 244, 244, 0.82);
+}
+.media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: max(14px, calc(24 * var(--u)));
+}
+@media (max-width: 900px) {
+  .hero[data-image] .inner {
+    grid-template-columns: 1fr;
+  }
+}
+.dark :global(.eyebrow) {
+  color: rgba(245, 244, 244, 0.78);
+}

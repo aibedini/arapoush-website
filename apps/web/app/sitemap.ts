@@ -13,6 +13,7 @@ import { formPath } from "@/lib/forms";
 import { authorPath, blogPath, blogSettings, categoryPath, getBlogIndex, pagePath, perPage } from "@/lib/blog";
 import { postAlternates } from "@/lib/blogSeo";
 import { isNoindex, type SeoPage } from "@/lib/pageSeo";
+import { landingAlternates, landingLocales, landingPages, landingPath } from "@/lib/landing";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await ensureContent();
@@ -46,7 +47,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       images: p.images.map((i) => (i.startsWith("http") ? i : `${siteUrl}${i}`)),
     })),
   );
-  return [...site, ...(await blogSitemap())];
+  // Landing pages made in the visual editor (phase 8): only their own languages, never hidden ones.
+  const landed = lastPublished("page.landings");
+  const landings = landingPages()
+    .filter((p) => !p.noindex)
+    .flatMap((p) => {
+      const images = src([p.image, p.hero?.image]).map((i) => (i.startsWith("http") ? i : `${siteUrl}${i}`));
+      return landingLocales(p).map((l) => ({ url: pageUrl(l, landingPath(p.slug)), ...(landed ? { lastModified: landed } : {}), alternates: { languages: landingAlternates(p) }, images }));
+    });
+  return [...site, ...landings, ...(await blogSitemap())];
 }
 
 /** Journal: every live, indexable translation with its own hreflang set; lists only where they have posts. */

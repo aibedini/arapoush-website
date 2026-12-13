@@ -28,7 +28,8 @@ via `lib/sections.tsx`; copy lives in `lib/i18n/dictionaries/`. The OPEX content
 - Page-builder blocks live in a page's section list: `page.home.layout` → `sections`, or
   `<entry>` → `layout.sections` (tube, effervescent, printing, about, applications, blog, contact),
   each block as `sections[i].props` and each section's look as `sections[i].look`
-  (`components/sections/frame/SectionFrame`). Pages with sections
+  (`components/sections/frame/SectionFrame`). Landing pages made in the console live in
+  `page.landings` → `pages[id=…]` (same section list, served by `app/[locale]/[...rest]`). Pages with sections
   are registered in `PAGE_LAYOUTS` (`packages/schema/src/blocks.ts`), with their built-in sections,
   entries and style variants. Block kinds and fields are in the same file, and blocks render in
   `components/sections/blocks/Block.tsx`.

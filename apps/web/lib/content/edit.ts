@@ -11,3 +11,13 @@ export async function editMode(): Promise<boolean> {
     return false; // outside a request (static generation)
   }
 }
+
+/** Draft mode (an OPEX preview link): unpublished landing pages show there too. */
+export async function previewMode(): Promise<boolean> {
+  try {
+    const { draftMode } = await import("next/headers");
+    return (await draftMode()).isEnabled;
+  } catch {
+    return false;
+  }
+}

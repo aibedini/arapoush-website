@@ -1321,3 +1321,16 @@ details.group:not([open]) > summary::before { transform: rotate(135deg); }
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* Landing pages (phase 8): new-page dialog and the page card in the visual editor. */
+.bad-text { color: var(--bad); }
+.slug-field { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line-strong); border-radius: var(--radius); padding-inline-start: 8px; background: var(--surface); }
+.slug-field input { border: 0; flex: 1; min-inline-size: 0; background: transparent; }
+.slug-field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.tpl-tile { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.tpl-tile[data-on="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.tpl-tile input { inline-size: 18px; block-size: 18px; margin: 0; }
+.tpl-tile:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.landing-card { display: grid; gap: 8px; padding: 10px; margin-block-end: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.landing-card code { direction: ltr; unicode-bidi: isolate; font-size: 0.85em; word-break: break-all; }

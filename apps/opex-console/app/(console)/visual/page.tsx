@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookmarkSimple, Buildings, ChartBar, Flag, Images, Quotes, Table, Tabs, VideoCamera, ClockCounterClockwise, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
-import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, fieldAt, getAt, isBlockKind, isLockedPath, newBlock, PAGE_LAYOUTS, SECTION_ENTRY, setAt, type BlockKind, type Field, type GroupField, type LayoutSection } from "@arapoush/schema";
+import { FilePlus, GearSix, BookmarkSimple, Buildings, ChartBar, Flag, Images, Quotes, Table, Tabs, VideoCamera, ClockCounterClockwise, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowUp, Copy, DesktopTower, DeviceMobile, DeviceTablet, DotsSixVertical, Eye, EyeSlash, Plus, Question, Rows, TextAa, Image as ImageIcon, Megaphone, ListChecks, ArrowsVertical, Trash, UploadSimple, PaintBrush, Cube } from "@phosphor-icons/react";
+import { BLOCK_FIELDS, BLOCK_KINDS, BLOCK_PROPS, editableLeaves, fieldAt, getAt, isBlockKind, isLockedPath, LANDING_KEY, LANDING_SECTIONS, landingsOf, newBlock, newLanding, PAGE_LAYOUTS, SECTION_ENTRY, setAt, slugProblem, type BlockKind, type Field, type GroupField, type LandingPage, type LayoutSection, type PageLayoutDef } from "@arapoush/schema";
 import { AiTranslateButton, type TranslateTarget } from "@/components/AiTranslate";
 import { api, ApiError } from "@/lib/api";
 import { can, canWrite, useMe } from "@/lib/hooks";
@@ -18,10 +18,24 @@ import { SectionLookEditor, lookBadges, type Device } from "@/components/visual/
 import { AddSection, type OtherPage } from "@/components/visual/AddSection";
 import { libraryId, useLibrary, useNotes } from "@/lib/useLibrary";
 import { SectionNotes } from "@/components/visual/SectionNotes";
+import { NewLandingPage, type NewLanding } from "@/components/visual/NewLandingPage";
 
 type Doc = { schema: GroupField; data: Record<string, unknown>; rev: string | null; published: string | null; draft: string | null };
 /** `layout`: pages whose sections can be ordered, hidden, restyled and mixed with blocks (PAGE_LAYOUTS). */
-type PageDef = { key: string; label: string; type: string; entries: string[]; layout?: keyof typeof PAGE_LAYOUTS };
+type PageDef = { key: string; label: string; type: string; entries: string[]; layout?: keyof typeof PAGE_LAYOUTS; landing?: { id: string; slug: string } };
+
+/** A landing page (phase 8) as an editor page: its sections live in `page.landings` → pages[id]. */
+const landingDef = (p: LandingPage): PageDef => ({ key: `landing:${p.id}`, label: p.title?.fa || p.hero?.heading?.fa || p.slug, type: LANDING_KEY, entries: [LANDING_KEY, "global.site"], landing: { id: p.id, slug: p.slug } });
+/** Where a page keeps its sections and which of them are built in. */
+function layoutDef(page: PageDef): PageLayoutDef | null {
+  if (page.landing) {
+    const at = `/pages[id=${page.landing.id}]`;
+    return { entry: LANDING_KEY, path: `${at}/layout/sections`, sections: { ...LANDING_SECTIONS, hero: { ...LANDING_SECTIONS.hero, paths: [`${at}/hero`] } } };
+  }
+  return page.layout ? PAGE_LAYOUTS[page.layout] : null;
+}
+/** The page's own settings in the inspector: address, publishing, languages and search fields. */
+const LANDING_SETTINGS = ["slug", "enabled", "locales", "title", "description", "image", "noindex"];
 
 const PAGES: PageDef[] = [
   { key: "home", label: "صفحهٔ اصلی", type: "page.home.layout", entries: ["page.home.layout", ...Object.values(SECTION_ENTRY), "global.site"], layout: "home" },
@@ -65,9 +79,10 @@ const VISUAL_SHORTCUTS: Shortcut[] = [
   { keys: ["?"], label: "همین فهرست" },
 ];
 /** A readable name for each entry a page reads (review before publishing, history). */
-function entryLabel(key: string, layout?: keyof typeof PAGE_LAYOUTS): string {
+function entryLabel(key: string, page: PageDef): string {
   if (key === "global.site") return "سربرگ، پانویس و تنظیمات سایت";
-  const L = layout ? PAGE_LAYOUTS[layout] : null;
+  if (key === LANDING_KEY) return "صفحه‌های فرود (همه با هم منتشر می‌شوند)";
+  const L = layoutDef(page);
   if (L && key === L.entry) return Object.values(L.sections).some((s) => s.entry === key) ? "محتوا و چیدمان صفحه" : "چیدمان و بلوک‌های صفحه";
   const section = L ? Object.values(L.sections).find((s) => s.entry === key) : undefined;
   return section?.label ?? PAGES.find((p) => p.type === key)?.label ?? key;
@@ -88,11 +103,28 @@ export default function Visual() {
   const edit = canWrite(me);
   const [page, setPage] = useState<PageDef>(PAGES[0]!);
   const [locale, setLocale] = useState<"fa" | "en" | "tr">("fa");
+  // Landing pages (phase 8) join the page list; `?page=landing:<id>` opens one.
+  const [landings, setLandings] = useState<LandingPage[]>([]);
+  const loadLandings = useCallback(async () => {
+    try {
+      const r = await api<{ draft: { data: Record<string, unknown> } | null }>(`/v1/manage/entries/${LANDING_KEY}`);
+      const list = landingsOf(r.draft?.data);
+      setLandings(list);
+      return list;
+    } catch {
+      return [];
+    }
+  }, []);
   useEffect(() => {
     const k = new URLSearchParams(window.location.search).get("page");
     const p = PAGES.find((x) => x.key === k);
     if (p) setPage(p);
-  }, []);
+    void loadLandings().then((list) => {
+      const l = list.find((x) => `landing:${x.id}` === k);
+      if (l) setPage(landingDef(l));
+    });
+  }, [loadLandings]);
+  const allPages = useMemo(() => [...PAGES, ...landings.map(landingDef)], [landings]);
   const [width, setWidth] = useState<number>(1440);
   const [docs, setDocs] = useState<Record<string, Doc> | null>(null);
   const [url, setUrl] = useState<string | null>(null);
@@ -123,7 +155,7 @@ export default function Visual() {
       const list = await Promise.all(page.entries.map((k) => api<{ entry: { draft_revision_id: string | null; published_revision_id: string | null }; schema: GroupField; draft: { id: string; data: Record<string, unknown> } | null }>(`/v1/manage/entries/${encodeURIComponent(k)}`).then((v) => [k, { schema: v.schema, data: v.draft?.data ?? {}, rev: v.draft?.id ?? null, published: v.entry.published_revision_id, draft: v.entry.draft_revision_id }] as const)));
       if (id !== loadId.current) return;
       setDocs(Object.fromEntries(list));
-      const link = await api<{ url: string }>("/v1/manage/preview", { body: { type: page.type, locale } });
+      const link = await api<{ url: string }>("/v1/manage/preview", { body: { type: page.type, locale, ...(page.landing ? { slug: page.landing.slug } : {}) } });
       const u = new URL(link.url);
       u.searchParams.set("edit", "1");
       if (id === loadId.current) setUrl(u.toString());
@@ -331,7 +363,7 @@ export default function Visual() {
     return () => window.removeEventListener("keydown", h);
   });
 
-  const L = page.layout ? PAGE_LAYOUTS[page.layout] : null;
+  const L = layoutDef(page);
   const layout = L ? docs?.[L.entry] : undefined;
   const sections = ((L && layout ? getAt(layout.data, L.path) : undefined) as LayoutSection[] | undefined) ?? [];
   const setSections = (next: LayoutSection[]) => L && layout && change(L.entry, setAt(layout.data, L.path, next), "whole");
@@ -372,8 +404,8 @@ export default function Visual() {
   useEffect(() => setOthers(null), [page]);
   const loadOthers = async () => {
     const list = await Promise.all(
-      PAGES.filter((p) => p.layout && p.key !== page.key).map(async (p) => {
-        const def = PAGE_LAYOUTS[p.layout!];
+      allPages.filter((p) => (p.layout || p.landing) && p.key !== page.key).map(async (p) => {
+        const def = layoutDef(p)!;
         try {
           const r = await api<{ draft: { data: Record<string, unknown> } | null }>(`/v1/manage/entries/${encodeURIComponent(def.entry)}`);
           const list = (getAt(r.draft?.data ?? {}, def.path) as LayoutSection[] | undefined) ?? [];
@@ -418,6 +450,53 @@ export default function Visual() {
       duplicate(i);
     }
   };
+
+  // Landing pages (phase 8): create from a template, page settings in the inspector, delete.
+  const [creating, setCreating] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const landing = page.landing && docs?.[LANDING_KEY] ? landingsOf(docs[LANDING_KEY].data).find((x) => x.id === page.landing!.id) ?? null : null;
+  const landingAt = page.landing ? `/pages[id=${page.landing.id}]` : "";
+  const otherSlugs = (id?: string) => landings.filter((x) => x.id !== id).map((x) => x.slug);
+  const createLanding = async (n: NewLanding) => {
+    await flush();
+    try {
+      const r = await api<{ draft: { id: string; data: Record<string, unknown> } | null }>(`/v1/manage/entries/${LANDING_KEY}`);
+      const data = r.draft?.data ?? { pages: [] };
+      const list = landingsOf(data);
+      if (slugProblem(n.slug, list.map((x) => x.slug))) throw new Error("این نشانی همین حالا گرفته شد؛ نشانی دیگری بنویسید.");
+      const fresh = { ...newLanding(n.template, libraryId("page"), n.slug, n.name), locales: n.locales };
+      await api(`/v1/manage/entries/${LANDING_KEY}`, { method: "PUT", body: { data: { ...data, pages: [...((data.pages as unknown[]) ?? []), fresh] }, base_revision_id: r.draft?.id ?? null } });
+      setCreating(false);
+      await loadLandings();
+      setPage(landingDef(fresh));
+      toast(`صفحهٔ «${n.name}» ساخته شد؛ هنوز روی سایت نیست.`, { tone: "ok" });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "صفحه ساخته نشد.", { tone: "bad" });
+    }
+  };
+  const openSettings = () =>
+    landing && setSelected({ section: null, entry: LANDING_KEY, paths: LANDING_SETTINGS.map((k) => `${landingAt}/${k}`), title: "تنظیمات صفحه" });
+  const setLandingField = (key: string, value: unknown) => docs?.[LANDING_KEY] && change(LANDING_KEY, setAt(docs[LANDING_KEY].data, `${landingAt}/${key}`, value), "whole");
+  const removeLanding = () => {
+    const d = docs?.[LANDING_KEY];
+    if (!d || !page.landing) return;
+    const id = page.landing.id;
+    setRemoving(false);
+    void saveWhole(LANDING_KEY, { ...d.data, pages: landingsOf(d.data).filter((x) => x.id !== id) }, false).then(async () => {
+      await loadLandings();
+      setPage(PAGES[0]!);
+      toast("صفحه از پیش‌نویس حذف شد؛ با انتشار «صفحه‌های فرود» از سایت هم برداشته می‌شود. از «تاریخچه» برمی‌گردد.", { tone: "ok" });
+    });
+  };
+  // A new address that is valid opens there (the preview link names the page).
+  const slugNow = landing?.slug;
+  useEffect(() => {
+    if (!page.landing || !slugNow || slugNow === page.landing.slug || slugProblem(slugNow, otherSlugs(page.landing.id))) return;
+    setLandings((list) => list.map((x) => (x.id === page.landing!.id ? { ...x, slug: slugNow } : x)));
+    setPage({ ...page, landing: { ...page.landing, slug: slugNow } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slugNow]);
+  const slugIssue = landing ? slugProblem(landing.slug, otherSlugs(landing.id)) : "";
 
   const unpublished = docs ? Object.entries(docs).filter(([, d]) => d.draft && d.draft !== d.published).map(([k]) => k) : [];
   const pickImage = async (a: Asset) => {
@@ -499,13 +578,29 @@ export default function Visual() {
         <label className="sr-only" htmlFor="vis-page">
           صفحه
         </label>
-        <select id="vis-page" value={page.key} onChange={(e) => setPage(PAGES.find((p) => p.key === e.target.value)!)}>
-          {PAGES.map((p) => (
-            <option key={p.key} value={p.key}>
-              {p.label}
-            </option>
-          ))}
+        <select id="vis-page" value={page.key} onChange={(e) => setPage(allPages.find((p) => p.key === e.target.value)!)}>
+          <optgroup label="صفحه‌های سایت">
+            {PAGES.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
+          </optgroup>
+          {landings.length > 0 && (
+            <optgroup label="صفحه‌های فرود">
+              {landings.map(landingDef).map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.label}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
+        {edit && (
+          <button type="button" className="btn ghost sm" onClick={() => setCreating(true)}>
+            <FilePlus size={16} aria-hidden /> صفحهٔ تازه
+          </button>
+        )}
         <span className="loc-tabs" role="tablist" aria-label="زبان">
           {(["fa", "en", "tr"] as const).map((l) => (
             <button key={l} type="button" role="tab" aria-selected={locale === l} onClick={() => setLocale(l)}>
@@ -593,6 +688,34 @@ export default function Visual() {
 
       <div className="vis-body">
         <aside className="vis-panel" aria-label="بخش‌های صفحه">
+          {landing && (
+            <div className="landing-card">
+              <span className="small">
+                <code>/{locale}/{landing.slug}</code>
+              </span>
+              <span className={`badge ${landing.enabled ? "" : "warn"}`}>{landing.enabled ? "روی سایت (پس از انتشار)" : "منتشرنشده"}</span>
+              {slugIssue && (
+                <p className="small bad-text" role="alert">
+                  {slugIssue}
+                </p>
+              )}
+              <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                <button type="button" className="btn sm" onClick={openSettings} aria-pressed={selected?.title === "تنظیمات صفحه"}>
+                  <GearSix size={15} aria-hidden /> تنظیمات صفحه
+                </button>
+                {edit && (
+                  <button type="button" className="btn sm ghost" disabled={!!slugIssue} onClick={() => setLandingField("enabled", !landing.enabled)}>
+                    {landing.enabled ? "خاموش کردن" : "روشن کردن"}
+                  </button>
+                )}
+                {edit && (
+                  <button type="button" className="btn sm ghost danger" onClick={() => setRemoving(true)}>
+                    <Trash size={15} aria-hidden /> حذف صفحه
+                  </button>
+                )}
+              </span>
+            </div>
+          )}
           {L ? (
             <>
               <h2 className="small muted">بخش‌ها</h2>
@@ -841,7 +964,7 @@ export default function Visual() {
           toast("درخواست انتشار فرستاده شد؛ منتشرکننده‌ها آن را بالای همین صفحه می‌بینند.", { tone: "ok" });
         }}
         onClose={() => setReview(false)}
-        entries={page.entries.map((k) => ({ key: k, label: entryLabel(k, page.layout) }))}
+        entries={page.entries.map((k) => ({ key: k, label: entryLabel(k, page) }))}
         beforeRun={flush}
         onDone={(keys) => {
           setDocs((s) => (s ? Object.fromEntries(Object.entries(s).map(([k, d]) => [k, keys.includes(k) ? { ...d, published: d.draft } : d])) : s));
@@ -853,7 +976,7 @@ export default function Visual() {
       <HistoryPanel
         open={history}
         onClose={() => setHistory(false)}
-        entries={page.entries.map((k) => ({ key: k, label: entryLabel(k, page.layout) }))}
+        entries={page.entries.map((k) => ({ key: k, label: entryLabel(k, page) }))}
         canEdit={edit}
         onRestored={() => {
           void load();
@@ -871,6 +994,24 @@ export default function Visual() {
             if (s && a.mime.startsWith("image/")) setLook(s.id, { ...s.look, backgroundImage: { src: assetUrl(a), width: a.width ?? undefined, height: a.height ?? undefined } });
           }}
         />
+      </Dialog>
+      <NewLandingPage open={creating} onClose={() => setCreating(false)} taken={landings.map((x) => x.slug)} onCreate={createLanding} />
+      <Dialog
+        open={removing}
+        onClose={() => setRemoving(false)}
+        title="حذف صفحهٔ فرود"
+        footer={
+          <>
+            <button type="button" className="btn ghost" onClick={() => setRemoving(false)}>
+              انصراف
+            </button>
+            <button type="button" className="btn danger" onClick={removeLanding}>
+              حذف صفحه
+            </button>
+          </>
+        }
+      >
+        <p>«{page.label}» از پیش‌نویس حذف می‌شود. تا «صفحه‌های فرود» را منتشر نکنید روی سایت می‌ماند، و از «تاریخچه» هم برمی‌گردد.</p>
       </Dialog>
       <Dialog open={!!picking} onClose={() => setPicking(null)} title="جایگزینی تصویر" wide>
         <MediaLibrary onPick={pickImage} accept="image/*" kinds={["image/"]} />

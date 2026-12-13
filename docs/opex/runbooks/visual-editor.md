@@ -126,3 +126,26 @@ with the saved draft under it, at the width of the device being edited, and relo
   newer draft of the page and says who; a save that loses that race (409) says so too. Either way
   «بارگذاری نسخهٔ تازه» loads their work before you go on.
 - Comments and requests live in the `console.notes` entry (console only, like the library).
+
+## Landing pages (phase 8)
+
+Operators make new pages in the visual editor with «صفحهٔ تازه»: a name, an address (slug), a
+template (blank, product, campaign, event) and the languages the page exists in.
+
+- Content: one entry, `page.landings` → `pages[]` (`packages/schema/src/landing.ts`). Each page has
+  `slug`, `enabled`, `locales`, search fields (`title`, `description`, `image`, `noindex`), a `hero`
+  and `layout.sections` (the hero, page-builder blocks and the shared `closing`). The whole list is
+  operator-only.
+- Address: `/<locale>/<slug>`, served by `apps/web/app/[locale]/[...rest]/page.tsx`. A slug is lower-case
+  Latin letters, digits and hyphens; `LANDING_RESERVED` lists the first path segments the site uses
+  (a web test checks it against `app/[locale]`). An unknown slug, an unpublished page or a language the
+  page doesn't allow answers the localized 404.
+- New pages start unpublished. Preview links (`POST /v1/manage/preview` with `type: page.landings`
+  and `slug`) show them anyway, with `noindex`.
+- Publishing: «تنظیمات صفحه» (or «روشن کردن») sets `enabled`, then publish «صفحه‌های فرود». All landing
+  pages are one entry, so they publish together; deleting a page removes it from the draft and from the
+  site at the next publish (History restores it).
+- SEO: own title, description, canonical, hreflang for its own languages only (x-default is Persian
+  when the page has it), Open Graph image (share image, else the hero picture, else the site's), a
+  `WebPage` + breadcrumb JSON-LD graph. Pages join `sitemap.xml`, `llms.txt` and `llms-full.txt` unless
+  `noindex`.
