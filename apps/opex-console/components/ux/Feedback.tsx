@@ -64,7 +64,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
       >
         {ask?.body ?? <p className="muted small">این کار را می‌شود با واگرد (Ctrl+Z) برگرداند.</p>}
       </Dialog>
-      <div className="toasts" role="status" aria-live="polite">
+      <div className="toasts" aria-live="polite" aria-atomic="false">
         {toasts.map((t) => (
           <ToastItem key={t.id} t={t} onDone={() => dismiss(t.id)} />
         ))}
