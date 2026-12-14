@@ -1,0 +1,154 @@
+/* First-visit loader, "cinematic logo" (LogoLoader.tsx). Deep navy curtain, the Arapoush circle
+   drawn as vectors, the name from the light logo image. Only transform, opacity, clip-path and the
+   ring's dash offset animate. */
+
+.loader {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+
+:global(.js) .loader {
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+  /* Failsafe: if scripts never finish, the loader still gets out of the way. */
+  animation: loaderFailsafe 0.6s ease 7s forwards;
+}
+
+:global(.no-loader) .loader {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.js) .loader {
+    display: none;
+  }
+}
+
+@keyframes loaderFailsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: #031d2f;
+  will-change: clip-path;
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background:
+    radial-gradient(circle at 50% 49%, rgba(146, 182, 221, 0.26), transparent min(46vmin, 380px)),
+    radial-gradient(70% 60% at 50% 120%, rgba(84, 103, 124, 0.38), transparent 70%);
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cam {
+  position: relative;
+}
+
+.logo {
+  --w: min(78vw, 560px);
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 105 / 290);
+  will-change: transform;
+}
+
+.logo img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The name only: the mark part of the image is cut away (the SVG draws it). */
+.words {
+  clip-path: inset(0% 36.2% 0% 63.8%);
+}
+
+.ink {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The mark's box inside the 290 × 105 logo (LOGO_MARK.box). */
+.mark {
+  position: absolute;
+  left: 63.79%;
+  top: 5.71%;
+  width: 34.48%;
+  height: 86.67%;
+  overflow: visible;
+}
+
+.track,
+.ring {
+  fill: none;
+  stroke-width: 12.5;
+}
+
+.track {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+
+.ring {
+  stroke: #f9fafc;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+
+.flag {
+  fill: #bf2028;
+  opacity: 0;
+}
+
+/* Flash and ripple sit on the ring's centre (79.14%, 49.05% of the logo); sizes and margins are
+   percentages of the logo's width, so both stay square and centred. */
+.flash,
+.ripple {
+  position: absolute;
+  left: 79.14%;
+  top: 49.05%;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flash {
+  width: 40%;
+  margin: -20% 0 0 -20%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.6), rgba(146, 182, 221, 0.18) 42%, transparent 70%);
+}
+
+.ripple {
+  width: 30.4%;
+  margin: -15.2% 0 0 -15.2%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+/* Hooks for the script (the spark rides the ring's open end; light layers fade out on landing). */
+.spark {
+  opacity: 1;
+}
+.lightLayer {
+  opacity: 1;
+}

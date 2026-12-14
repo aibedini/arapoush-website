@@ -2,6 +2,18 @@
   "$comment": "Release notes shown in the console («تغییرات»). Newest first. Every PR merged into main adds one release with the next patch version: run `pnpm release \"…\"` (scripts/release/add.mjs). CI refuses a PR that does not raise the version; merging tags the commit v<version> and publishes a GitHub release.",
   "releases": [
     {
+      "version": "1.4.4",
+      "date": "2026-12-13",
+      "title": "لودینگ سینماتیک لوگو: دایرهٔ آراپوش کامل می‌شود و به منوی بالا می‌رود؛ انتخاب مدل لودینگ (سینماتیک، لایه‌ها، ساده، بدون لودینگ) از صفحهٔ «لودینگ سایت» در کنسول",
+      "changes": [
+        {
+          "type": "feat",
+          "pr": 34,
+          "text": "لودینگ سینماتیک لوگو: دایرهٔ آراپوش کامل می‌شود و به منوی بالا می‌رود؛ انتخاب مدل لودینگ (سینماتیک، لایه‌ها، ساده، بدون لودینگ) از صفحهٔ «لودینگ سایت» در کنسول"
+        }
+      ]
+    },
+    {
       "version": "1.4.3",
       "date": "2026-12-13",
       "title": "اسلایدساز و ویرایشگر بصری حرفه‌ای: انتشار امن، بوم، کتابخانه، بلوک‌ها و صفحه‌های فرود",

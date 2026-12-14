@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { getDictionary, isLocale, localeMeta, locales } from "@/lib/i18n";
 import { languageAlternates, pageUrl } from "@/lib/seo";
 import { buttonCss, fontCss } from "@arapoush/schema";
-import { getButtons, getFonts } from "@/lib/content/slider";
+import { getButtons, getFonts, getLoader } from "@/lib/content/slider";
+import SiteLoader, { loaderScript } from "@/components/motion/SiteLoader";
+import { getAbout, t as pt } from "@/lib/about";
 import { siteUrl } from "@/lib/site";
 import "../globals.css";
 import { ensureContent } from "@/lib/content";
@@ -84,6 +86,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const siteRules = fontRules + buttonCss(getButtons());
   // Every "request a quote" link opens this form in a dialog (components/forms/InquiryLauncher).
   const inquiry = pageForm("request");
+  // First-visit loading screen (OPEX → لودینگ سایت). For the home page only, the home page renders it.
+  const loader = getLoader();
 
   return (
     <html
@@ -93,18 +97,15 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       suppressHydrationWarning
     >
       <head>
-        {/* Marks JS availability before first paint so the loader only shows when it can finish. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `document.documentElement.classList.add('js');try{if(sessionStorage.getItem('arapoush:intro-seen')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('no-loader')}catch(e){}`,
-          }}
-        />
+        {/* Marks JS availability before first paint, and whether this visit shows the loader. */}
+        <script dangerouslySetInnerHTML={{ __html: loaderScript(loader, edit) }} />
       </head>
       <body>
         {siteRules && <style dangerouslySetInnerHTML={{ __html: siteRules }} />}
         <a className="skip-link" href="#main">
           {t.common.skip}
         </a>
+        {loader.scope === "all" && !edit && <SiteLoader loader={loader} t={t} slogan={pt(getAbout().hero.slogan, locale)} />}
         {children}
         {inquiry && <InquiryLauncher form={inquiry} t={t.forms} locale={locale} email={t.site.contact.email} />}
         {!edit && hasAnalytics(settings.analytics) && <Analytics a={settings.analytics} locale={locale} />}
