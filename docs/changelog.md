@@ -6,14 +6,8 @@ Generated from the commit history by `pnpm changelog` (Conventional Commits). Ph
 
 ### Features
 
-- **editors:** landing pages made in the visual editor (`3848ad5`, 2026-12-13)
-- **editors:** quality notes before publishing, publish requests, comments, edit conflicts (`69b06ea`, 2026-12-13)
-- **slider:** layer timeline, easing, exits and loops, slide schedule and audience (`941d01e`, 2026-12-13)
-- **editors:** eight new page-builder blocks and dragging sections on the page (`73b5884`, 2026-12-13)
-- **editors:** shared library of slide templates, saved sections and style presets (`c8ea9d0`, 2026-12-13)
-- **editors:** visual editor for every page, section look per device and language (`89a7176`, 2026-12-13)
-- **slider:** professional canvas for the slider builder (`08c0b5a`, 2026-12-13)
-- **editors:** safe publishing for the slider builder and visual editor (`7dbf70d`, 2026-12-13)
+- **loader:** cinematic logo loading screen, chosen in the console (#34) (`713d90b`, 2026-12-14)
+- **editors:** professional slider builder and visual editor, all eight phases (#32) (`655ba43`, 2026-12-13)
 - **catalogue:** link the tube catalogue to 3D studio assemblies, release history by date (#30) (`7514584`, 2026-12-08)
 - **opex-console:** version number in the header and a release notes page (#28) (`e43c3c3`, 2026-12-08)
 - **slider:** editable text size and fully editable slide buttons (#27) (`e0a247f`, 2026-12-08)
@@ -29,7 +23,6 @@ Generated from the commit history by `pnpm changelog` (Conventional Commits). Ph
 
 ### Fixes
 
-- **editors:** notice area without a status role, so pages keep one status region (`25b96bd`, 2026-12-13)
 - **studio:** orange neck ring only when the operator turns it on (#31) (`b5ca308`, 2026-12-12)
 - **web:** responsive print comparison, application card links, editable button colours (#26) (`3f52c0b`, 2026-12-08)
 - **ai:** DeepSeek answers reliably, long translations fit their fields, live model lists (#22) (`af93747`, 2026-12-07)
@@ -40,10 +33,6 @@ Generated from the commit history by `pnpm changelog` (Conventional Commits). Ph
 ### Performance
 
 - **effervescent:** smaller cap model, cached models, optimized textures, compressed uploads (#16) (`942f3c9`, 2026-12-07)
-
-### Maintenance
-
-- **release:** v1.4.3 safe publishing in the editors (`d81ecfe`, 2026-12-13)
 
 ## 2026-11
 
@@ -80,8 +69,6 @@ Generated from the commit history by `pnpm changelog` (Conventional Commits). Ph
 - **infra:** run the renderer without a read-only root filesystem (`823f92f`, 2026-11-14)
 - **opex-renderer:** remove the Chromium crashpad handler from the image (`ee63cbe`, 2026-11-14)
 - **infra:** renderer home folder as a world-writable tmpfs (`08addc4`, 2026-11-14)
-- **opex-renderer:** disable the Chromium crash reporter in the read-only container (`9417165`, 2026-11-14)
-- **opex-api:** keys:generate runs without configuration (`a0973bb`, 2026-11-14)
 
 ### Other
 

@@ -2,6 +2,23 @@
   "$comment": "Release notes shown in the console («تغییرات»). Newest first. Every PR merged into main adds one release with the next patch version: run `pnpm release \"…\"` (scripts/release/add.mjs). CI refuses a PR that does not raise the version; merging tags the commit v<version> and publishes a GitHub release.",
   "releases": [
     {
+      "version": "1.4.5",
+      "date": "2026-12-15",
+      "title": "شانه در کنار بدنه و درب، در استودیو، مونتاژها، کاتالوگ تیوب و سایت",
+      "changes": [
+        {
+          "type": "feat",
+          "pr": 35,
+          "text": "شانه (Shoulder) قطعهٔ جدید استودیو سه‌بعدی شد: کنار بدنه و درب بارگذاری، تنظیم (نشستن روی بدنه و گلوی خود شانه) و تأیید می‌شود"
+        },
+        {
+          "type": "feat",
+          "pr": 35,
+          "text": "مونتاژها حالا بدنه + شانه + درب هستند؛ کاتالوگ تیوب، پیکربندی سایت، بلوک «محصول سه‌بعدی» و نمای قرص جوشان شانه را هم نشان می‌دهند"
+        }
+      ]
+    },
+    {
       "version": "1.4.4",
       "date": "2026-12-13",
       "title": "لودینگ سینماتیک لوگو: دایرهٔ آراپوش کامل می‌شود و به منوی بالا می‌رود؛ انتخاب مدل لودینگ (سینماتیک، لایه‌ها، ساده، بدون لودینگ) از صفحهٔ «لودینگ سایت» در کنسول",

@@ -88,6 +88,28 @@ The studio's connection model is now used on the site.
   the shape and closure 3D family lists; each is drawn like a built-in `base` until a link shows the
   studio model.
 
+## S7: shoulder (شانه) as a part (built 2026-12-15)
+
+The tube is three parts in the factory: the body (sleeve), the shoulder and the cap. The shoulder is
+now a built-in part type with its own role, `shoulder`, everywhere body and closure are handled.
+
+- **Mounting:** a shoulder sits on the body's top like a closure (`axis` towards the body, `anchorMm`
+  on the face that meets it, `neckDiameterMm` the body's diameter there) and carries its own
+  `mounting.neck` (`anchorMm` at its neck top, `neckDiameterMm`), facing away from `axis`. A shoulder
+  is approved only with its neck; `product.parts` → `parts[].neck` carries it to the site. No
+  migration: the mounting is JSON.
+- **Assemblies:** `shoulder` is optional between `body` and `closure` and needs a body (issue
+  `SHOULDER_NEEDS_BODY`). The closure then seats on the shoulder's neck.
+- **Console:** studio upload, part types, the mount card (seat on the body and the shoulder's neck,
+  shown with «حلقه قطر گلو»), assemblies, closure previews on a shoulder (with the body under it), and
+  the tube catalogue's 3D tab (a «شانه‌ها» group, assemblies shown body → shoulder → closure).
+- **Site:** the tube configurator mounts the shoulder with its neck on the mouth and the studio body on
+  the shoulder's seat (only with a body: on the drawn tube the drawn shoulder stays); the `product3d`
+  block has a `shoulderPart` field; the effervescent exploded view seats shoulders like closures.
+- An old operator-defined type whose id is `shoulder` drops out of `kinds` when the types are saved;
+  its parts follow the built-in type. A type with another id (for example `shane`) keeps its role:
+  change those parts' type to «شانه» in the studio, then remove the old type.
+
 ## S4: effervescent tube, true to the part
 
 - The effervescent page's exploded and opening effects are drawn, not taken from the part. With the

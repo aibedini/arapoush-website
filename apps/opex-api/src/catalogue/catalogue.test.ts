@@ -295,6 +295,36 @@ test("parts library: bodies and closures of any line, named, mounted, approved i
     assert.equal(linked.statusCode, 200, linked.body);
     assert.deepEqual(((await put([], asm.json().revision.id)).json().issues ?? []).map((i: { code: string }) => i.code), ["ASSEMBLY_IN_USE"]);
 
+    // Shoulders (شانه) are built in: seated on a body, with their own neck for the closure.
+    const upload = async (kind: string, file: string) => (await t.app.inject({ method: "POST", url: P, headers: as(op), payload: { line: "tube", kind, file_name: file, data: step } })).json();
+    const tubeBody = await upload("body", "sleeve-35.step");
+    const sh = await upload("shoulder", "shoulder-35.step");
+    assert.equal(sh.kind, "shoulder");
+    const approvePart = async (id: string) => {
+      const rev = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft.id;
+      return t.app.inject({ method: "POST", url: `${P}/${id}/approve`, headers: as(op), payload: { base_revision_id: rev } });
+    };
+    await t.app.inject({ method: "PUT", url: `${P}/${tubeBody.id}/mounting`, headers: as(op), payload: { axis: "+Y", anchorMm: [0, 80, 0], neckDiameterMm: 35 } });
+    assert.equal((await approvePart(tubeBody.id)).statusCode, 200);
+    await t.app.inject({ method: "PUT", url: `${P}/${sh.id}/mounting`, headers: as(op), payload: { axis: "-Y", anchorMm: [0, 0, 0], neckDiameterMm: 35 } });
+    assert.equal((await approvePart(sh.id)).json().code, "MOUNTING_REQUIRED", "a shoulder needs its neck");
+    const neck = { anchorMm: [0, 12, 0], neckDiameterMm: 16 };
+    assert.equal((await t.app.inject({ method: "PUT", url: `${P}/${sh.id}/mounting`, headers: as(op), payload: { axis: "-Y", anchorMm: [0, 0, 0], neckDiameterMm: 35, neck } })).statusCode, 200);
+    const okSh = await approvePart(sh.id);
+    assert.equal(okSh.statusCode, 200, okSh.body);
+    const d5 = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft;
+    const shPart = d5.data.parts.find((p: { id: string }) => p.id === sh.id);
+    assert.equal(shPart.role, "shoulder");
+    assert.deepEqual(shPart.neck, neck);
+    const keep = { id: "pump-alone", line: "tube", name, closure: pump.json().id };
+    const full = { id: "pump-shoulder", line: "tube", name, body: tubeBody.id, shoulder: sh.id, closure: pump.json().id };
+    const shCodes = async (assemblies: unknown[]) => ((await put(assemblies, d5.id)).json().issues ?? []).map((i: { code: string }) => i.code);
+    assert.deepEqual(await shCodes([keep, { ...full, body: undefined }]), ["SHOULDER_NEEDS_BODY"]);
+    assert.deepEqual(await shCodes([keep, { ...full, shoulder: tubeBody.id }]), ["WRONG_ROLE"]);
+    const withSh = await put([keep, full], d5.id);
+    assert.equal(withSh.statusCode, 200, withSh.body);
+    assert.deepEqual(withSh.json().assemblies[1], full);
+
     // Tube closures keep their catalogue line and kind, and can join the parts library for assemblies.
     const tube = (await t.app.inject({ method: "POST", url: "/v1/manage/catalogue/tube/models", headers: as(op), payload: { closure: "conical", name: "conical.step", data: step } })).json();
     assert.equal((await t.app.inject({ method: "PUT", url: `${P}/${tube.id}`, headers: as(op), payload: { line: "jar" } })).json().code, "VALIDATION_FAILED");

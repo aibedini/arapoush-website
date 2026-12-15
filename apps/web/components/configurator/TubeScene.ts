@@ -36,8 +36,12 @@ export type SceneLook = {
    */
   label?: { src: string; mode: "wrap" | "front"; scale: number; y: number };
 };
-/** `bodyModel`: a studio body (OPEX 3D studio assembly) shown instead of the drawn tube. */
-export type SceneSpec = { d: number; l: number; shape: ShapeModel; closure: ClosureModel; closureShape?: ClosureShape; closureModel?: ClosureModel3d; bodyModel?: ClosureModel3d; look?: SceneLook };
+/**
+ * `bodyModel`: a studio body (OPEX 3D studio assembly) shown instead of the drawn tube. `shoulderModel`:
+ * the assembly's shoulder (شانه), between the body and the closure: its neck on the mouth, the body on it.
+ */
+export type SceneSpec = { d: number; l: number; shape: ShapeModel; closure: ClosureModel; closureShape?: ClosureShape; closureModel?: ClosureModel3d; bodyModel?: ClosureModel3d; shoulderModel?: ShoulderModel3d; look?: SceneLook };
+export type ShoulderModel3d = ClosureModel3d & { neck?: { anchorMm: number[]; neckDiameterMm: number } };
 export type SceneLabels = {
   /** Wall layers of the selected structure, outside → inside. */
   layers: { name: string; color: string }[];
@@ -68,6 +72,18 @@ type Built = {
   capDrop: number;
   floor: number;
 };
+
+/**
+ * Where a shoulder goes (the tube stands on its cap, the body above): its seat faces up (+Y) and its
+ * neck top lands on the mouth. `seat` is where the shoulder's anchor (and so the body's neck) sits.
+ */
+export function shoulderPlace(m: ShoulderModel3d, mouth: number) {
+  const q = new THREE.Quaternion().setFromUnitVectors(AXES[m.axis] ?? AXES["-Y"]!, new THREE.Vector3(0, 1, 0));
+  const a = m.anchorMm;
+  const n = m.neck!.anchorMm;
+  const neck = new THREE.Vector3((n[0] ?? 0) - (a[0] ?? 0), (n[1] ?? 0) - (a[1] ?? 0), (n[2] ?? 0) - (a[2] ?? 0)).applyQuaternion(q).multiplyScalar(0.1);
+  return { q, seat: new THREE.Vector3(-neck.x, mouth - neck.y, -neck.z) };
+}
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -199,7 +215,37 @@ export class TubeScene {
     this.frameModel(!prev);
     this.invalidate();
     if (cfg.closureModel) void this.mountModel(b, cfg.closureModel);
-    if (cfg.bodyModel) void this.mountBody(b, cfg.bodyModel);
+    const sh = cfg.bodyModel && cfg.shoulderModel?.neck ? shoulderPlace(cfg.shoulderModel, b.mouth) : null;
+    if (cfg.bodyModel) void this.mountBody(b, cfg.bodyModel, sh?.seat);
+    if (sh) void this.mountShoulder(b, cfg.shoulderModel!, sh);
+  }
+
+  /**
+   * The assembly's shoulder: its neck on the mouth (the closure seats there), its seat facing the body
+   * above, in the visitor's body colour like the studio body. If it fails to load the body still shows.
+   */
+  private async mountShoulder(b: Built, m: ShoulderModel3d, at: { seat: THREE.Vector3; q: THREE.Quaternion }) {
+    try {
+      const gltf = await this.loadGlb(m.src);
+      if (this.built !== b) return disposeTree(gltf.scene);
+      gltf.scene.position.set(-(m.anchorMm[0] ?? 0), -(m.anchorMm[1] ?? 0), -(m.anchorMm[2] ?? 0));
+      const holder = new THREE.Group();
+      holder.add(gltf.scene);
+      holder.quaternion.copy(at.q);
+      holder.scale.setScalar(0.1);
+      holder.position.copy(at.seat);
+      const tint = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(safeColor(this.cfg?.look?.body ?? "#fbfcfd")), roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.22 });
+      gltf.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = false;
+        mesh.material = tint;
+      });
+      b.root.add(holder);
+      this.invalidate();
+    } catch {
+      /* the body and closure still show */
+    }
   }
 
   private async loadGlb(src: string) {
@@ -212,7 +258,7 @@ export class TubeScene {
    * opening facing the closure (down), millimetres to scene units, never scaled. It takes the visitor's
    * body colour. If it fails to load, the drawn tube stays.
    */
-  private async mountBody(b: Built, m: ClosureModel3d) {
+  private async mountBody(b: Built, m: ClosureModel3d, seat?: THREE.Vector3) {
     try {
       const gltf = await this.loadGlb(m.src);
       if (this.built !== b) return disposeTree(gltf.scene);
@@ -222,7 +268,9 @@ export class TubeScene {
       // A body's `axis` points out of its opening; here the opening faces the closure below (−Y).
       holder.quaternion.setFromUnitVectors(AXES[m.axis] ?? AXES["+Y"], new THREE.Vector3(0, -1, 0));
       holder.scale.setScalar(0.1);
-      holder.position.y = b.mouth;
+      // With a shoulder the body's neck sits on the shoulder's seat instead of the mouth.
+      if (seat) holder.position.copy(seat);
+      else holder.position.y = b.mouth;
       const tint = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(safeColor(this.cfg?.look?.body ?? "#fbfcfd")), roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.22 });
       gltf.scene.traverse((o) => {
         const mesh = o as THREE.Mesh;

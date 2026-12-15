@@ -5,7 +5,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 export type Axis = "+Y" | "-Y" | "+X" | "-X" | "+Z" | "-Z";
-export type Mount = { axis: Axis; anchorMm: [number, number, number]; neckDiameterMm: number };
+/** `neck`: a shoulder's own neck on top (where closures seat), facing away from `axis`. */
+export type Neck = { anchorMm: [number, number, number]; neckDiameterMm: number };
+export type Mount = { axis: Axis; anchorMm: [number, number, number]; neckDiameterMm: number; neck?: Neck };
+/** A shoulder's neck as a base mount: what a closure seats on (axis out of the opening, up). */
+export const neckMount = (m: Mount | null | undefined): Mount | null =>
+  m?.neck ? { axis: `${m.axis[0] === "+" ? "-" : "+"}${m.axis[1]}` as Axis, anchorMm: m.neck.anchorMm, neckDiameterMm: m.neck.neckDiameterMm } : null;
 /** Studio finishes (the parts library's `look`); `cad` keeps the file's own colours. */
 export type Finish = "cad" | "matte" | "gloss" | "metal" | "brushed" | "clear" | "glass";
 export type Look = { finish: Exclude<Finish, "cad">; hex: string; meshes?: { i: number; finish: Exclude<Finish, "cad">; hex: string }[] };
@@ -57,8 +62,14 @@ export class StudioScene {
   private tube = new THREE.Group();
   private helpers = new THREE.Group();
   private baseHolder = new THREE.Group();
+  /** The body under a shoulder base (base = shoulder, seated on it by `underSeat`). */
+  private underHolder = new THREE.Group();
   private model: THREE.Object3D | null = null;
   private base: THREE.Object3D | null = null;
+  private under: THREE.Object3D | null = null;
+  private underMount: Mount | null = null;
+  /** The shoulder's seat on the body (its mounting), when the base is a shoulder. */
+  private underSeat: Mount | null = null;
   private meshes: THREE.Mesh[] = [];
   private cadMaterials = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   private baseMaterials = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
@@ -91,7 +102,7 @@ export class StudioScene {
     key.position.set(-60, 100, 80);
     const rim = new THREE.DirectionalLight(0xcfe2ff, 1);
     rim.position.set(70, 40, -80);
-    this.scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0xc9d4de, 0.4), this.holder, this.tube, this.baseHolder, this.helpers);
+    this.scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0xc9d4de, 0.4), this.holder, this.tube, this.baseHolder, this.underHolder, this.helpers);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
     this.controls.autoRotateSpeed = 1.2;
@@ -149,6 +160,22 @@ export class StudioScene {
       if (m.isMesh) this.baseMaterials.set(m, m.material);
     });
     if (next) this.baseHolder.add(next);
+    this.apply();
+    this.frame();
+  }
+
+  /**
+   * The body under a shoulder base: the shoulder (base, by its neck) is seated on it by `seat`, the
+   * shoulder's own mounting. Null removes it.
+   */
+  async loadUnder(url: string | null, mount: Mount | null, seat: Mount | null) {
+    const next = url ? await this.gltf(url) : null;
+    if (this.disposed) return;
+    if (this.under) this.underHolder.remove(this.under);
+    this.under = next;
+    this.underMount = mount;
+    this.underSeat = seat;
+    if (next) this.underHolder.add(next);
     this.apply();
     this.frame();
   }
@@ -215,6 +242,17 @@ export class StudioScene {
       const mat = !this.model && this.look ? finishMaterial(this.look.finish, this.look.hex) : null;
       for (const [mesh, cad] of this.baseMaterials) mesh.material = mat ?? cad;
     }
+    this.underHolder.visible = !!(this.base && this.under && this.underSeat && this.view.body);
+    if (this.under && this.underSeat) {
+      // The shoulder's seat, in the scene: its base holder turned, from its neck anchor.
+      const [nx, ny, nz] = this.baseMount?.anchorMm ?? [0, 0, 0];
+      const [sx, sy, sz] = this.underSeat.anchorMm;
+      const seat = new THREE.Vector3(sx - nx, sy - ny, sz - nz).applyQuaternion(this.baseHolder.quaternion);
+      const [ux, uy, uz] = this.underMount?.anchorMm ?? [0, 0, 0];
+      this.under.position.set(-ux, -uy, -uz);
+      this.underHolder.quaternion.setFromUnitVectors(AXES[this.underMount?.axis ?? "+Y"], new THREE.Vector3(0, 1, 0));
+      this.underHolder.position.copy(seat);
+    }
     this.controls.autoRotate = this.view.rotate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const bg = BGS[this.view.bg % BGS.length];
     this.scene.background = bg == null ? null : new THREE.Color(bg);
@@ -233,6 +271,14 @@ export class StudioScene {
       t.rotation.x = Math.PI / 2;
       return t;
     };
+    // A shoulder being edited: its own neck (where closures seat), from its mounting's `neck`.
+    const neck = this.mount?.neck;
+    if (this.view.neck && neck?.neckDiameterMm && this.model) {
+      const a = this.mount!.anchorMm;
+      const r = ring(neck.neckDiameterMm);
+      r.position.copy(new THREE.Vector3(neck.anchorMm[0] - a[0], neck.anchorMm[1] - a[1], neck.anchorMm[2] - a[2]).applyQuaternion(this.holder.quaternion).add(this.holder.position));
+      this.tube.add(r);
+    }
     if (this.base) {
       if (this.view.neck && this.baseMount?.neckDiameterMm) this.tube.add(ring(this.baseMount.neckDiameterMm));
       return;
@@ -273,6 +319,7 @@ export class StudioScene {
     const box = new THREE.Box3();
     if (this.model) box.expandByObject(this.holder);
     if (this.base && this.baseHolder.visible) box.expandByObject(this.baseHolder);
+    if (this.under && this.underHolder.visible) box.expandByObject(this.underHolder);
     if (withTube && this.tube.children.length) box.expandByObject(this.tube);
     else if (!withTube) for (const o of this.tube.children) if ((o as THREE.Mesh).geometry instanceof THREE.LatheGeometry) box.expandByObject(o);
     return box;

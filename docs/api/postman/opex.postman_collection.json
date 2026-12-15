@@ -2352,7 +2352,7 @@
           }
         },
         {
-          "name": "Save the studio's assemblies: a body with a closure seated on it (saves a `product.parts` draft)",
+          "name": "Save the studio's assemblies: a body, an optional shoulder and a closure seated on it (saves a `product.parts` draft)",
           "request": {
             "method": "PUT",
             "header": [
@@ -2381,14 +2381,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assemblies\": [\n    {\n      \"id\": \"flip35-round\",\n      \"line\": \"tube\",\n      \"name\": {\n        \"fa\": \"فلیپ‌تاپ ۳۵ روی بدنهٔ گرد\"\n      },\n      \"body\": \"cad_01JD…\",\n      \"closure\": \"cad_01JE…\"\n    }\n  ],\n  \"base_revision_id\": \"rev_01JD…\"\n}",
+              "raw": "{\n  \"assemblies\": [\n    {\n      \"id\": \"flip35-round\",\n      \"line\": \"tube\",\n      \"name\": {\n        \"fa\": \"فلیپ‌تاپ ۳۵ روی بدنهٔ گرد\"\n      },\n      \"body\": \"cad_01JD…\",\n      \"shoulder\": \"cad_01JH…\",\n      \"closure\": \"cad_01JE…\"\n    }\n  ],\n  \"base_revision_id\": \"rev_01JD…\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "An assembly is what the studio shows when a closure (or nozzle, pump…) sits on a body: the body's neck and the closure's mounting put them together. The list replaces `product.parts` → `assemblies`. Both parts must be approved parts of the same line (`body` may be empty: the closure alone, on the drawn tube). The tube catalogue's `links3d` point at these ids, so an assembly a link still uses cannot be removed.\n\nSource: catalogue/routes.ts"
+            "description": "An assembly is what the studio shows when a closure (or nozzle, pump…) sits on a body, optionally with a shoulder (شانه) between them: the body's neck, the shoulder's mounting and neck, and the closure's mounting put them together. The list replaces `product.parts` → `assemblies`. All parts must be approved parts of the same line (`body` may be empty: the closure alone, on the drawn tube; a shoulder needs a body). The tube catalogue's `links3d` point at these ids, so an assembly a link still uses cannot be removed.\n\nSource: catalogue/routes.ts"
           }
         },
         {
@@ -2428,7 +2428,7 @@
                 }
               }
             },
-            "description": "Body, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed.\n\nSource: catalogue/routes.ts"
+            "description": "Body, shoulder, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `shoulder` (sits on a body and carries a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed. An old custom type whose id is now built in (such as `shoulder`) is dropped from the list and its parts follow the built-in type.\n\nSource: catalogue/routes.ts"
           }
         },
         {

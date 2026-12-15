@@ -37,7 +37,7 @@ const ScenePart = z.object({
   kind: z.enum(["cap", "cage", "cartridge", "ring", "model"]),
   gap: z.number().min(0).max(200),
   color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
-  mount: z.object({ kind: z.enum(["body", "closure", "insert"]), src: SitePath, axis: z.enum(["+Y", "-Y", "+X", "-X", "+Z", "-Z"]), anchorMm: z.tuple([z.number(), z.number(), z.number()]), look: z.unknown().optional() }).optional(),
+  mount: z.object({ kind: z.enum(["body", "shoulder", "closure", "insert"]), src: SitePath, axis: z.enum(["+Y", "-Y", "+X", "-X", "+Z", "-Z"]), anchorMm: z.tuple([z.number(), z.number(), z.number()]), look: z.unknown().optional() }).optional(),
 });
 const Hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 const pct = (k: keyof typeof EFF_STAGE_RANGES) => z.number().min(EFF_STAGE_RANGES[k].min).max(EFF_STAGE_RANGES[k].max);
@@ -78,7 +78,7 @@ export function partLookup(library: unknown): (id: string) => EffMount | undefin
     const p = parts.find((x) => x.id === id) as (Omit<EffMount, "kind"> & { id: string; kind: string; role?: EffMount["kind"] }) | undefined;
     if (!p) return undefined;
     // Placed by role (operator-defined kinds such as nozzle or pump carry one); as on the site (lib/parts partRole).
-    const role: EffMount["kind"] = p.role ?? (p.kind === "body" || p.kind === "insert" ? p.kind : "closure");
+    const role: EffMount["kind"] = p.role ?? (p.kind === "body" || p.kind === "shoulder" || p.kind === "insert" ? p.kind : "closure");
     return { kind: role, src: p.src, axis: p.axis, anchorMm: p.anchorMm, ...(p.look ? { look: p.look } : {}) };
   };
 }

@@ -19406,7 +19406,7 @@
               "type": "string",
               "pattern": "^[a-z][a-z0-9-]{0,31}$"
             },
-            "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
+            "description": "Part type: `body`, `shoulder`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
           }
         ],
         "responses": {
@@ -19517,7 +19517,7 @@
                   "kind": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                    "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
+                    "description": "Part type: `body`, `shoulder`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
                   },
                   "name": {
                     "type": "object",
@@ -19700,7 +19700,7 @@
                   "kind": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                    "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
+                    "description": "Part type: `body`, `shoulder`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
                   },
                   "name": {
                     "type": "object",
@@ -19932,7 +19932,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field.\n\n`MOUNTING_REQUIRED`: Set the mounting first: a part is never placed by guess.",
+            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field.\n\n`MOUNTING_REQUIRED`: Set the mounting first (and a shoulder's neck): a part is never placed by guess.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -20163,8 +20163,8 @@
     "/v1/manage/catalogue/parts/assemblies": {
       "put": {
         "operationId": "setPartAssemblies",
-        "summary": "Save the studio's assemblies: a body with a closure seated on it (saves a `product.parts` draft)",
-        "description": "An assembly is what the studio shows when a closure (or nozzle, pump…) sits on a body: the body's neck and the closure's mounting put them together. The list replaces `product.parts` → `assemblies`. Both parts must be approved parts of the same line (`body` may be empty: the closure alone, on the drawn tube). The tube catalogue's `links3d` point at these ids, so an assembly a link still uses cannot be removed.\n\n**Permission:** `catalogue.write`; built-in roles with it by default: super_admin, operator.\n\n**Audit:** records `cad.assemblies`, `content.revision.create`.\n\n**Source:** `apps/opex-api/src/catalogue/routes.ts`",
+        "summary": "Save the studio's assemblies: a body, an optional shoulder and a closure seated on it (saves a `product.parts` draft)",
+        "description": "An assembly is what the studio shows when a closure (or nozzle, pump…) sits on a body, optionally with a shoulder (شانه) between them: the body's neck, the shoulder's mounting and neck, and the closure's mounting put them together. The list replaces `product.parts` → `assemblies`. All parts must be approved parts of the same line (`body` may be empty: the closure alone, on the drawn tube; a shoulder needs a body). The tube catalogue's `links3d` point at these ids, so an assembly a link still uses cannot be removed.\n\n**Permission:** `catalogue.write`; built-in roles with it by default: super_admin, operator.\n\n**Audit:** records `cad.assemblies`, `content.revision.create`.\n\n**Source:** `apps/opex-api/src/catalogue/routes.ts`",
         "tags": [
           "Catalogue"
         ],
@@ -20218,6 +20218,11 @@
                           "type": "string",
                           "maxLength": 40
                         },
+                        "shoulder": {
+                          "description": "Approved part with role `shoulder`, seated on the body; the closure then sits on its neck. Needs `body`.",
+                          "type": "string",
+                          "maxLength": 40
+                        },
                         "closure": {
                           "type": "string",
                           "minLength": 1,
@@ -20262,6 +20267,7 @@
                       "fa": "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد"
                     },
                     "body": "cad_01JD…",
+                    "shoulder": "cad_01JH…",
                     "closure": "cad_01JE…"
                   }
                 ],
@@ -20310,6 +20316,9 @@
                           "body": {
                             "type": "string"
                           },
+                          "shoulder": {
+                            "type": "string"
+                          },
                           "closure": {
                             "type": "string"
                           }
@@ -20355,6 +20364,7 @@
                         "fa": "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد"
                       },
                       "body": "cad_01JD…",
+                      "shoulder": "cad_01JH…",
                       "closure": "cad_01JE…"
                     }
                   ],
@@ -20367,7 +20377,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field. Or: A repeated id, a part that is not approved, a part with the wrong role or line, or an assembly the tube catalogue still links (`issues`: DUPLICATE_ASSEMBLY, UNKNOWN_PART, WRONG_ROLE, WRONG_LINE, ASSEMBLY_IN_USE).",
+            "description": "`VALIDATION_FAILED`: The request does not match the schema; `issues` lists each field. Or: A repeated id, a part that is not approved, a part with the wrong role or line, a shoulder without a body, or an assembly the tube catalogue still links (`issues`: DUPLICATE_ASSEMBLY, UNKNOWN_PART, WRONG_ROLE, WRONG_LINE, SHOULDER_NEEDS_BODY, ASSEMBLY_IN_USE).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -20454,7 +20464,7 @@
       "put": {
         "operationId": "setPartKinds",
         "summary": "Define the part types besides the built-in ones (saves a `product.parts` draft)",
-        "description": "Body, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed.\n\n**Permission:** `catalogue.write`; built-in roles with it by default: super_admin, operator.\n\n**Audit:** records `cad.kinds`, `content.revision.create`.\n\n**Source:** `apps/opex-api/src/catalogue/routes.ts`",
+        "description": "Body, shoulder, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `shoulder` (sits on a body and carries a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed. An old custom type whose id is now built in (such as `shoulder`) is dropped from the list and its parts follow the built-in type.\n\n**Permission:** `catalogue.write`; built-in roles with it by default: super_admin, operator.\n\n**Audit:** records `cad.kinds`, `content.revision.create`.\n\n**Source:** `apps/opex-api/src/catalogue/routes.ts`",
         "tags": [
           "Catalogue"
         ],
@@ -20479,7 +20489,7 @@
                         "id": {
                           "type": "string",
                           "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                          "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
+                          "description": "Part type: `body`, `shoulder`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
                         },
                         "name": {
                           "type": "object",
@@ -20502,6 +20512,7 @@
                           "type": "string",
                           "enum": [
                             "body",
+                            "shoulder",
                             "closure",
                             "insert"
                           ]
@@ -20588,6 +20599,7 @@
                             "type": "string",
                             "enum": [
                               "body",
+                              "shoulder",
                               "closure",
                               "insert"
                             ]
@@ -43865,6 +43877,7 @@
                                             "type": "string",
                                             "enum": [
                                               "body",
+                                              "shoulder",
                                               "closure",
                                               "insert"
                                             ]
@@ -43933,6 +43946,7 @@
                                             "type": "string",
                                             "enum": [
                                               "body",
+                                              "shoulder",
                                               "closure",
                                               "insert"
                                             ]
@@ -45502,7 +45516,7 @@
           "kind": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,31}$",
-            "description": "Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
+            "description": "Part type: `body`, `shoulder`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`."
           },
           "name": {
             "anyOf": [
@@ -45623,7 +45637,7 @@
                 "type": "null"
               }
             ],
-            "description": "Body: the neck, with `axis` pointing out of the opening and `anchorMm` at the neck top. Closure: as for tube closures."
+            "description": "Body: the neck (or top rim), with `axis` pointing out of the opening and `anchorMm` at the neck top. Shoulder: seated on the body like a closure (`axis` towards the body, `anchorMm` on the face that meets the body's top), with its own `neck` for the closure. Closure: as for tube closures."
           },
           "suggested": {
             "anyOf": [
@@ -46555,6 +46569,45 @@
             "description": "Thread designation, if any (e.g. 24/410).",
             "type": "string",
             "maxLength": 60
+          },
+          "neck": {
+            "description": "Shoulders only: the neck on top, where closures seat. It faces away from `axis`. A shoulder is approved only with it.",
+            "type": "object",
+            "properties": {
+              "anchorMm": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "The shoulder's neck top, where a closure's anchor meets it, in model millimetres."
+              },
+              "neckDiameterMm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 120,
+                "description": "Neck (thread) diameter of the shoulder."
+              },
+              "thread": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "required": [
+              "anchorMm",
+              "neckDiameterMm"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

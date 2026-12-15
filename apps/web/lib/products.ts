@@ -25,14 +25,15 @@ function studioAssemblies(t: TubeProduct): Record<string, Assembly3d> {
   const lib = getParts();
   const part = (id?: string): Part3d | undefined => {
     const p = id ? lib.parts.find((x) => x.id === id) : undefined;
-    return p ? { src: p.src, axis: p.axis, anchorMm: p.anchorMm, neckDiameterMm: p.neckDiameterMm, sizeMm: p.sizeMm, ...(p.look ? { look: p.look as Part3d["look"] } : {}) } : undefined;
+    return p ? { src: p.src, axis: p.axis, anchorMm: p.anchorMm, neckDiameterMm: p.neckDiameterMm, sizeMm: p.sizeMm, ...(p.neck ? { neck: p.neck } : {}), ...(p.look ? { look: p.look as Part3d["look"] } : {}) } : undefined;
   };
   const out: Record<string, Assembly3d> = {};
   for (const a of lib.assemblies) {
     if (!wanted.has(a.id)) continue;
     const closure = part(a.closure);
     const body = part(a.body);
-    if (closure || body) out[a.id] = { ...(closure ? { closure } : {}), ...(body ? { body } : {}) };
+    const shoulder = body ? part(a.shoulder) : undefined;
+    if (closure || body) out[a.id] = { ...(closure ? { closure } : {}), ...(body ? { body } : {}), ...(shoulder ? { shoulder } : {}) };
   }
   return out;
 }

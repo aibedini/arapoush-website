@@ -254,7 +254,9 @@ export class EffScene {
       image(c?.crown),
       ...mounts.map(async (p) => {
         try {
-          const holder = await placeMounted!(p.mount!, new THREE.Vector3(0, p.mount!.kind === "closure" ? -1 : 1, 0));
+          // Closures and shoulders seat on what is below them (axis down); bodies and inserts stand up.
+          const seated = p.mount!.kind === "closure" || p.mount!.kind === "shoulder";
+          const holder = await placeMounted!(p.mount!, new THREE.Vector3(0, seated ? -1 : 1, 0));
           holder.scale.setScalar(0.1); // millimetres → the scene's centimetres
           const wrap = new THREE.Group();
           wrap.add(holder);

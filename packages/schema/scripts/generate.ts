@@ -379,12 +379,12 @@ function partsLibrary(g: GroupField): GroupField {
   const mm: Field = { kind: "list", of: { kind: "number" } };
   const name: Field = { kind: "text", localized: true, label: "Name" };
   g.fields.lines = { kind: "list", key: "id", label: "Product lines", of: { kind: "group", fields: { id: { kind: "text", localized: false, label: "Line id" }, name } } };
-  // Part types beyond the built-in body, closure, nozzle and insert; the role says how a part is placed.
+  // Part types beyond the built-in body, shoulder, closure, nozzle and insert; the role says how a part is placed.
   g.fields.kinds = {
     kind: "list",
     key: "id",
-    label: "Part types (besides body, closure, nozzle, insert)",
-    of: { kind: "group", fields: { id: { kind: "text", localized: false, label: "Type id (latin)" }, name, role: { kind: "enum", values: ["body", "closure", "insert"], label: "Placed as" } } },
+    label: "Part types (besides body, shoulder, closure, nozzle, insert)",
+    of: { kind: "group", fields: { id: { kind: "text", localized: false, label: "Type id (latin)" }, name, role: { kind: "enum", values: ["body", "shoulder", "closure", "insert"], label: "Placed as" } } },
   };
   g.fields.parts = {
     kind: "list",
@@ -397,13 +397,15 @@ function partsLibrary(g: GroupField): GroupField {
         id: { kind: "text", localized: false, label: "Part id" },
         line: { kind: "text", localized: false, label: "Line" },
         kind: { kind: "text", localized: false, label: "Type" },
-        role: { kind: "enum", values: ["body", "closure", "insert"], label: "Placed as" },
+        role: { kind: "enum", values: ["body", "shoulder", "closure", "insert"], label: "Placed as" },
         category: { kind: "text", localized: false, label: "Category" },
         name,
         src: { kind: "text", localized: false, label: "GLB" },
         axis: { kind: "enum", values: ["+Y", "-Y", "+X", "-X", "+Z", "-Z"], label: "Opening towards" },
         anchorMm: { ...mm, label: "Anchor (mm)" },
         neckDiameterMm: { kind: "number", label: "Neck Ø (mm)" },
+        // A shoulder (شانه) sits on the body by axis/anchor and carries this neck for the closure.
+        neck: { kind: "group", label: "Shoulder's neck (closures seat here)", fields: { anchorMm: { ...mm, label: "Neck top (mm)" }, neckDiameterMm: { kind: "number", label: "Neck Ø (mm)" } } },
         sizeMm: { ...mm, label: "Size (mm)" },
         look: {
           kind: "group",
@@ -417,12 +419,12 @@ function partsLibrary(g: GroupField): GroupField {
       },
     },
   };
-  // Assemblies (3D studio): a body with the closure seated on it, as the studio shows them; the tube
+  // Assemblies (3D studio): a body, an optional shoulder and the closure seated on top, as the studio shows them; the tube
   // catalogue links each one to the closure, shape, diameters and lengths it stands for.
   g.fields.assemblies = {
     kind: "list",
     key: "id",
-    label: "Assemblies (body + closure)",
+    label: "Assemblies (body + shoulder + closure)",
     of: {
       kind: "group",
       fields: {
@@ -430,6 +432,7 @@ function partsLibrary(g: GroupField): GroupField {
         line: { kind: "text", localized: false, label: "Line" },
         name,
         body: { kind: "text", localized: false, label: "Body part id (empty: closure only)" },
+        shoulder: { kind: "text", localized: false, label: "Shoulder part id (optional; needs a body)" },
         closure: { kind: "text", localized: false, label: "Closure part id" },
       },
     },

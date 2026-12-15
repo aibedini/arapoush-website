@@ -5,15 +5,15 @@ import { useMemo, useState } from "react";
 import { ArrowSquareOut, Cube, Eye, LinkSimple, Plus, Trash } from "@phosphor-icons/react";
 import { num } from "@/lib/fa";
 import { ModelStudio } from "@/components/studio/ModelStudio";
-import type { Mount } from "@/components/studio/studioScene";
+import { neckMount, type Mount } from "@/components/studio/studioScene";
 import { ClosureModels } from "@/components/ClosureModels";
 import { diametersOf, freshId, linkFor, locName, type Catalogue, type Issue, type Link3d, type Loc } from "./model";
 import { CheckChips, IssueList, LocFields } from "./parts";
 
 /** A studio part as the console lists it (`GET /v1/manage/catalogue/parts`). */
 export type StudioPart = { id: string; line: string; kind: string; name: Loc | null; source_name: string; status: "needs_review" | "approved" | "archived"; url: string; mounting: Mount | null; bbox: { size: number[] } };
-export type StudioAssembly = { id: string; line: string; name: Loc; body?: string; closure: string };
-export type StudioKind = { id: string; role: "body" | "closure" | "insert" };
+export type StudioAssembly = { id: string; line: string; name: Loc; body?: string; shoulder?: string; closure: string };
+export type StudioKind = { id: string; role: "body" | "shoulder" | "closure" | "insert" };
 
 type Props = {
   cat: Catalogue;
@@ -25,9 +25,9 @@ type Props = {
   kinds: StudioKind[];
   onModelApproved: () => void;
 };
-type Preview = { title: string; closure?: StudioPart; body?: StudioPart; d?: number };
+type Preview = { title: string; closure?: StudioPart; body?: StudioPart; shoulder?: StudioPart; d?: number };
 
-const BUILTIN_ROLE: Record<string, StudioKind["role"]> = { body: "body", closure: "closure", nozzle: "closure", insert: "insert" };
+const BUILTIN_ROLE: Record<string, StudioKind["role"]> = { body: "body", shoulder: "shoulder", closure: "closure", nozzle: "closure", insert: "insert" };
 const STATUS: Record<StudioPart["status"], [string, string]> = { needs_review: ["در انتظار بررسی", "warn"], approved: ["تأییدشده", "ok"], archived: ["بایگانی", ""] };
 const partName = (p: StudioPart | undefined, fallback = "") => (p ? p.name?.fa || p.name?.en || p.source_name : fallback);
 
@@ -42,13 +42,14 @@ export function StudioLinks({ cat, set, disabled, issues, parts, assemblies, kin
   const role = (p: StudioPart) => BUILTIN_ROLE[p.kind] ?? kinds.find((k) => k.id === p.kind)?.role ?? "closure";
   const bodies = tubeParts.filter((p) => role(p) === "body");
   const closures = tubeParts.filter((p) => role(p) === "closure");
+  const shoulders = tubeParts.filter((p) => role(p) === "shoulder");
   const tubeAsm = assemblies.filter((a) => a.line === "tube");
   const part = (id?: string) => (id ? (parts ?? []).find((p) => p.id === id) : undefined);
   const [preview, setPreview] = useState<Preview | null>(null);
   const links = cat.links3d ?? [];
   const showAssembly = (id: string, d?: number) => {
     const a = assemblies.find((x) => x.id === id);
-    if (a) setPreview({ title: locName(a.name, a.id), closure: part(a.closure), body: part(a.body), d });
+    if (a) setPreview({ title: locName(a.name, a.id), closure: part(a.closure), body: part(a.body), shoulder: a.body ? part(a.shoulder) : undefined, d });
   };
 
   const patch = (i: number, p: Partial<Link3d>) => set((c) => ({ ...c, links3d: (c.links3d ?? []).map((l, j) => (j === i ? { ...l, ...p } : l)) }));
@@ -101,7 +102,7 @@ export function StudioLinks({ cat, set, disabled, issues, parts, assemblies, kin
         </div>
         <div className="card-body stack">
           <p className="small muted" style={{ margin: 0 }}>
-            مدل‌ها در استودیو بارگذاری، رنگ‌آمیزی و تأیید می‌شوند و درب روی بدنه سوار می‌شود (مونتاژ). اینجا هر مونتاژ را به درب، شکل، قطر و طول خودش لینک می‌کنید؛ پیکربندی سایت دقیقاً همان مونتاژ را نشان می‌دهد.
+            مدل‌ها در استودیو بارگذاری، رنگ‌آمیزی و تأیید می‌شوند و شانه و درب روی بدنه سوار می‌شوند (مونتاژ). اینجا هر مونتاژ را به درب، شکل، قطر و طول خودش لینک می‌کنید؛ پیکربندی سایت دقیقاً همان مونتاژ را نشان می‌دهد.
           </p>
           {parts === null ? (
             <p className="small muted">در حال خواندن استودیو…</p>
@@ -109,11 +110,12 @@ export function StudioLinks({ cat, set, disabled, issues, parts, assemblies, kin
             <div className="sl-grid">
               <div className="sl-libs">
                 <PartGroup title="بدنه‌ها" items={bodies} empty="هنوز بدنه‌ای برای تیوب در استودیو نیست." onPreview={(p) => setPreview({ title: partName(p), body: p })} />
+                <PartGroup title="شانه‌ها" items={shoulders} empty="هنوز شانه‌ای برای تیوب در استودیو نیست." onPreview={(p) => setPreview({ title: partName(p), closure: p })} />
                 <PartGroup title="درب‌ها و نازل‌ها" items={closures} empty="هنوز درب یا نازلی برای تیوب در استودیو نیست." onPreview={(p) => setPreview({ title: partName(p), closure: p })} />
                 <section aria-labelledby="sl-asm">
                   <h3 id="sl-asm">مونتاژها ({num(tubeAsm.length)})</h3>
                   {tubeAsm.length === 0 ? (
-                    <p className="small muted">هنوز مونتاژی نیست. در استودیو، بخش «مونتاژها»، درب را روی بدنه سوار و ذخیره کنید.</p>
+                    <p className="small muted">هنوز مونتاژی نیست. در استودیو، بخش «مونتاژها»، شانه و درب را روی بدنه سوار و ذخیره کنید.</p>
                   ) : (
                     <ul className="sl-list">
                       {tubeAsm.map((a) => {
@@ -123,7 +125,8 @@ export function StudioLinks({ cat, set, disabled, issues, parts, assemblies, kin
                             <button type="button" onClick={() => showAssembly(a.id)} title="پیش‌نمایش سه‌بعدی">
                               <strong>{locName(a.name, a.id)}</strong>
                               <span className="small muted">
-                                {partName(part(a.closure), a.closure)} ← {a.body ? partName(part(a.body), a.body) : "تیوب کشیده‌شده"}
+                                {partName(part(a.closure), a.closure)} ← {a.shoulder ? `${partName(part(a.shoulder), a.shoulder)} ← ` : ""}
+                                {a.body ? partName(part(a.body), a.body) : "تیوب کشیده‌شده"}
                               </span>
                             </button>
                             <span className={`badge ${used ? "ok" : ""}`}>{used ? `${num(used)} لینک` : "بدون لینک"}</span>
@@ -140,16 +143,22 @@ export function StudioLinks({ cat, set, disabled, issues, parts, assemblies, kin
               <div className="sl-stage">
                 {preview ? (
                   <ModelStudio
-                    key={`${preview.closure?.id}-${preview.body?.id}`}
+                    key={`${preview.closure?.id}-${preview.shoulder?.id}-${preview.body?.id}`}
                     url={preview.closure?.url ?? null}
                     mount={preview.closure?.mounting ?? null}
-                    base={preview.body ? { url: preview.body.url, mount: preview.body.mounting } : null}
+                    base={
+                      preview.shoulder
+                        ? { url: preview.shoulder.url, mount: neckMount(preview.shoulder.mounting), under: preview.body ? { url: preview.body.url, mount: preview.body.mounting, seat: preview.shoulder.mounting } : null }
+                        : preview.body
+                          ? { url: preview.body.url, mount: preview.body.mounting }
+                          : null
+                    }
                     tubeDiameter={preview.body ? null : (preview.d ?? null)}
                     title={preview.title}
-                    badge={preview.body && preview.closure ? "مونتاژ" : preview.body ? "بدنه" : "درب"}
+                    badge={preview.body && preview.closure ? "مونتاژ" : preview.body ? "بدنه" : preview.closure && role(preview.closure) === "shoulder" ? "شانه" : "درب"}
                   />
                 ) : (
-                  <div className="wb-stage wb-empty">یک بدنه، درب یا مونتاژ را انتخاب کنید تا اینجا سه‌بعدی ببینید.</div>
+                  <div className="wb-stage wb-empty">یک بدنه، شانه، درب یا مونتاژ را انتخاب کنید تا اینجا سه‌بعدی ببینید.</div>
                 )}
               </div>
             </div>
