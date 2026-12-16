@@ -325,15 +325,57 @@ test("parts library: bodies and closures of any line, named, mounted, approved i
     assert.equal(withSh.statusCode, 200, withSh.body);
     assert.deepEqual(withSh.json().assemblies[1], full);
 
+    // Delete: refused while an assembly seats the part; page blocks only show in the usage.
+    const usage = async (id: string) => (await t.app.inject({ method: "GET", url: `${P}/${id}/usage`, headers: { cookie: op.cookie } })).json();
+    const del = async (id: string) => {
+      const rev = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft.id;
+      return t.app.inject({ method: "DELETE", url: `${P}/${id}?base_revision_id=${rev}`, headers: as(op) });
+    };
+    assert.deepEqual((await usage(sh.id)).assemblies.map((a: { id: string }) => a.id), ["pump-shoulder"]);
+    const inUse = await del(sh.id);
+    assert.equal(inUse.statusCode, 409, inUse.body);
+    assert.equal(inUse.json().code, "PART_IN_USE");
+    assert.equal((await t.app.inject({ method: "DELETE", url: `${P}/${b.id}?base_revision_id=rev_stale`, headers: as(op) })).statusCode, 412);
+    const home = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/page.home.layout", headers: { cookie: op.cookie } })).json();
+    const sections = [...(home.draft.data.sections ?? []), { id: "jar-3d", type: "product3d", props: { bodyPart: b.id } }];
+    // A new section on the home layout is a super admin's edit (the layout is locked for operators).
+    const admin = await signIn(t.app, t, "super_admin");
+    const placed = await t.app.inject({ method: "PUT", url: "/v1/manage/entries/page.home.layout", headers: as(admin), payload: { data: { ...home.draft.data, sections }, base_revision_id: home.draft.id } });
+    assert.equal(placed.statusCode, 200, placed.body);
+    const bUse = await usage(b.id);
+    assert.deepEqual(bUse, { assemblies: [], catalogue: false, pages: [{ type: "page.home.layout", slug: "main", draft: true, published: false }] });
+    const gone = await del(b.id);
+    assert.equal(gone.statusCode, 200, gone.body);
+    assert.equal(gone.json().part.status, "archived");
+    assert.ok(gone.json().revision, "an approved part leaves the parts draft");
+    const d6 = (await t.app.inject({ method: "GET", url: "/v1/manage/entries/product.parts", headers: { cookie: op.cookie } })).json().draft.data;
+    assert.ok(!d6.parts.some((p: { id: string }) => p.id === b.id));
+    assert.ok(!(await t.app.inject({ method: "GET", url: P, headers: { cookie: op.cookie } })).json().some((p: { id: string }) => p.id === b.id), "deleted parts leave the studio's list");
+    const unapproved = await del(noz.json().id);
+    assert.equal(unapproved.statusCode, 200, unapproved.body);
+    assert.equal(unapproved.json().revision, null, "a part never approved changes no draft");
+
+    // Replacing the file keeps the id and links; the part goes back to review.
+    const before = (await t.app.inject({ method: "GET", url: P, headers: { cookie: op.cookie } })).json().find((p: { id: string }) => p.id === tubeBody.id);
+    const swap = await t.app.inject({ method: "PUT", url: `${P}/${tubeBody.id}/file`, headers: as(op), payload: { file_name: "sleeve-35-v2.step", data: step } });
+    assert.equal(swap.statusCode, 200, swap.body);
+    assert.equal(swap.json().id, tubeBody.id);
+    assert.equal(swap.json().source_name, "sleeve-35-v2.step");
+    assert.equal(swap.json().status, "needs_review");
+    assert.deepEqual(swap.json().mounting, before.mounting, "the mounting stays as a starting point");
+    assert.equal((await t.app.inject({ method: "PUT", url: `${P}/${tubeBody.id}/file`, headers: as(op), payload: { file_name: "x.step", data: Buffer.from("nope").toString("base64") } })).json().code, "CAD_REJECTED");
+
     // Tube closures keep their catalogue line and kind, and can join the parts library for assemblies.
     const tube = (await t.app.inject({ method: "POST", url: "/v1/manage/catalogue/tube/models", headers: as(op), payload: { closure: "conical", name: "conical.step", data: step } })).json();
     assert.equal((await t.app.inject({ method: "PUT", url: `${P}/${tube.id}`, headers: as(op), payload: { line: "jar" } })).json().code, "VALIDATION_FAILED");
     assert.equal((await t.app.inject({ method: "POST", url: `${P}/${tube.id}/approve`, headers: as(op), payload: { base_revision_id: asm.json().revision.id } })).json().code, "MOUNTING_REQUIRED");
+    assert.equal((await t.app.inject({ method: "PUT", url: `${P}/${tube.id}/file`, headers: as(op), payload: { file_name: "x.step", data: step } })).json().issues[0].code, "TUBE_CLOSURE");
     const tubeList = (await t.app.inject({ method: "GET", url: "/v1/manage/catalogue/tube/models", headers: { cookie: op.cookie } })).json();
     assert.ok(tubeList.every((x: { closure_id: string | null }) => x.closure_id), "other lines' parts are not tube models");
 
     const viewer = await signIn(t.app, t, "viewer");
     assert.equal((await t.app.inject({ method: "POST", url: P, headers: as(viewer), payload: { line: "jar", kind: "body", file_name: "x.step", data: step } })).statusCode, 403);
+    assert.equal((await t.app.inject({ method: "DELETE", url: `${P}/${c.id}`, headers: as(viewer) })).statusCode, 403);
   } finally {
     await t.close();
   }
