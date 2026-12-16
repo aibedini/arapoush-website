@@ -2,6 +2,28 @@
   "$comment": "Release notes shown in the console («تغییرات»). Newest first. Every PR merged into main adds one release with the next patch version: run `pnpm release \"…\"` (scripts/release/add.mjs). CI refuses a PR that does not raise the version; merging tags the commit v<version> and publishes a GitHub release.",
   "releases": [
     {
+      "version": "1.4.6",
+      "date": "2026-12-16",
+      "title": "ویرایش و حذف قطعه‌ها و مونتاژها در استودیو سه‌بعدی",
+      "changes": [
+        {
+          "type": "feat",
+          "pr": 36,
+          "text": "در استودیو سه‌بعدی هر قطعه (بدنه، شانه، درب، نازل…) حذف می‌شود؛ پیش از حذف نشان می‌دهد کدام مونتاژ، کاتالوگ یا صفحه از آن استفاده می‌کند و اگر مونتاژی به آن وصل باشد حذف نمی‌شود"
+        },
+        {
+          "type": "feat",
+          "pr": 36,
+          "text": "فایل سه‌بعدی هر قطعه با نسخهٔ تازه جایگزین می‌شود و شناسه، رنگ و همهٔ لینک‌هایش سر جایش می‌ماند"
+        },
+        {
+          "type": "feat",
+          "pr": 36,
+          "text": "مونتاژها ویرایش می‌شوند (درب، بدنه، شانه و نام) و حذفشان پیش از انجام تأیید می‌گیرد"
+        }
+      ]
+    },
+    {
       "version": "1.4.5",
       "date": "2026-12-15",
       "title": "شانه در کنار بدنه و درب، در استودیو، مونتاژها، کاتالوگ تیوب و سایت",

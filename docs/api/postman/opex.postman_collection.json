@@ -2212,6 +2212,46 @@
           }
         },
         {
+          "name": "Delete a part from the studio (archived; removed from the `product.parts` draft)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/catalogue/parts/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "catalogue",
+                "parts",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ],
+              "query": [
+                {
+                  "key": "base_revision_id",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "The part leaves the studio's list (status `archived`) and, if it was approved, the `product.parts` draft (a new draft revision). The site keeps showing it until that draft is published. Refused while an assembly of the draft seats it or the tube catalogue draft places it: remove those first. Page blocks that name it are not changed; check `GET …/usage` first and edit them. The converted file stays in the media store, so earlier revisions still restore.\n\nSource: catalogue/routes.ts"
+          }
+        },
+        {
           "name": "Rename, recategorise, recolour or move a part to another line",
           "request": {
             "method": "PUT",
@@ -2305,6 +2345,53 @@
           }
         },
         {
+          "name": "Replace a part's model file, keeping its id, name, colour and links",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}",
+                "description": "Set automatically after the MFA sign-in request (or GET /v1/manage/auth/csrf)."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/catalogue/parts/:id/file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "catalogue",
+                "parts",
+                ":id",
+                "file"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_name\": \"string\",\n  \"data\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Converts a new STEP/STP or GLB for the same part. Its id stays, so assemblies, catalogue links and page blocks keep pointing at it. The mounting is kept as a starting point and the part goes back to review: check it on the stage and approve again for the site to get the new file. Tube closures of the catalogue are replaced in the tube catalogue instead.\n\nSource: catalogue/routes.ts"
+          }
+        },
+        {
           "name": "Set a part's neck (body) or how it sits on a neck (closure)",
           "request": {
             "method": "PUT",
@@ -2349,6 +2436,34 @@
               }
             },
             "description": "Required before approval; changing it on an approved part sends it back to review.\n\nSource: catalogue/routes.ts"
+          }
+        },
+        {
+          "name": "Where a part is used: assemblies, the tube catalogue and page blocks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/manage/catalogue/parts/:id/usage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "manage",
+                "catalogue",
+                "parts",
+                ":id",
+                "usage"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Read before deleting a part. `assemblies`: assemblies of the `product.parts` draft that seat it (they block the delete). `catalogue`: the tube catalogue draft places it on a closure (blocks the delete). `pages`: entries whose draft or published version names it, such as a «محصول سه‌بعدی» block (they do not block: the block shows its photo, or nothing, once the part is gone).\n\nSource: catalogue/routes.ts"
           }
         },
         {

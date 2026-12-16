@@ -61,15 +61,16 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
 }
 
 /**
- * A JSON POST that reports how much of the request body has gone out (0–1), for large uploads.
- * fetch() cannot report upload progress, so this uses XMLHttpRequest; errors match `api()`.
+ * A JSON POST (or `method`, e.g. PUT) that reports how much of the request body has gone out (0–1),
+ * for large uploads. fetch() cannot report upload progress, so this uses XMLHttpRequest; errors match `api()`.
  */
-export async function apiUpload<T = unknown>(path: string, body: unknown, onProgress: (sent: number) => void, retried = false): Promise<T> {
+export async function apiUpload<T = unknown>(path: string, body: unknown, onProgress: (sent: number) => void, o: { method?: string; retried?: boolean } = {}): Promise<T> {
+  const retried = !!o.retried;
   const token = await ensureCsrf();
   const payload = JSON.stringify(body);
   const r = await new Promise<{ status: number; text: string }>((resolve, reject) => {
     const x = new XMLHttpRequest();
-    x.open("POST", path);
+    x.open(o.method ?? "POST", path);
     x.withCredentials = true;
     x.setRequestHeader("accept", "application/json");
     x.setRequestHeader("content-type", "application/json");
@@ -84,9 +85,9 @@ export async function apiUpload<T = unknown>(path: string, body: unknown, onProg
   const e = await toError(new Response(r.text, { status: r.status }));
   if (!retried && e.code === "CSRF") {
     csrf = null;
-    return apiUpload(path, body, onProgress, true);
+    return apiUpload(path, body, onProgress, { ...o, retried: true });
   }
-  if (!retried && e.code === "STEP_UP_REQUIRED" && (await askStepUp())) return apiUpload(path, body, onProgress, true);
+  if (!retried && e.code === "STEP_UP_REQUIRED" && (await askStepUp())) return apiUpload(path, body, onProgress, { ...o, retried: true });
   throw e;
 }
 

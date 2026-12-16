@@ -1,12 +1,13 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { CheckCircle, FloppyDisk, UploadSimple } from "@phosphor-icons/react";
+import { ArrowsClockwise, CheckCircle, FloppyDisk, PencilSimple, Trash, UploadSimple } from "@phosphor-icons/react";
 import { api, ApiError, apiUpload } from "@/lib/api";
 import { num } from "@/lib/fa";
 import { LookPicker, ModelStudio, type StudioHandle } from "./ModelStudio";
 import { neckMount, type Axis, type Look, type ModelInfo, type Mount } from "./studioScene";
 import { ErrorNote, Loading } from "../ui";
+import { useFeedback } from "../ux/Feedback";
 
 type Kind = string;
 type Role = "body" | "shoulder" | "closure" | "insert";
@@ -75,6 +76,20 @@ const KNOWN: Line[] = [
 const LINE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 const mm = (n: number) => `${num(Math.round(n * 10) / 10)}`;
 const partName = (p: Part) => p.name?.fa || p.name?.en || p.source_name;
+/** Where a part is used (`GET …/parts/:id/usage`): assemblies and the catalogue block a delete. */
+type Usage = { assemblies: { id: string; name: Loc }[]; catalogue: boolean; pages: { type: string; slug: string; draft: boolean; published: boolean }[] };
+const ENTRY_FA: Record<string, string> = {
+  "page.home.layout": "صفحهٔ اصلی",
+  "page.landings": "صفحه‌های فرود",
+  "product.tube.page": "صفحهٔ تیوب",
+  "product.effervescent.page": "صفحهٔ تیوب قرص جوشان",
+  "page.printing": "صفحهٔ چاپ",
+  "page.about": "درباره ما",
+  "page.applications": "کاربردها",
+  "page.blog": "مجله",
+  "page.contact": "تماس",
+};
+const entryName = (type: string) => ENTRY_FA[type] ?? type;
 const sameLook = (a?: Look | null, b?: Look | null) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Reads a file as base64, reporting progress (0–1). */
@@ -211,6 +226,7 @@ export function PartsLibrary() {
           />
           <section className="wb-card" aria-labelledby="wb-list">
             <h2 id="wb-list">قطعه‌های {lineName(line)}</h2>
+            {here.length > 0 && <p className="small muted" style={{ margin: 0 }}>برای ویرایش، جایگزینی فایل یا حذف، قطعه را انتخاب کنید.</p>}
             {here.length === 0 ? (
               <p className="small muted">هنوز قطعه‌ای نیست. فایل STEP بدنه، شانه و درب را بالا بارگذاری کنید.</p>
             ) : (
@@ -228,7 +244,7 @@ export function PartsLibrary() {
               </ul>
             )}
           </section>
-          {part && <PartTools key={part.id} p={part} bodies={bodies} all={here} busy={busy} draftId={draftId} run={run} onDone={setDone} />}
+          {part && <PartTools key={part.id} p={part} bodies={bodies} all={here} busy={busy} draftId={draftId} run={run} onDone={setDone} onDeleted={() => setCurrent(null)} />}
           <Assemblies
             line={line}
             parts={here}
@@ -528,7 +544,7 @@ function Upload({ line, lineName, busy, run, onUploaded, setError, reload }: { l
   );
 }
 
-function PartTools({ p, bodies, all, busy, draftId, run, onDone }: { p: Part; bodies: Part[]; all: Part[]; busy: string; draftId: string | null; run: Run; onDone: (s: string) => void }) {
+function PartTools({ p, bodies, all, busy, draftId, run, onDone, onDeleted }: { p: Part; bodies: Part[]; all: Part[]; busy: string; draftId: string | null; run: Run; onDone: (s: string) => void; onDeleted: () => void }) {
   const [d, set] = useDraft(p, bodies);
   const kinds = useKinds();
   const [kind, setKind] = useState<Kind>(p.kind);
@@ -760,7 +776,125 @@ function PartTools({ p, bodies, all, busy, draftId, run, onDone }: { p: Part; bo
           <CheckCircle size={18} aria-hidden /> {p.status === "approved" ? "ذخیرهٔ تغییرات و تأیید دوباره" : "تأیید و افزودن به سایت (پیش‌نویس)"}
         </button>
       </section>
+      <PartManage p={p} busy={busy} draftId={draftId} run={run} onDone={onDone} onDeleted={onDeleted} />
     </>
+  );
+}
+
+/**
+ * Replace a part's file (same id, so every link stays) or delete it. A delete first reads where the
+ * part is used: assemblies and the tube catalogue block it; pages that show it are named in the
+ * question, since their «محصول سه‌بعدی» block falls back to its photo once the part is gone.
+ */
+function PartManage({ p, busy, draftId, run, onDone, onDeleted }: { p: Part; busy: string; draftId: string | null; run: Run; onDone: (s: string) => void; onDeleted: () => void }) {
+  const { confirm } = useFeedback();
+  const [unit, setUnit] = useState<"m" | "mm">("m");
+  const [sent, setSent] = useState<number | null>(null);
+  const tubeClosure = !!p.closure_id;
+  const name = partName(p);
+  const replace = (f: File | undefined) => {
+    if (!f) return;
+    if (!/\.(step|stp|glb)$/i.test(f.name)) return void run("replace", async () => Promise.reject(new ApiError(0, "CLIENT", "فقط STEP، STP و GLB پذیرفته می‌شود.")));
+    void run("replace", async () => {
+      try {
+        setSent(0);
+        const data = await toBase64(f);
+        await apiUpload(`/v1/manage/catalogue/parts/${p.id}/file`, { file_name: f.name, data, unit }, setSent, { method: "PUT" });
+        onDone(`فایل «${name}» با ${f.name} جایگزین شد. شناسه و لینک‌ها همان است؛ اتصال را روی صحنه بررسی و دوباره تأیید کنید تا سایت فایل تازه را بگیرد.`);
+      } finally {
+        setSent(null);
+      }
+    });
+  };
+  const remove = () =>
+    run("delete", async () => {
+      const uses = await api<Usage>(`/v1/manage/catalogue/parts/${p.id}/usage`);
+      if (uses.assemblies.length || uses.catalogue) {
+        const go = await confirm({
+          title: `«${name}» هنوز استفاده می‌شود`,
+          body: (
+            <div className="stack small" style={{ gap: 6 }}>
+              <p style={{ margin: 0 }}>تا وقتی این‌ها به قطعه وصل‌اند حذف نمی‌شود. اول آن‌ها را عوض یا حذف کنید:</p>
+              <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                {uses.assemblies.map((a) => (
+                  <li key={a.id}>مونتاژ «{a.name.fa || a.name.en || a.id}»</li>
+                ))}
+                {uses.catalogue && <li>کاتالوگ تیوب (مدل سه‌بعدی یک درب)</li>}
+              </ul>
+            </div>
+          ),
+          ok: uses.assemblies.length ? "رفتن به مونتاژها" : "باشه",
+        });
+        if (go && uses.assemblies.length) document.getElementById("wb-asm")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      const ok = await confirm({
+        title: `«${name}» حذف شود؟`,
+        body: (
+          <div className="stack small" style={{ gap: 6 }}>
+            <p style={{ margin: 0 }}>
+              قطعه از فهرست استودیو برداشته می‌شود{p.status === "approved" ? " و از پیش‌نویس کتابخانهٔ قطعه‌ها هم؛ سایت تا انتشار «product.parts» همان نسخهٔ قبلی را نشان می‌دهد" : ""}.
+            </p>
+            {uses.pages.length > 0 && (
+              <>
+                <p style={{ margin: 0 }}>این صفحه‌ها بلوک «محصول سه‌بعدی» با این قطعه دارند؛ بعد از حذف، آن بلوک فقط عکسش را نشان می‌دهد (یا پنهان می‌شود). بهتر است در ویرایشگر بصری قطعهٔ دیگری برایش بگذارید:</p>
+                <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                  {uses.pages.map((x) => (
+                    <li key={`${x.type}/${x.slug}`}>
+                      {entryName(x.type)}
+                      {x.slug !== "main" ? ` (${x.slug})` : ""} · {x.published ? "روی سایت" : "پیش‌نویس"}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        ),
+        ok: "حذف قطعه",
+        danger: true,
+      });
+      if (!ok) return;
+      const q = draftId ? `?base_revision_id=${encodeURIComponent(draftId)}` : "";
+      const r = await api<{ revision: { id: string } | null }>(`/v1/manage/catalogue/parts/${p.id}${q}`, { method: "DELETE" });
+      onDeleted();
+      onDone(r.revision ? `«${name}» حذف شد. برای برداشتن آن از سایت، پیش‌نویس «product.parts» را در «محتوا» منتشر کنید.` : `«${name}» حذف شد.`);
+    });
+  return (
+    <section className="wb-card" aria-labelledby="wb-manage">
+      <h2 id="wb-manage">۶. جایگزینی فایل یا حذف</h2>
+      {tubeClosure ? (
+        <p className="small muted">فایل این درب از «کاتالوگ تیوب ← مدل‌های درب» عوض می‌شود.</p>
+      ) : (
+        <>
+          <p className="small muted" style={{ margin: 0 }}>
+            فایل تازهٔ همین قطعه را بگذارید: شناسه، نام، رنگ و همهٔ لینک‌ها (مونتاژها، کاتالوگ و بلوک‌های صفحه) می‌مانند و قطعه برای بررسی دوباره برمی‌گردد.
+          </p>
+          <div className="row" style={{ alignItems: "center", gap: 8 }}>
+            <label className="btn sm" aria-disabled={!!busy || undefined}>
+              <ArrowsClockwise size={16} aria-hidden /> {sent != null ? (sent < 1 ? `ارسال ٪${fa(sent * 100)}` : "در حال تبدیل…") : "جایگزینی فایل"}
+              <input type="file" className="sr-only" accept=".step,.stp,.glb,model/gltf-binary" aria-label={`جایگزینی فایل ${name}`} disabled={!!busy} onChange={(e) => (replace(e.target.files?.[0]), (e.target.value = ""))} />
+            </label>
+            <label className="row" style={{ gap: 6 }}>
+              <span className="small">واحد GLB</span>
+              <select value={unit} onChange={(e) => setUnit(e.target.value as "m" | "mm")}>
+                <option value="m">متر</option>
+                <option value="mm">میلی‌متر</option>
+              </select>
+            </label>
+          </div>
+          {sent != null && (
+            <p className="small muted" role="status" style={{ margin: 0 }}>
+              {sent < 1 ? "فایل در حال ارسال است…" : "فایل رسید؛ تبدیل STEP ممکن است یکی دو دقیقه طول بکشد."}
+            </p>
+          )}
+        </>
+      )}
+      <div className="row">
+        <button type="button" className="btn sm danger" disabled={!!busy} aria-busy={busy === "delete" || undefined} onClick={remove}>
+          <Trash size={16} aria-hidden /> حذف {name}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -909,15 +1043,47 @@ function Assemblies({ line, parts, assemblies, kinds, current, draftId, busy, ru
   const [fa, setFa] = useState("");
   const [en, setEn] = useState("");
   const [id, setId] = useState("");
+  /** The assembly being edited: its id stays (the tube catalogue links it by id). */
+  const [editing, setEditing] = useState<string | null>(null);
+  const { confirm } = useFeedback();
   const autoId = slugOf(en) || slugOf(`${line}-${parts.find((p) => p.id === closure)?.name?.en ?? ""}`) || `${line}-assembly`;
-  const finalId = id || autoId;
-  const taken = assemblies.some((a) => a.id === finalId);
+  const finalId = editing ?? (id || autoId);
+  const taken = !editing && assemblies.some((a) => a.id === finalId);
   const valid = !!closure && !!fa.trim() && ASM_ID.test(finalId) && !taken;
   const save = (next: Assembly[], msg: string) =>
     run("assemblies", async () => {
       await api("/v1/manage/catalogue/parts/assemblies", { method: "PUT", body: { assemblies: next, base_revision_id: draftId } });
       onDone(msg);
     });
+  const reset = () => {
+    setEditing(null);
+    setFa("");
+    setEn("");
+    setId("");
+  };
+  const edit = (a: Assembly) => {
+    setEditing(a.id);
+    setClosure(a.closure);
+    setBody(a.body ?? "");
+    setShoulder(a.shoulder ?? "");
+    setFa(a.name.fa ?? "");
+    setEn(a.name.en ?? "");
+    setId(a.id);
+    onPreview(a);
+    requestAnimationFrame(() => document.getElementById("wb-asm-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+  };
+  const remove = async (a: Assembly) => {
+    const n = a.name.fa || a.name.en || a.id;
+    const ok = await confirm({
+      title: `مونتاژ «${n}» حذف شود؟`,
+      body: <p className="small">قطعه‌هایش سر جایشان می‌مانند. اگر کاتالوگ تیوب به این مونتاژ لینک داده باشد، حذف انجام نمی‌شود تا اول لینک را در «کاتالوگ تیوب ← مدل‌های سه‌بعدی» بردارید.</p>,
+      ok: "حذف مونتاژ",
+      danger: true,
+    });
+    if (!ok) return;
+    if (editing === a.id) reset();
+    await save(assemblies.filter((x) => x.id !== a.id), `مونتاژ «${n}» حذف شد.`);
+  };
   return (
     <section className="wb-card" aria-labelledby="wb-asm">
       <h2 id="wb-asm">مونتاژها (بدنه، شانه و درب)</h2>
@@ -941,8 +1107,11 @@ function Assemblies({ line, parts, assemblies, kinds, current, draftId, busy, ru
                 <button type="button" className="btn sm" onClick={() => onPreview(a)} aria-label={`پیش‌نمایش ${a.name.fa || a.id}`}>
                   پیش‌نمایش
                 </button>
-                <button type="button" className="btn sm ghost" disabled={!!busy} aria-label={`حذف ${a.name.fa || a.id}`} onClick={() => save(assemblies.filter((x) => x.id !== a.id), `مونتاژ «${a.name.fa || a.id}» حذف شد.`)}>
-                  حذف
+                <button type="button" className="btn sm" disabled={!!busy} aria-pressed={editing === a.id} aria-label={`ویرایش ${a.name.fa || a.id}`} onClick={() => edit(a)}>
+                  <PencilSimple size={15} aria-hidden /> ویرایش
+                </button>
+                <button type="button" className="btn sm ghost danger" disabled={!!busy} aria-label={`حذف ${a.name.fa || a.id}`} onClick={() => void remove(a)}>
+                  <Trash size={15} aria-hidden /> حذف
                 </button>
               </span>
             </li>
@@ -953,19 +1122,23 @@ function Assemblies({ line, parts, assemblies, kinds, current, draftId, busy, ru
         <p className="note small">برای ساخت مونتاژ، اول یک درب یا نازل این لاین را تأیید کنید.</p>
       ) : (
         <form
+          id="wb-asm-form"
           className="stack"
           style={{ gap: 8 }}
+          aria-label={editing ? `ویرایش مونتاژ ${editing}` : "مونتاژ تازه"}
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
             const a: Assembly = { id: finalId, line, name: { fa: fa.trim(), ...(en.trim() ? { en: en.trim() } : {}) }, ...(body ? { body } : {}), ...withShoulder, closure };
-            void save([...assemblies, a], `مونتاژ «${fa.trim()}» ذخیره شد. برای دیده شدن روی سایت، پیش‌نویس «product.parts» و کاتالوگ تیوب را منتشر کنید.`).then(() => {
-              setFa("");
-              setEn("");
-              setId("");
-            });
+            const next = editing ? assemblies.map((x) => (x.id === editing ? a : x)) : [...assemblies, a];
+            void save(next, `مونتاژ «${fa.trim()}» ذخیره شد. برای دیده شدن روی سایت، پیش‌نویس «product.parts» و کاتالوگ تیوب را منتشر کنید.`).then(reset);
           }}
         >
+          {editing && (
+            <p className="note small" style={{ margin: 0 }}>
+              در حال ویرایش مونتاژ <code dir="ltr">{editing}</code>؛ شناسه عوض نمی‌شود تا لینک‌های کاتالوگ تیوب سر جایشان بمانند.
+            </p>
+          )}
           <div className="wb-fields">
             <label>
               <span>درب، نازل یا قطعهٔ رو</span>
@@ -1009,7 +1182,7 @@ function Assemblies({ line, parts, assemblies, kinds, current, draftId, busy, ru
             </label>
             <label>
               <span>شناسه (لاتین)</span>
-              <input dir="ltr" value={id} maxLength={48} placeholder={autoId} aria-invalid={(!!id && !ASM_ID.test(id)) || taken || undefined} onChange={(e) => setId(e.target.value.trim())} />
+              <input dir="ltr" value={id} maxLength={48} placeholder={autoId} readOnly={!!editing} aria-invalid={(!!id && !ASM_ID.test(id)) || taken || undefined} onChange={(e) => setId(e.target.value.trim())} />
             </label>
           </div>
           {taken && (
@@ -1022,8 +1195,13 @@ function Assemblies({ line, parts, assemblies, kinds, current, draftId, busy, ru
               پیش‌نمایش روی صحنه
             </button>
             <button type="submit" className="btn sm primary" disabled={!valid || !!busy}>
-              ذخیرهٔ مونتاژ
+              {editing ? "ذخیرهٔ تغییرات مونتاژ" : "ذخیرهٔ مونتاژ"}
             </button>
+            {editing && (
+              <button type="button" className="btn sm ghost" onClick={reset}>
+                انصراف از ویرایش
+              </button>
+            )}
           </div>
         </form>
       )}

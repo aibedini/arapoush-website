@@ -110,6 +110,24 @@ now a built-in part type with its own role, `shoulder`, everywhere body and clos
   its parts follow the built-in type. A type with another id (for example `shane`) keeps its role:
   change those parts' type to «شانه» in the studio, then remove the old type.
 
+## S8: editing and deleting parts and assemblies (built 2026-12-16)
+
+- **Edit a part**: pick it in the studio's list. Name, category, type, colour and mounting were already
+  editable (cards 2–4); card «۶. جایگزینی فایل یا حذف» now also replaces the model file
+  (`PUT /v1/manage/catalogue/parts/:id/file`). The id stays, so assemblies, catalogue links and page
+  blocks keep pointing at it; the mounting is kept as a starting point and the part goes back to review.
+  Tube closures of the catalogue change their file in the tube catalogue instead.
+- **Delete a part** (`DELETE /v1/manage/catalogue/parts/:id`, permission `catalogue.approve`): the
+  console first reads `GET …/parts/:id/usage`. An assembly that seats the part, or the tube catalogue
+  draft placing it on a closure, blocks the delete (409 `PART_IN_USE`; the dialog names them). Pages
+  whose draft or published version names it (a «محصول سه‌بعدی» block) are listed in the question; the
+  block falls back to its photo once the part is gone. The part is archived (hidden from the studio)
+  and removed from the `product.parts` draft; the site changes when that draft is published. The GLB
+  stays in the media store, so older revisions still restore.
+- **Assemblies**: «ویرایش» opens one in the form (closure, body, shoulder, names); its id is read-only
+  because the tube catalogue links it by id. «حذف» asks first; the server still refuses an assembly a
+  catalogue link uses (`ASSEMBLY_IN_USE`).
+
 ## S4: effervescent tube, true to the part
 
 - The effervescent page's exploded and opening effects are drawn, not taken from the part. With the

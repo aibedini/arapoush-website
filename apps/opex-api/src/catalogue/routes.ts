@@ -271,6 +271,74 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
     });
   });
 
+  /** Where a part is used: assemblies and the tube catalogue (drafts) block a delete; page blocks only warn. */
+  const partUsage = async (q: Q, id: string) => {
+    const { data } = await partsDraft(q);
+    const assemblies = (data.assemblies ?? []).filter((a) => a.body === id || a.shoulder === id || a.closure === id).map((a) => ({ id: a.id, name: a.name }));
+    const needle = JSON.stringify(id);
+    const rows = await q<{ type_key: string; slug: string; draft: boolean | null; published: boolean | null }>(
+      `SELECT e.type_key, e.slug, strpos(d.data::text, $2) > 0 AS draft, strpos(p.data::text, $2) > 0 AS published
+         FROM entries e LEFT JOIN revisions d ON d.id = e.draft_revision_id LEFT JOIN revisions p ON p.id = e.published_revision_id
+        WHERE e.tenant_id = $1 AND e.type_key <> $3 AND (strpos(d.data::text, $2) > 0 OR strpos(p.data::text, $2) > 0)
+        ORDER BY e.type_key, e.slug`,
+      [tenant, needle, PARTS],
+    );
+    const catalogue = rows.some((r) => r.type_key === TUBE_CATALOGUE && r.draft);
+    const pages = rows.filter((r) => r.type_key !== TUBE_CATALOGUE).map((r) => ({ type: r.type_key, slug: r.slug, draft: !!r.draft, published: !!r.published }));
+    return { assemblies, catalogue, pages };
+  };
+
+  app.get("/v1/manage/catalogue/parts/:id/usage", { preHandler: read }, async (req) => {
+    const { id } = CATALOGUE.partUsage.params.parse(req.params);
+    const m = await modelOrThrow(db.q, id);
+    return partUsage(db.q, m.id);
+  });
+
+  app.delete("/v1/manage/catalogue/parts/:id", { preHandler: write }, async (req) => {
+    const { id } = CATALOGUE.deletePart.params.parse(req.params);
+    const { base_revision_id } = CATALOGUE.deletePart.query.parse(req.query);
+    return db.tx(async (q) => {
+      const m = await modelOrThrow(q, id);
+      const { e, data } = await partsDraft(q, true);
+      if ((base_revision_id ?? null) !== e.draft_revision_id) throw new Problem(412, "CONFLICT_BASE_REVISION", "The parts library changed; reload", { current: e.draft_revision_id });
+      const uses = await partUsage(q, m.id);
+      if (uses.assemblies.length || uses.catalogue)
+        throw new Problem(409, "PART_IN_USE", uses.assemblies.length ? `Assemblies use this part: ${uses.assemblies.map((a) => a.id).join(", ")}; change or delete them first` : "The tube catalogue places this model on a closure; remove it there first", { uses });
+      let revision: { id: string; number: number } | null = null;
+      if ((data.parts ?? []).some((p) => p.id === m.id)) {
+        const next = { ...structuredClone(data), parts: (data.parts ?? []).filter((p) => p.id !== m.id) };
+        const saved = await saveDraft(q, tenant, { typeKey: PARTS, data: next, baseRevisionId: e.draft_revision_id, actor: actorOf(req), request: req.info, note: `Deleted 3D ${m.kind} for ${m.line}: ${m.source_name}` });
+        revision = { id: saved.revision.id, number: saved.revision.number };
+      }
+      const [u] = await q<ModelRow>(`UPDATE cad_models SET status = 'archived', updated_at = clock_timestamp() WHERE id = $1 RETURNING *`, [m.id]);
+      await audit(q, tenant, { action: "cad.deleted", actor: actorOf(req), request: req.info, resource: { type: "cad_model", id, line: m.line, kind: m.kind, revision: revision?.id ?? null, pages: uses.pages.map((p) => `${p.type}/${p.slug}`) } });
+      return { part: partView(u!), revision };
+    });
+  });
+
+  app.put("/v1/manage/catalogue/parts/:id/file", { preHandler: write, bodyLimit: 40 * 1024 * 1024, config: { rateLimit: { max: 20, timeWindow: "10 minutes" } } }, async (req) => {
+    const { id } = CATALOGUE.replacePartFile.params.parse(req.params);
+    const body = CATALOGUE.replacePartFile.body.parse(req.body);
+    const m = await modelOrThrow(db.q, id);
+    if (m.closure_id) throw badRequest("VALIDATION_FAILED", "A tube closure's file is replaced in the tube catalogue", { issues: [{ path: "/data", code: "TUBE_CLOSURE", message: "Upload the new file in the tube catalogue's closure models" }] });
+    const role = await roleOf(db.q, m.kind);
+    const bytes = new Uint8Array(Buffer.from(body.data, "base64"));
+    const { kind, r, assetId, record, sourceHash } = await convertAndStore(req, bytes, { name: body.file_name, unit: body.unit, resource: { id, line: m.line, kind: m.kind } });
+    const suggested = role === "body" && r.suggested ? { ...r.suggested, ...bodyNeck(r.suggested, r.bbox) } : r.suggested;
+    const actor = actorOf(req);
+    const row = await db.tx(async (q) => {
+      await record(q);
+      const [u] = await q<ModelRow>(
+        `UPDATE cad_models SET source_name = $2, source_kind = $3, source_sha256 = $4, asset_id = $5, bbox = $6, triangles = $7, parts = $8, simplified = $9, suggested = $10,
+           status = CASE WHEN status = 'archived' THEN status ELSE 'needs_review' END, updated_at = clock_timestamp() WHERE id = $1 RETURNING *`,
+        [m.id, body.file_name.slice(0, 200), kind, sourceHash, assetId, JSON.stringify(r.bbox), r.triangles, r.parts, r.simplified, suggested ? JSON.stringify(suggested) : null],
+      );
+      await audit(q, tenant, { action: "cad.replaced", actor, request: req.info, resource: { type: "cad_model", id, line: m.line, kind: m.kind, source: kind, bytes: bytes.length, glb_bytes: r.glb.length, triangles: r.triangles, previous: m.source_name } });
+      return u!;
+    });
+    return partView(row);
+  });
+
   app.put("/v1/manage/catalogue/parts/:id/mounting", { preHandler: write }, async (req) => {
     const { id } = CATALOGUE.mountPart.params.parse(req.params);
     const mounting = CATALOGUE.mountPart.body.parse(req.body);

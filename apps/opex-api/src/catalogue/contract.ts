@@ -121,6 +121,13 @@ const PartMeta = z.strictObject({
   look: PartLook.nullable().optional(),
 });
 const ModelId = z.object({ id: z.string().max(40) });
+const PartUsage = z
+  .object({
+    assemblies: z.array(z.object({ id: z.string(), name: Loc })).describe("Assemblies of the parts draft that seat the part."),
+    catalogue: z.boolean().describe("The tube catalogue draft places the part on a closure."),
+    pages: z.array(z.object({ type: z.string(), slug: z.string(), draft: z.boolean(), published: z.boolean() })).describe("Entries (pages, landing pages…) whose draft or published version names the part."),
+  })
+  .meta({ id: "PartUsage" });
 const NoModel = { status: 404, code: "NOT_FOUND", when: "No such model." };
 
 const Change = z.object({ op: z.enum(["add", "remove", "replace"]), path: z.string(), old: z.unknown().optional(), new: z.unknown().optional() });
@@ -342,6 +349,70 @@ export const CATALOGUE = {
       { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
     ],
     audit: ["cad.approved", "content.revision.create"],
+    source: S,
+  }),
+  partUsage: route({
+    id: "partUsage",
+    method: "GET",
+    path: "/v1/manage/catalogue/parts/:id/usage",
+    audience: "manage",
+    tags,
+    auth: "session",
+    role: "viewer",
+    summary: "Where a part is used: assemblies, the tube catalogue and page blocks",
+    description:
+      "Read before deleting a part. `assemblies`: assemblies of the `product.parts` draft that seat it (they block the delete). `catalogue`: the tube catalogue draft places it on a closure (blocks the delete). `pages`: entries whose draft or published version names it, such as a «محصول سه‌بعدی» block (they do not block: the block shows its photo, or nothing, once the part is gone).",
+    params: ModelId,
+    responses: { 200: { description: "Uses.", schema: PartUsage, example: { assemblies: [{ id: "flip35-round", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" } }], catalogue: false, pages: [{ type: "page.home.layout", slug: "main", draft: true, published: true }] } } },
+    errors: [NoModel],
+    source: S,
+  }),
+  deletePart: route({
+    id: "deletePart",
+    method: "DELETE",
+    path: "/v1/manage/catalogue/parts/:id",
+    audience: "manage",
+    tags,
+    auth: "session",
+    role: "operator",
+    summary: "Delete a part from the studio (archived; removed from the `product.parts` draft)",
+    description:
+      "The part leaves the studio's list (status `archived`) and, if it was approved, the `product.parts` draft (a new draft revision). The site keeps showing it until that draft is published. Refused while an assembly of the draft seats it or the tube catalogue draft places it: remove those first. Page blocks that name it are not changed; check `GET …/usage` first and edit them. The converted file stays in the media store, so earlier revisions still restore.",
+    params: ModelId,
+    query: z.object({ base_revision_id: z.string().max(40).optional().describe("The `product.parts` draft you are looking at; leave out when there is none yet.") }),
+    responses: { 200: { description: "Deleted.", schema: z.object({ part: CadPart, revision: z.object({ id: z.string(), number: z.number() }).nullable().describe("The new parts draft, or null when the part was not in it.") }) } },
+    errors: [
+      NoModel,
+      { status: 409, code: "PART_IN_USE", when: "An assembly or the tube catalogue draft still uses the part (`uses` lists them)." },
+      { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
+    ],
+    audit: ["cad.deleted", "content.revision.create"],
+    source: S,
+  }),
+  replacePartFile: route({
+    id: "replacePartFile",
+    method: "PUT",
+    path: "/v1/manage/catalogue/parts/:id/file",
+    audience: "manage",
+    tags,
+    auth: "session",
+    role: "operator",
+    summary: "Replace a part's model file, keeping its id, name, colour and links",
+    description:
+      "Converts a new STEP/STP or GLB for the same part. Its id stays, so assemblies, catalogue links and page blocks keep pointing at it. The mounting is kept as a starting point and the part goes back to review: check it on the stage and approve again for the site to get the new file. Tube closures of the catalogue are replaced in the tube catalogue instead.",
+    params: ModelId,
+    body: z.strictObject({
+      file_name: z.string().min(1).max(200),
+      data: z.string().max(35_000_000).describe("The file, base64."),
+      unit: z.enum(["mm", "m"]).default("m").describe("GLB only: what one unit in the file means."),
+    }),
+    responses: { 200: { description: "Replaced; needs review.", schema: CadPart } },
+    errors: [
+      NoModel,
+      { status: 400, code: "CAD_REJECTED", when: "Not STEP/GLB, unreadable, empty, too large, too many triangles or too slow." },
+      { status: 400, code: "VALIDATION_FAILED", when: "A tube closure of the catalogue (`issues`: TUBE_CLOSURE)." },
+    ],
+    audit: ["cad.replaced", "cad.rejected"],
     source: S,
   }),
   setPartKinds: route({
