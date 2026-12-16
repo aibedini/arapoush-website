@@ -39,6 +39,7 @@ export const BLOCK_PROPS: GroupField = {
     size: { kind: "enum", values: ["s", "m", "l"], label: "Space" },
     display: { kind: "enum", values: ["both", "model", "photo"], label: "Show (3D, industrial photo or both)" },
     bodyPart: { kind: "text", localized: false, max: 40, label: "Body (part id from the 3D studio)" },
+    shoulderPart: { kind: "text", localized: false, max: 40, label: "Shoulder (part id from the 3D studio)" },
     closurePart: { kind: "text", localized: false, max: 40, label: "Closure or nozzle (part id from the 3D studio)" },
     // Phase 5 blocks: each list has only the fields its block shows.
     gallery: { kind: "list", label: "Gallery pictures", max: 24, of: { kind: "group", fields: { image: { kind: "image", label: "Picture" }, caption: L("Caption", false, 200) } } },
@@ -62,7 +63,7 @@ export const BLOCK_FIELDS: Record<BlockKind, (keyof typeof BLOCK_PROPS.fields)[]
   faq: ["eyebrow", "title", "items"],
   form: ["eyebrow", "title", "body", "form", "tone"],
   spacer: ["size"],
-  product3d: ["eyebrow", "title", "body", "display", "bodyPart", "closurePart", "image", "imageSide", "button", "tone"],
+  product3d: ["eyebrow", "title", "body", "display", "bodyPart", "shoulderPart", "closurePart", "image", "imageSide", "button", "tone"],
   gallery: ["eyebrow", "title", "gallery", "columns", "tone"],
   stats: ["eyebrow", "title", "stats", "tone"],
   logos: ["eyebrow", "title", "logos", "tone"],
@@ -88,6 +89,7 @@ export type BlockProps = {
   /** product3d: what the visitor sees; parts are `product.parts` ids. */
   display?: "both" | "model" | "photo";
   bodyPart?: string;
+  shoulderPart?: string;
   closurePart?: string;
   gallery?: { image?: Img; caption?: L10n }[];
   columns?: "2" | "3" | "4";

@@ -6,7 +6,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 type Fin = "matte" | "gloss" | "metal" | "brushed" | "clear" | "glass";
 export type PartLook = { finish: Fin; hex: string; meshes?: { i: number; finish: Fin; hex: string }[] };
-export type Mounted = { src: string; axis: "+Y" | "-Y" | "+X" | "-X" | "+Z" | "-Z"; anchorMm: [number, number, number]; look?: PartLook };
+/** `neck`: a shoulder's neck top (model millimetres), where the closure seats on it. */
+export type Mounted = { src: string; axis: "+Y" | "-Y" | "+X" | "-X" | "+Z" | "-Z"; anchorMm: [number, number, number]; look?: PartLook; neck?: { anchorMm: [number, number, number] } };
 
 /** The console studio's finishes (opex-console `studioScene.ts` keeps the same table). */
 function finish(f: Fin, hex: string) {
@@ -45,8 +46,9 @@ export async function placeMounted(m: Mounted, up: THREE.Vector3) {
 }
 
 /**
- * A product from the 3D studio: the body stands with its neck top at the origin (opening up) and
- * the closure sits on it by its own anchor, exactly as approved in OPEX. Real size, never scaled to
+ * A product from the 3D studio: the body stands with its neck top at the origin (opening up), a
+ * shoulder (شانه) sits on it by its own anchor, and the closure sits on the shoulder's neck (or on the
+ * body without one) by its own anchor, exactly as approved in OPEX. Real size, never scaled to
  * fit; the camera frames it. Renders only while the visitor moves it.
  */
 export class PartScene {
@@ -84,9 +86,17 @@ export class PartScene {
     return placeMounted(m, up);
   }
 
-  async load(body: Mounted | null, closure: Mounted | null) {
-    const parts = await Promise.all([body ? this.place(body, new THREE.Vector3(0, 1, 0)) : null, closure ? this.place(closure, new THREE.Vector3(0, -1, 0)) : null]);
+  async load(body: Mounted | null, closure: Mounted | null, shoulder: Mounted | null = null) {
+    const down = new THREE.Vector3(0, -1, 0);
+    const parts = await Promise.all([body ? this.place(body, new THREE.Vector3(0, 1, 0)) : null, closure ? this.place(closure, down) : null, shoulder?.neck ? this.place(shoulder, down) : null]);
     if (this.disposed) return;
+    const [, cap, sh] = parts;
+    // The shoulder's anchor is on the body's neck (the origin); the closure goes up to its neck.
+    if (sh && shoulder?.neck) {
+      const n = shoulder.neck.anchorMm;
+      const a = shoulder.anchorMm;
+      cap?.position.copy(new THREE.Vector3(n[0] - a[0], n[1] - a[1], n[2] - a[2]).applyQuaternion(sh.quaternion));
+    }
     for (const p of parts) if (p) this.scene.add(p);
     this.frame();
   }

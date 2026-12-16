@@ -18,7 +18,8 @@ type Props = {
   /** The part being edited; null when the part is the body itself (`base`). */
   url: string | null;
   mount: Mount | null;
-  base?: { url: string; mount: Mount | null } | null;
+  /** What the part seats on; for a shoulder, `mount` is its neck and `under` the body it sits on. */
+  base?: { url: string; mount: Mount | null; under?: { url: string; mount: Mount | null; seat: Mount | null } | null } | null;
   tubeDiameter?: number | null;
   look?: Look | null;
   title: string;
@@ -64,7 +65,7 @@ export const ModelStudio = forwardRef<StudioHandle, Props>(function ModelStudio(
         s.onSelect = (i) => latest.current.onSelect?.(i);
         const l = latest.current;
         s.set({ mount: l.mount, tubeDiameter: l.tubeDiameter ?? null, look: l.look ?? null, view: l.view });
-        await Promise.all([s.load(url), l.base ? s.loadBase(l.base.url, l.base.mount) : null]);
+        await Promise.all([s.load(url), l.base ? s.loadBase(l.base.url, l.base.mount) : null, l.base?.under ? s.loadUnder(l.base.under.url, l.base.under.mount, l.base.under.seat) : null]);
         if (cancelled) return;
         latest.current.onInfo?.(s.info());
         setState("ready");
@@ -88,6 +89,15 @@ export const ModelStudio = forwardRef<StudioHandle, Props>(function ModelStudio(
     if (first.current) return void (first.current = false);
     void scene.current?.loadBase(baseUrl, latest.current.base?.mount ?? null);
   }, [baseUrl, ready]);
+  // The body under a shoulder base.
+  const underUrl = base?.under?.url ?? null;
+  const firstUnder = useRef(true);
+  useEffect(() => {
+    if (!ready) return;
+    if (firstUnder.current) return void (firstUnder.current = false);
+    const u = latest.current.base?.under;
+    void scene.current?.loadUnder(underUrl, u?.mount ?? null, u?.seat ?? null);
+  }, [underUrl, ready]);
 
   const key = JSON.stringify([mount, base?.mount ?? null, tubeDiameter ?? null, look ?? null, view]);
   useEffect(() => {

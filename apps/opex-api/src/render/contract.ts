@@ -14,7 +14,7 @@ const ScenePart = z.object({
   kind: z.enum(["cap", "cage", "cartridge", "ring", "model"]),
   gap: z.number().describe("Space under the piece in the exploded view, percent of the diameter."),
   color: z.string().optional(),
-  mount: z.object({ kind: z.enum(["body", "closure", "insert"]), src: z.string(), axis: z.string(), anchorMm: z.array(z.number()), look: z.unknown().optional() }).optional().describe("A 3D studio model (kind model)."),
+  mount: z.object({ kind: z.enum(["body", "shoulder", "closure", "insert"]), src: z.string(), axis: z.string(), anchorMm: z.array(z.number()), look: z.unknown().optional() }).optional().describe("A 3D studio model (kind model)."),
 });
 const Scene = z
   .object({

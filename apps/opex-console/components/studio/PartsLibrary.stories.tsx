@@ -11,6 +11,7 @@ import glb from "./fixtures/conical.glb?url";
 const base = { source_kind: "step", url: glb, triangles: 18000, parts: 1, simplified: false, closure_id: null, created_at: "2026-11-28T10:00:00Z", approved_at: null };
 const parts = [
   { ...base, id: "cad_b1", line: "effervescent", kind: "body", name: { fa: "بدنهٔ تیوب ۲۷", en: "Tube body 27" }, category: null, source_name: "eff-body-27.step", status: "approved", bbox: { min: [-14, 0, -14], max: [14, 150, 14], size: [28, 150, 28] }, mounting: { axis: "-X", anchorMm: [-19, 0, 27.5], neckDiameterMm: 10.9 }, suggested: null },
+  { ...base, id: "cad_s1", line: "effervescent", kind: "shoulder", name: { fa: "شانهٔ ۲۷" }, category: null, source_name: "eff-shoulder-27.step", status: "needs_review", bbox: { min: [-14, -14, 0], max: [14, 14, 16], size: [28, 28, 16] }, mounting: null, suggested: { axis: "-Z", anchorMm: [0, 0, 0], neckDiameterMm: 27, confidence: "low" } },
   { ...base, id: "cad_c1", line: "effervescent", kind: "closure", name: { fa: "درب فنری" }, category: "spiral", source_name: "eff-spiral-cap.step", status: "needs_review", bbox: { min: [-15, -15, 0], max: [15, 15, 22], size: [30, 30, 22] }, mounting: null, suggested: { axis: "+X", anchorMm: [-12, 0, 27.5], neckDiameterMm: 26.2, confidence: "high" } },
   { ...base, id: "cad_n1", line: "effervescent", kind: "nozzle", name: { fa: "نازل چشم" }, category: null, source_name: "eye-nozzle.step", status: "needs_review", bbox: { min: [-6, -6, 0], max: [6, 6, 18], size: [12, 12, 18] }, mounting: null, suggested: null },
   { ...base, id: "cad_p1", line: "effervescent", kind: "pump", name: { fa: "پمپ ۲۴" }, category: null, source_name: "pump-24.step", status: "needs_review", bbox: { min: [-12, -12, 0], max: [12, 12, 40], size: [24, 24, 40] }, mounting: null, suggested: null },
@@ -70,6 +71,22 @@ export const ApproveClosure: Story = {
     await waitFor(() => expect(calls.some((x) => x.endsWith("cad_c1/approve"))).toBe(true));
     await expect(calls.some((x) => x.endsWith("cad_c1/mounting"))).toBe(true);
     await expect(calls.some((x) => x === "PUT /v1/manage/catalogue/parts/cad_c1")).toBe(true);
+  },
+};
+
+/** A shoulder (شانه) sits on the body like a closure and carries its own neck; approval needs both. */
+export const ApproveShoulder: Story = {
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(await c.findByRole("button", { name: /شانه: شانهٔ ۲۷/ }));
+    await expect(await c.findByRole("heading", { name: /نشستن روی بدنه و گلوی شانه/ })).toBeInTheDocument();
+    const approve = c.getByRole("button", { name: /تأیید و افزودن به سایت/ });
+    await expect(approve).toBeDisabled();
+    await userEvent.type(c.getByLabelText("قطر گلوی شانه (mm)"), "16");
+    await waitFor(() => expect(approve).toBeEnabled());
+    await userEvent.click(approve);
+    await waitFor(() => expect(calls.some((x) => x.endsWith("cad_s1/approve"))).toBe(true));
+    await expect(calls.some((x) => x.endsWith("cad_s1/mounting"))).toBe(true);
   },
 };
 

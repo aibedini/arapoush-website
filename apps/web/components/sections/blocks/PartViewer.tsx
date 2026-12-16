@@ -8,11 +8,11 @@ import styles from "./Block.module.css";
  * The 3D view of a product3d block. Three.js loads only when the block nears the screen and the
  * browser is idle; until then (and without WebGL) the visitor sees the poster or a quiet frame.
  */
-export default function PartViewer({ body, closure, label, hint }: { body: Mounted | null; closure: Mounted | null; label: string; hint: string }) {
+export default function PartViewer({ body, shoulder = null, closure, label, hint }: { body: Mounted | null; shoulder?: Mounted | null; closure: Mounted | null; label: string; hint: string }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"idle" | "ready" | "failed">("idle");
-  const key = JSON.stringify([body, closure]);
+  const key = JSON.stringify([body, shoulder, closure]);
 
   useEffect(() => {
     let scene: PartScene | null = null;
@@ -22,7 +22,7 @@ export default function PartViewer({ body, closure, label, hint }: { body: Mount
         const { PartScene } = await import("./partScene");
         if (cancelled || !canvas.current) return;
         scene = new PartScene(canvas.current);
-        await scene.load(body, closure);
+        await scene.load(body, closure, shoulder);
         if (!cancelled) setState("ready");
       } catch {
         if (!cancelled) setState("failed");
@@ -43,7 +43,7 @@ export default function PartViewer({ body, closure, label, hint }: { body: Mount
       io.disconnect();
       scene?.dispose();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- key stands for body and closure by value
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- key stands for body, shoulder and closure by value
   }, [key]);
 
   return (

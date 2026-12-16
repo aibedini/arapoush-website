@@ -20,7 +20,7 @@ import { convertInWorker } from "./cadWorker.ts";
 export const TUBE_CATALOGUE = "product.tube.catalogue";
 export const PARTS = "product.parts";
 
-type Mount = { axis: string; anchorMm: [number, number, number]; neckDiameterMm: number; thread?: string };
+type Mount = { axis: string; anchorMm: [number, number, number]; neckDiameterMm: number; thread?: string; neck?: { anchorMm: [number, number, number]; neckDiameterMm: number; thread?: string } };
 type Loc = { fa?: string; en?: string; tr?: string };
 type ModelRow = {
   id: string;
@@ -69,9 +69,9 @@ const partView = (r: ModelRow) => {
   return { ...rest, line: r.line, kind: r.kind, name: r.name ?? null, category: r.category ?? null, look: r.look ?? null, closure_id: closure_id ?? null };
 };
 /** Parts library entry as the website reads it (`product.parts` → `parts`). */
-type Assembly = { id: string; line: string; name: Loc; body?: string; closure: string };
+type Assembly = { id: string; line: string; name: Loc; body?: string; shoulder?: string; closure: string };
 type PartsDoc = { lines?: { id: string; name: Loc }[]; kinds?: { id: string; name: Loc; role: string }[]; parts?: Record<string, unknown>[]; assemblies?: Assembly[]; [k: string]: unknown };
-const BUILTIN_ROLE: Record<string, string> = { body: "body", closure: "closure", nozzle: "closure", insert: "insert" };
+const BUILTIN_ROLE: Record<string, string> = { body: "body", shoulder: "shoulder", closure: "closure", nozzle: "closure", insert: "insert" };
 const LINE_NAMES: Record<string, Loc> = {
   tube: { fa: "تیوب چندلایه", en: "Multi-layer tube", tr: "Çok katmanlı tüp" },
   effervescent: { fa: "تیوب قرص جوشان", en: "Effervescent tube", tr: "Efervesan tüp" },
@@ -294,7 +294,8 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
         else if (seen.has(k.id)) issues.push({ path: `/kinds/${i}/id`, code: "DUPLICATE_KIND", message: `"${k.id}" appears twice` });
         seen.add(k.id);
       });
-      const removed = (data.kinds ?? []).map((k) => k.id).filter((id) => !seen.has(id));
+      // An old custom type whose id is now built in (`shoulder`) drops out; its parts follow the built-in type.
+      const removed = (data.kinds ?? []).map((k) => k.id).filter((id) => !seen.has(id) && !BUILTIN_ROLE[id]);
       if (removed.length) {
         const used = await q<{ kind: string }>(`SELECT DISTINCT kind FROM cad_models WHERE tenant_id = $1 AND status <> 'archived' AND kind = ANY($2)`, [tenant, removed]);
         for (const u of used) issues.push({ path: "/kinds", code: "KIND_IN_USE", message: `Parts of type "${u.kind}" exist; change or archive them first` });
@@ -319,7 +320,8 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
       body.assemblies.forEach((a, i) => {
         if (seen.has(a.id)) issues.push({ path: `/assemblies/${i}/id`, code: "DUPLICATE_ASSEMBLY", message: `"${a.id}" appears twice` });
         seen.add(a.id);
-        for (const [slot, want] of [["closure", "closure"], ["body", "body"]] as const) {
+        if (a.shoulder && !a.body) issues.push({ path: `/assemblies/${i}/shoulder`, code: "SHOULDER_NEEDS_BODY", message: "A shoulder sits on a body; choose the body too" });
+        for (const [slot, want] of [["closure", "closure"], ["shoulder", "shoulder"], ["body", "body"]] as const) {
           const id = a[slot];
           if (!id) continue;
           const p = approved.get(id);
@@ -338,7 +340,7 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
         for (const id of removed) if (linked.has(id)) issues.push({ path: "/assemblies", code: "ASSEMBLY_IN_USE", message: `The tube catalogue links "${id}"; remove the link first` });
       }
       if (issues.length) throw badRequest("VALIDATION_FAILED", "The assemblies are not valid", { issues });
-      const assemblies = body.assemblies.map((a) => ({ id: a.id, line: a.line, name: a.name, ...(a.body ? { body: a.body } : {}), closure: a.closure }));
+      const assemblies = body.assemblies.map((a) => ({ id: a.id, line: a.line, name: a.name, ...(a.body ? { body: a.body } : {}), ...(a.shoulder ? { shoulder: a.shoulder } : {}), closure: a.closure }));
       const saved = await saveDraft(q, tenant, { typeKey: PARTS, data: { ...structuredClone(data), assemblies }, baseRevisionId: e.draft_revision_id, actor: actorOf(req), request: req.info, note: `Assemblies: ${assemblies.map((a) => a.id).join(", ") || "none"}` });
       await audit(q, tenant, { action: "cad.assemblies", actor: actorOf(req), request: req.info, resource: { type: "content_entry", id: PARTS, assemblies: assemblies.map((a) => a.id), revision: saved.revision.id } });
       return { assemblies, revision: { id: saved.revision.id, number: saved.revision.number } };
@@ -351,6 +353,8 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
     return db.tx(async (q) => {
       const m = await modelOrThrow(q, id);
       if (!m.mounting) throw badRequest("MOUNTING_REQUIRED", "Set the mounting first: axis, anchor point and neck diameter");
+      const role = await roleOf(q, m.kind);
+      if (role === "shoulder" && !m.mounting.neck) throw badRequest("MOUNTING_REQUIRED", "Set the shoulder's neck first: where the closure seats and its diameter");
       const { e, data } = await partsDraft(q, true);
       if ((body.base_revision_id ?? null) !== e.draft_revision_id) throw new Problem(412, "CONFLICT_BASE_REVISION", "The parts library changed; reload", { current: e.draft_revision_id });
       const next = structuredClone(data);
@@ -358,13 +362,14 @@ export async function catalogueModule(app: FastifyInstance, deps: Deps) {
         id: m.id,
         line: m.line,
         kind: m.kind,
-        role: await roleOf(q, m.kind),
+        role,
         ...(m.category ? { category: m.category } : {}),
         name: m.name ?? { fa: m.source_name, en: m.source_name, tr: m.source_name },
         src: `/media/${m.asset_id}.glb`,
         axis: m.mounting.axis,
         anchorMm: m.mounting.anchorMm,
         neckDiameterMm: m.mounting.neckDiameterMm,
+        ...(role === "shoulder" && m.mounting.neck ? { neck: { anchorMm: m.mounting.neck.anchorMm, neckDiameterMm: m.mounting.neck.neckDiameterMm } } : {}),
         sizeMm: m.bbox.size,
         ...(m.look ? { look: m.look } : {}),
       };

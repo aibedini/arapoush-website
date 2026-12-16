@@ -36,6 +36,9 @@ const FA: Record<string, string> = {
   "Column titles": "عنوان ستون‌ها", "Column": "ستون", "Rows": "ردیف‌ها", "Row": "ردیف", "Cells (in column order)": "خانه‌ها (به ترتیب ستون‌ها)", "Cell": "خانه",
   "Milestones": "رویدادها", "Year or date": "سال یا تاریخ", "Section look": "ظاهر بخش", "Form address (slug)": "فرم (نشانی)",
   "Space": "اندازهٔ فاصله", "Sections": "بخش‌ها", "Section type": "نوع بخش",
+  // product3d: the 3D studio's parts.
+  "Show (3D, industrial photo or both)": "نمایش (سه‌بعدی، عکس صنعتی یا هر دو)", "Body (part id from the 3D studio)": "بدنه (شناسهٔ قطعه از استودیو سه‌بعدی)",
+  "Shoulder (part id from the 3D studio)": "شانه (شناسهٔ قطعه از استودیو سه‌بعدی)", "Closure or nozzle (part id from the 3D studio)": "درب یا نازل (شناسهٔ قطعه از استودیو سه‌بعدی)",
   "Search and sharing (SEO)": "سئو و اشتراک‌گذاری", "Search title": "عنوان در نتایج جست‌وجو", "Search description": "توضیح در نتایج جست‌وجو",
   "Hero: glass, tube and tablets": "صحنهٔ اول: لیوان، تیوب و قرص‌ها", "Show the glass of water": "نمایش لیوان آب",
   "Glass size (% of the drawn glass)": "اندازهٔ کلی لیوان (٪)", "Glass height (%)": "ارتفاع لیوان (٪)", "Glass diameter (%)": "قطر لیوان (٪)",

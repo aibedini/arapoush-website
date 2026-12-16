@@ -138,7 +138,7 @@ export function effParts(raw: unknown, variant: EffVariant): EffPart[] {
 }
 
 /** A 3D studio model as the scene mounts it (millimetres; `product.parts`). */
-export type EffMount = { kind: "body" | "closure" | "insert"; src: string; axis: "+Y" | "-Y" | "+X" | "-X" | "+Z" | "-Z"; anchorMm: [number, number, number]; look?: { finish: EffFinish; hex: string; meshes?: { i: number; finish: EffFinish; hex: string }[] } };
+export type EffMount = { kind: "body" | "shoulder" | "closure" | "insert"; src: string; axis: "+Y" | "-Y" | "+X" | "-X" | "+Z" | "-Z"; anchorMm: [number, number, number]; look?: { finish: EffFinish; hex: string; meshes?: { i: number; finish: EffFinish; hex: string }[] } };
 type EffFinish = "matte" | "gloss" | "metal" | "brushed" | "clear" | "glass";
 /** One exploded piece as the 3D scene builds it; a "model" carries its studio mount. */
 export type EffScenePart = { id: string; kind: EffPartKind; gap: number; color?: string; mount?: EffMount };

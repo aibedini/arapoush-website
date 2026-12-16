@@ -32,6 +32,14 @@ export const Mounting = z
     anchorMm: z.tuple([z.number(), z.number(), z.number()]).describe("Point on the mounting face that sits on the top of the tube neck, in model millimetres."),
     neckDiameterMm: z.number().positive().max(120).describe("Neck (thread) diameter the cap is made for."),
     thread: z.string().max(60).optional().describe("Thread designation, if any (e.g. 24/410)."),
+    neck: z
+      .strictObject({
+        anchorMm: z.tuple([z.number(), z.number(), z.number()]).describe("The shoulder's neck top, where a closure's anchor meets it, in model millimetres."),
+        neckDiameterMm: z.number().positive().max(120).describe("Neck (thread) diameter of the shoulder."),
+        thread: z.string().max(60).optional(),
+      })
+      .optional()
+      .describe("Shoulders only: the neck on top, where closures seat. It faces away from `axis`. A shoulder is approved only with it."),
   })
   .meta({ id: "Mounting" });
 export const Suggested = z
@@ -71,13 +79,16 @@ export const PartLook = Finish.extend({
 }).meta({ id: "PartLook" });
 const Loc = z.object({ fa: z.string().max(120).optional(), en: z.string().max(120).optional(), tr: z.string().max(120).optional() });
 /** Built-in part types; operators add their own in `product.parts` → `kinds` (each with a role). */
-export const PART_KINDS = ["body", "closure", "nozzle", "insert"] as const;
-/** How a type is placed: a body stands with its neck up; a closure (or nozzle) seats on a neck. */
-export const PART_ROLES = ["body", "closure", "insert"] as const;
+export const PART_KINDS = ["body", "shoulder", "closure", "nozzle", "insert"] as const;
+/**
+ * How a type is placed: a body stands with its neck up; a shoulder (شانه) sits on the body's top and
+ * carries its own neck; a closure (or nozzle) seats on a neck.
+ */
+export const PART_ROLES = ["body", "shoulder", "closure", "insert"] as const;
 const PartKind = z
   .string()
   .regex(/^[a-z][a-z0-9-]{0,31}$/)
-  .describe("Part type: `body`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`.");
+  .describe("Part type: `body`, `shoulder`, `closure`, `nozzle` (eye and lip applicators), `insert`, or a type defined in `product.parts` → `kinds`.");
 const LineId = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/).describe("Product line id, e.g. `tube`, `effervescent`, `jar`.");
 export const CadPart = z
   .object({
@@ -96,7 +107,7 @@ export const CadPart = z
     parts: z.number(),
     simplified: z.boolean(),
     look: PartLook.nullable().describe("Colour and finish chosen in the studio; the site shows the part this way."),
-    mounting: Mounting.nullable().describe("Body: the neck, with `axis` pointing out of the opening and `anchorMm` at the neck top. Closure: as for tube closures."),
+    mounting: Mounting.nullable().describe("Body: the neck (or top rim), with `axis` pointing out of the opening and `anchorMm` at the neck top. Shoulder: seated on the body like a closure (`axis` towards the body, `anchorMm` on the face that meets the body's top), with its own `neck` for the closure. Closure: as for tube closures."),
     suggested: Suggested.nullable(),
     created_at: z.string(),
     approved_at: z.string().nullable(),
@@ -327,7 +338,7 @@ export const CATALOGUE = {
     responses: { 200: { description: "Approved; draft saved.", schema: z.object({ part: CadPart, revision: z.object({ id: z.string(), number: z.number() }) }) } },
     errors: [
       NoModel,
-      { status: 400, code: "MOUNTING_REQUIRED", when: "Set the mounting first: a part is never placed by guess." },
+      { status: 400, code: "MOUNTING_REQUIRED", when: "Set the mounting first (and a shoulder's neck): a part is never placed by guess." },
       { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
     ],
     audit: ["cad.approved", "content.revision.create"],
@@ -343,7 +354,7 @@ export const CATALOGUE = {
     role: "operator",
     summary: "Define the part types besides the built-in ones (saves a `product.parts` draft)",
     description:
-      "Body, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed.",
+      "Body, shoulder, closure, nozzle and insert are built in. Other types (a pump, a dropper, a brush) are defined here with a name and a role: `body` (has a neck), `shoulder` (sits on a body and carries a neck), `closure` (sits on a neck) or `insert`. The list replaces `product.parts` → `kinds`. A type still used by an uploaded part cannot be removed. An old custom type whose id is now built in (such as `shoulder`) is dropped from the list and its parts follow the built-in type.",
     body: z.strictObject({
       kinds: z.array(z.strictObject({ id: PartKind, name: Loc, role: z.enum(PART_ROLES) })).max(40),
       base_revision_id: z.string().max(40).nullable().describe("The `product.parts` draft you are looking at."),
@@ -365,9 +376,9 @@ export const CATALOGUE = {
     tags,
     auth: "session",
     role: "operator",
-    summary: "Save the studio's assemblies: a body with a closure seated on it (saves a `product.parts` draft)",
+    summary: "Save the studio's assemblies: a body, an optional shoulder and a closure seated on it (saves a `product.parts` draft)",
     description:
-      "An assembly is what the studio shows when a closure (or nozzle, pump…) sits on a body: the body's neck and the closure's mounting put them together. The list replaces `product.parts` → `assemblies`. Both parts must be approved parts of the same line (`body` may be empty: the closure alone, on the drawn tube). The tube catalogue's `links3d` point at these ids, so an assembly a link still uses cannot be removed.",
+      "An assembly is what the studio shows when a closure (or nozzle, pump…) sits on a body, optionally with a shoulder (شانه) between them: the body's neck, the shoulder's mounting and neck, and the closure's mounting put them together. The list replaces `product.parts` → `assemblies`. All parts must be approved parts of the same line (`body` may be empty: the closure alone, on the drawn tube; a shoulder needs a body). The tube catalogue's `links3d` point at these ids, so an assembly a link still uses cannot be removed.",
     body: z.strictObject({
       assemblies: z
         .array(
@@ -376,25 +387,26 @@ export const CATALOGUE = {
             line: LineId,
             name: Loc,
             body: z.string().max(40).optional().describe("Approved part with role `body`; leave out for the closure alone."),
+            shoulder: z.string().max(40).optional().describe("Approved part with role `shoulder`, seated on the body; the closure then sits on its neck. Needs `body`."),
             closure: z.string().min(1).max(40).describe("Approved part with role `closure` (closure, nozzle, pump…)."),
           }),
         )
         .max(300),
       base_revision_id: z.string().max(40).nullable().describe("The `product.parts` draft you are looking at."),
     }),
-    requestExample: { assemblies: [{ id: "flip35-round", line: "tube", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }, body: "cad_01JD…", closure: "cad_01JE…" }], base_revision_id: "rev_01JD…" },
+    requestExample: { assemblies: [{ id: "flip35-round", line: "tube", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }, body: "cad_01JD…", shoulder: "cad_01JH…", closure: "cad_01JE…" }], base_revision_id: "rev_01JD…" },
     responses: {
       200: {
         description: "Saved.",
-        schema: z.object({ assemblies: z.array(z.object({ id: z.string(), line: z.string(), name: Loc, body: z.string().optional(), closure: z.string() })), revision: z.object({ id: z.string(), number: z.number() }) }),
-        example: { assemblies: [{ id: "flip35-round", line: "tube", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }, body: "cad_01JD…", closure: "cad_01JE…" }], revision: { id: "rev_01JF…", number: 12 } },
+        schema: z.object({ assemblies: z.array(z.object({ id: z.string(), line: z.string(), name: Loc, body: z.string().optional(), shoulder: z.string().optional(), closure: z.string() })), revision: z.object({ id: z.string(), number: z.number() }) }),
+        example: { assemblies: [{ id: "flip35-round", line: "tube", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }, body: "cad_01JD…", shoulder: "cad_01JH…", closure: "cad_01JE…" }], revision: { id: "rev_01JF…", number: 12 } },
       },
     },
     errors: [
       {
         status: 400,
         code: "VALIDATION_FAILED",
-        when: "A repeated id, a part that is not approved, a part with the wrong role or line, or an assembly the tube catalogue still links (`issues`: DUPLICATE_ASSEMBLY, UNKNOWN_PART, WRONG_ROLE, WRONG_LINE, ASSEMBLY_IN_USE).",
+        when: "A repeated id, a part that is not approved, a part with the wrong role or line, a shoulder without a body, or an assembly the tube catalogue still links (`issues`: DUPLICATE_ASSEMBLY, UNKNOWN_PART, WRONG_ROLE, WRONG_LINE, SHOULDER_NEEDS_BODY, ASSEMBLY_IN_USE).",
       },
       { status: 412, code: "CONFLICT_BASE_REVISION", when: "The parts draft changed; reload." },
     ],

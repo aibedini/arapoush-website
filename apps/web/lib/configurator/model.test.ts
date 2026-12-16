@@ -38,8 +38,8 @@ test("each shape lists only its own closures", () => {
 });
 
 test("eye-nozzle caps put an eye-nozzle shoulder on the tube in 3D", () => {
-  assert.deepEqual(sceneModels(cat, { shape: "circular", d: 19, l: 65, closure: "eyeNozzleLong", structure: "pe-evoh-5" }), { shape: "eyeNozzle", closure: "nozzle", closureShape: { height: 1.6 }, closureModel: undefined, bodyModel: undefined, assembly: undefined });
-  assert.deepEqual(sceneModels(cat, { shape: "circular", d: 30, l: 110, closure: "flipTop", structure: "pe-evoh-5" }), { shape: "circular", closure: "flipTop", closureShape: undefined, closureModel: undefined, bodyModel: undefined, assembly: undefined });
+  assert.deepEqual(sceneModels(cat, { shape: "circular", d: 19, l: 65, closure: "eyeNozzleLong", structure: "pe-evoh-5" }), { shape: "eyeNozzle", closure: "nozzle", closureShape: { height: 1.6 }, closureModel: undefined, bodyModel: undefined, shoulderModel: undefined, assembly: undefined });
+  assert.deepEqual(sceneModels(cat, { shape: "circular", d: 30, l: 110, closure: "flipTop", structure: "pe-evoh-5" }), { shape: "circular", closure: "flipTop", closureShape: undefined, closureModel: undefined, bodyModel: undefined, shoulderModel: undefined, assembly: undefined });
   // A factory model made for one diameter wins there; elsewhere the closure's general model is used.
   const general = { src: "/media/a.glb", axis: "-Y" as const, anchorMm: [0, 20, 0], neckDiameterMm: 20 };
   const at35 = { ...general, src: "/media/b.glb", neckDiameterMm: 24 };
@@ -67,6 +67,11 @@ test("studio links: the most specific link for closure + shape + diameter + leng
   assert.equal(at(35, 100).bodyModel, undefined);
   assert.equal(at(35, 110).bodyModel, body);
   assert.equal(at(35, 110).assembly, "flip-35-110");
+  // A shoulder (شانه) between body and closure is shown with its body, never on the drawn tube.
+  const shoulder = { src: "/media/shoulder.glb", axis: "-Y" as const, anchorMm: [0, 0, 0], neckDiameterMm: 35, neck: { anchorMm: [0, 14, 0], neckDiameterMm: 20 } };
+  const withShoulder = (a: object) => sceneModels({ ...studio, studio: { ...studio.studio, "flip-35-110": { closure: cap35, ...a } } }, { shape: "circular", d: 35, l: 110, closure: "flipTop", structure: "pe-evoh-5" });
+  assert.equal(withShoulder({ body, shoulder }).shoulderModel, shoulder);
+  assert.equal(withShoulder({ shoulder }).shoulderModel, undefined);
   // A link to an assembly that is not published falls back to the closure's own 3D.
   assert.equal(sceneModels({ ...studio, studio: {} }, { shape: "circular", d: 35, l: 110, closure: "flipTop", structure: "pe-evoh-5" }).closureModel, undefined);
 });

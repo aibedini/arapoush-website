@@ -126,12 +126,14 @@ export default function Block({ kind, id, props: p, t, locale }: Props) {
       // The 3D studio's approved parts; without them (or with "photo") the photo stands alone.
       const bodyPart = findPart(p.bodyPart);
       const closurePart = findPart(p.closurePart);
+      // A shoulder (شانه) sits on the body and the closure on its neck; alone it has nothing to sit on.
+      const shoulderPart = bodyPart ? findPart(p.shoulderPart) : undefined;
       const has3d = p.display !== "photo" && !!(bodyPart || closurePart);
       const photo = p.display !== "model" && p.image?.src;
       if (!has3d && !photo) return null;
       const name = L(bodyPart?.name) || L(closurePart?.name) || title;
-      const mount = (x: typeof bodyPart) => (x ? { src: x.src, axis: x.axis, anchorMm: x.anchorMm, ...(x.look ? { look: x.look } : {}) } : null);
-      const viewer = has3d && <PartViewer body={mount(bodyPart)} closure={mount(closurePart)} label={t.common.model3d.replace("{name}", name)} hint={t.common.model3dHint} />;
+      const mount = (x: typeof bodyPart) => (x ? { src: x.src, axis: x.axis, anchorMm: x.anchorMm, ...(x.look ? { look: x.look } : {}), ...(x.neck ? { neck: { anchorMm: x.neck.anchorMm } } : {}) } : null);
+      const viewer = has3d && <PartViewer body={mount(bodyPart)} shoulder={mount(shoulderPart)} closure={mount(closurePart)} label={t.common.model3d.replace("{name}", name)} hint={t.common.model3dHint} />;
       const image = photo && (
         <div className={styles.media}>
           <Image src={p.image!.src} alt={L(p.image!.alt) || name} width={p.image!.width ?? 1200} height={p.image!.height ?? 1200} sizes={has3d ? "(max-width: 600px) 100vw, (max-width: 900px) 50vw, 25vw" : "(max-width: 900px) 100vw, 50vw"} />

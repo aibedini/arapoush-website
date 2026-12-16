@@ -90,10 +90,13 @@ export type FamilyDef = { id: string; name: Localized; of: "shape" | "closure"; 
  * shown as studio assembly `assembly` (`product.parts` → `assemblies`). The most specific link wins.
  */
 export type Link3d = { id: string; name?: Localized; shape: string; closure: string; diameters?: number[]; lengths?: number[]; assembly: string };
-/** A studio part as the scene mounts it (millimetres; body: axis out of its opening, closure: into it). */
-export type Part3d = ClosureModel3d & { look?: { finish: string; hex: string; meshes?: { i: number; finish: string; hex: string }[] } };
-/** A resolved studio assembly: the closure seated on the body (either may be missing). */
-export type Assembly3d = { body?: Part3d; closure?: Part3d };
+/**
+ * A studio part as the scene mounts it (millimetres; body: axis out of its opening, closure and
+ * shoulder: into the part below). A shoulder's `neck` is where the closure seats on it.
+ */
+export type Part3d = ClosureModel3d & { look?: { finish: string; hex: string; meshes?: { i: number; finish: string; hex: string }[] }; neck?: { anchorMm: number[]; neckDiameterMm: number } };
+/** A resolved studio assembly: the closure seated on the body, with the shoulder between them when there is one. */
+export type Assembly3d = { body?: Part3d; shoulder?: Part3d; closure?: Part3d };
 export type ProductImage = { ltr: string; rtl: string; width: number; height: number; alt: Localized };
 
 export type TubeProduct = {
@@ -187,7 +190,7 @@ export const linkFor = (cat: TubeProduct, c: Pick<TubeConfig, "shape" | "closure
 
 /**
  * 3D for the scene. A studio link for this closure, shape, diameter and length wins: its assembly's
- * closure (and body, when it has one) are shown exactly as the studio put them together. Otherwise
+ * closure (and body and shoulder, when it has them) are shown exactly as the studio put them together. Otherwise
  * the factory model made for this shape and diameter, else the closure's general one, else the
  * parametric family; an eye-nozzle closure swaps in its own shoulder.
  */
@@ -201,6 +204,8 @@ export const sceneModels = (cat: TubeProduct, c: TubeConfig) => {
     closureShape: x?.shape3d,
     closureModel: asm?.closure ?? x?.models3d?.[c.shape]?.[String(c.d)] ?? x?.model3d,
     bodyModel: asm?.body,
+    // A shoulder only with its body: on the drawn tube the drawn shoulder stays.
+    shoulderModel: asm?.body && asm.shoulder?.neck ? asm.shoulder : undefined,
     assembly: asm ? link!.assembly : undefined,
   };
 };

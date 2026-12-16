@@ -11,6 +11,7 @@ const catalogue = (seed as Record<string, unknown>)["product.tube.catalogue"];
 const box = { min: [0, 0, 0], max: [35, 120, 35], size: [35, 120, 35] };
 const studioParts = [
   { id: "cad_body", line: "tube", kind: "body", name: { fa: "بدنهٔ گرد ۳۵" }, source_name: "body35.step", status: "approved", url: "/none.glb", mounting: { axis: "+Y", anchorMm: [17.5, 120, 17.5], neckDiameterMm: 20 }, bbox: box },
+  { id: "cad_shoulder", line: "tube", kind: "shoulder", name: { fa: "شانهٔ ۳۵" }, source_name: "shoulder35.step", status: "approved", url: "/none.glb", mounting: { axis: "-Y", anchorMm: [0, 0, 0], neckDiameterMm: 35, neck: { anchorMm: [0, 14, 0], neckDiameterMm: 20 } }, bbox: { ...box, size: [35, 16, 35] } },
   { id: "cad_cap", line: "tube", kind: "closure", name: { fa: "فلیپ‌تاپ ۲۰" }, source_name: "flip20.step", status: "approved", url: "/none.glb", mounting: { axis: "-Y", anchorMm: [0, 2, 0], neckDiameterMm: 20 }, bbox: { ...box, size: [24, 22, 24] } },
 ];
 let saved: { data: Record<string, unknown>; base_revision_id: string | null } | null = null;
@@ -35,7 +36,7 @@ const meta = {
       if (url.includes("/v1/manage/auth/csrf")) return json({ csrf: "test" });
       if (url.includes("/v1/manage/catalogue/tube/models")) return json([]);
       if (url.includes("/v1/manage/catalogue/parts")) return json(studioParts);
-      if (url.includes("/v1/manage/entries/product.parts")) return json({ entry: { draft_revision_id: "rev_p" }, draft: { id: "rev_p", number: 3, data: { assemblies: [{ id: "flip35-round", line: "tube", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }, body: "cad_body", closure: "cad_cap" }] }, created_at: "2026-12-08T10:00:00Z" } });
+      if (url.includes("/v1/manage/entries/product.parts")) return json({ entry: { draft_revision_id: "rev_p" }, draft: { id: "rev_p", number: 3, data: { assemblies: [{ id: "flip35-round", line: "tube", name: { fa: "فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }, body: "cad_body", shoulder: "cad_shoulder", closure: "cad_cap" }] }, created_at: "2026-12-08T10:00:00Z" } });
       return real(input, init);
     }) as typeof fetch;
     return () => {
@@ -106,7 +107,8 @@ export const StudioLink: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await userEvent.click(await c.findByRole("tab", { name: /مدل‌های سه‌بعدی/ }));
-    await expect(await c.findByRole("button", { name: /^فلیپ‌تاپ ۳۵ روی بدنهٔ گرد/ })).toBeVisible();
+    await expect(await c.findByRole("button", { name: /^فلیپ‌تاپ ۳۵ روی بدنهٔ گرد.*شانهٔ ۳۵/ })).toBeVisible();
+    await expect(c.getByRole("region", { name: "شانه‌ها" })).toBeVisible();
     await userEvent.click(c.getByRole("button", { name: "لینک تازه برای فلیپ‌تاپ ۳۵ روی بدنهٔ گرد" }));
     await expect(await c.findByRole("group", { name: "لینک 1" })).toBeVisible();
     await userEvent.click(c.getByRole("button", { name: /ذخیرهٔ پیش‌نویس/ }));
