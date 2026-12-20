@@ -96,6 +96,23 @@ test("AI: settings with encrypted keys, status, suggestions, drafts from links, 
     assert.deepEqual(tr.keywords, ["تیوب"]);
     assert.equal(d.json().warnings.length, 1);
     assert.ok(asked.at(-1)!.user.includes("Laminated tubes"));
+    // Persian text follows the persian-writing rules (on by default); the operator can add house rules or switch them off.
+    assert.match(asked.at(-1)!.system, /Persian writing rules/);
+    assert.match(asked.at(-1)!.system, /semi-formal journal prose/);
+    assert.match(asked.at(-2)!.system, /Persian writing rules/, "SEO suggestions too");
+    assert.equal(saved.json().writing.persian, true);
+    const w = await req(admin, "PUT", "/v1/manage/ai/settings", { text: { provider: "deepseek", apiKey: "••••••", model: "" }, image: { provider: "openai", apiKey: "••••••", model: "" }, writing: { persian: true, notes: "  واژه‌ی «تیوب» را به‌جای «تیوپ» بنویس.  " } });
+    assert.equal(w.statusCode, 200, w.body);
+    assert.equal(w.json().writing.notes, "واژه‌ی «تیوب» را به‌جای «تیوپ» بنویس.");
+    assert.equal((await req(admin, "GET", "/v1/manage/ai/settings")).json().config.writing.persian, true);
+    await req(author, "POST", "/v1/manage/blog/ai/suggest", { locale: "fa", title: "ت" });
+    assert.match(asked.at(-1)!.system, /House rules from the editors[^]*«تیوب»/);
+    await req(author, "POST", "/v1/manage/blog/ai/suggest", { locale: "en", title: "t" });
+    assert.doesNotMatch(asked.at(-1)!.system, /Persian writing rules/, "only Persian text gets them");
+    await req(admin, "PUT", "/v1/manage/ai/settings", { text: { provider: "deepseek", apiKey: "••••••", model: "" }, image: { provider: "openai", apiKey: "••••••", model: "" }, writing: { persian: false, notes: "" } });
+    await req(author, "POST", "/v1/manage/blog/ai/suggest", { locale: "fa", title: "ت" });
+    assert.doesNotMatch(asked.at(-1)!.system, /Persian writing rules/, "switched off");
+    assert.equal((await resolveAi(t)).text?.writing?.persian, false);
     // Topic research needs Claude's web search.
     engine.research = real.research;
     assert.equal((await req(author, "POST", "/v1/manage/blog/ai/draft", { locale: "fa", mode: "topic", topic: "EVOH barrier" })).json().code, "AI_NO_SEARCH");

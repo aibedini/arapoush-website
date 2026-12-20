@@ -2,6 +2,18 @@
   "$comment": "Release notes shown in the console («تغییرات»). Newest first. Every PR merged into main adds one release with the next patch version: run `pnpm release \"…\"` (scripts/release/add.mjs). CI refuses a PR that does not raise the version; merging tags the commit v<version> and publishes a GitHub release.",
   "releases": [
     {
+      "version": "1.4.7",
+      "date": "2026-12-20",
+      "title": "قواعد فارسی‌نویسی برای هوش مصنوعی",
+      "changes": [
+        {
+          "type": "feat",
+          "pr": 37,
+          "text": "متن فارسی هوش مصنوعی (نوشتن مقاله، پیشنهاد سئو و ترجمه به فارسی) بر اساس راهنمای فارسی‌نویسی persian-writing نوشته می‌شود: نثر طبیعی، نیم‌فاصله، «ی» و «ک» فارسی، عدد فارسی و بدون عبارت‌های کلیشه‌ای. در صفحه‌ی «هوش مصنوعی» روشن و خاموش می‌شود و قواعد اضافه‌ی آراپوش هم می‌گیرد."
+        }
+      ]
+    },
+    {
       "version": "1.4.6",
       "date": "2026-12-16",
       "title": "ویرایش و حذف قطعه‌ها و مونتاژها در استودیو سه‌بعدی",

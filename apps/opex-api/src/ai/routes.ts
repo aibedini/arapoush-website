@@ -10,6 +10,7 @@ import { ingest } from "../media/service.ts";
 import { assertAi } from "../translate/ai.ts";
 import { AI } from "./contract.ts";
 import { ai as engine } from "./engine.ts";
+import { persianRules } from "./persianWriting.ts";
 import { aiStatus, loadAiConfig, MASK, resolveAi, saveAiConfig, storedKey } from "./settings.ts";
 
 const BRAND =
@@ -109,7 +110,7 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
     const ai = await assertAi(deps);
     const lang = LOCALE_INFO[b.locale].name;
     const r = await engine.json(ai, req.log, {
-      system: `${BRAND} You are its SEO editor. Suggest search metadata for a journal article. Everything except slugEnglish is in ${lang}.`,
+      system: `${BRAND} You are its SEO editor. Suggest search metadata for a journal article. Everything except slugEnglish is in ${lang}.${persianRules(b.locale, "seo", ai.writing)}`,
       user: `Title: ${b.title}\nExcerpt: ${b.excerpt}\nExisting tags: ${b.tags.slice(0, 200).join(", ") || "(none)"}\n\nArticle text:\n${b.text.slice(0, 40_000)}`,
       schema: Suggestion,
       effort: "low",
@@ -151,7 +152,8 @@ export async function aiModule(app: FastifyInstance, deps: Deps) {
     const d = await engine.json(ai, req.log, {
       system:
         `${BRAND} You write its journal articles in ${lang}, ${LENGTH[b.length]}, for buyers and packaging engineers: accurate, specific, well structured, helpful (answer the question early), no hype or filler, natural ${lang}. ` +
-        "Write in your own words from the material; never copy sentences. Use only facts the material supports. Where it fits, mention how Arapoush's tubes relate, without overselling. All text fields are in the article's language except slugEnglish.",
+        "Write in your own words from the material; never copy sentences. Use only facts the material supports. Where it fits, mention how Arapoush's tubes relate, without overselling. All text fields are in the article's language except slugEnglish." +
+        persianRules(b.locale, "article", ai.writing),
       user: `${b.mode === "topic" ? `Topic: ${b.topic}\n` : ""}${b.notes ? `Editor's instructions: ${b.notes}\n` : ""}\nMaterial:\n${material}`,
       schema: Draft,
       effort: "medium",

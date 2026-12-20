@@ -6,6 +6,7 @@ import type { Deps } from "../app.ts";
 import { Problem } from "../http/problem.ts";
 import { ai as engines } from "../ai/engine.ts";
 import { resolveAi, type TextAi } from "../ai/settings.ts";
+import { persianRules } from "../ai/persianWriting.ts";
 
 /** One string to translate. `max` is the field's length limit, passed to the model as a hint. */
 export type Seg = { key: string; text: string; max?: number };
@@ -113,7 +114,7 @@ const SYSTEM =
 
 /** One model call: one chunk into one language. */
 function callModel(ai: TextAi, client: Anthropic | null, log: Log, from: Locale, to: Locale, segs: Seg[], note?: string) {
-  const system = SYSTEM + (note ? `\n\nEditor's instructions for this job: ${note}` : "");
+  const system = SYSTEM + persianRules(to, "translate", ai.writing) + (note ? `\n\nEditor's instructions for this job: ${note}` : "");
   const user = `Translate from ${LOCALE_INFO[from].name} to ${LOCALE_INFO[to].name}.\n\n${JSON.stringify({ segments: segs })}`;
   return ask(ai, client, log, system, user);
 }
@@ -124,7 +125,7 @@ const SHORTEN =
 
 /** Asks the model to rewrite over-long translations within their limit. */
 function shorten(ai: TextAi, client: Anthropic | null, log: Log, to: Locale, segs: Seg[]) {
-  return ask(ai, client, log, SHORTEN, `Language: ${LOCALE_INFO[to].name}.\n\n${JSON.stringify({ segments: segs })}`);
+  return ask(ai, client, log, SHORTEN + persianRules(to, "shorten", ai.writing), `Language: ${LOCALE_INFO[to].name}.\n\n${JSON.stringify({ segments: segs })}`);
 }
 
 async function ask(ai: TextAi, client: Anthropic | null, log: Log, system: string, user: string) {

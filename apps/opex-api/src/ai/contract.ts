@@ -23,6 +23,7 @@ const Status = z.object({
 const Masked = z.object({
   text: z.object({ provider: z.string(), apiKey: z.string().nullable(), model: z.string() }),
   image: z.object({ provider: z.string(), apiKey: z.string().nullable(), model: z.string() }),
+  writing: z.object({ persian: z.boolean().describe("The persian-writing rules are added to Persian AI text."), notes: z.string() }),
 });
 
 export const AI = {
