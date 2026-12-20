@@ -21,7 +21,7 @@ function* markdown(dir) {
 }
 let links = 0;
 for (const file of markdown(root)) {
-  const text = readFileSync(file, "utf8").replace(/```[\s\S]*?```/g, "");
+  const text = readFileSync(file, "utf8").replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, ""); // code is not a link
   for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     const href = m[1];
     if (/^(https?:|mailto:|tel:|#|\/)/.test(href)) continue;

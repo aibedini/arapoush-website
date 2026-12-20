@@ -75,6 +75,22 @@ API in `apps/opex-api/src/ai/` (contracts in `ai/contract.ts`). Nothing is saved
 - Status for the editor: `GET /v1/manage/ai/status`. Audit: `ai.settings`, `blog.ai.suggest`,
   `blog.ai.draft`, `blog.ai.cover`.
 
+## Persian writing rules
+
+Whenever the AI writes or translates **into Persian** (blog drafts, SEO suggestions, translation and
+the shortening of over-long translations), the system prompt gets a condensed copy of the
+[persian-writing](https://github.com/ali2000hos/persian-writing) guide (MIT): natural prose instead
+of «می‌باشد» and the usual AI phrases, no em dashes, one point of view, no invented facts,
+نیم‌فاصله, Persian ی/ک, Persian digits and punctuation, and the register that fits the text (website
+copy formal-but-human, articles semi-formal). English and Turkish output is unchanged.
+
+- Rules: `apps/opex-api/src/ai/persianWriting.ts`. The full guide (with `fa_lint.py` and
+  `persian_cleanup.py`) is vendored in `.claude/skills/persian-writing/` (see its `SOURCE.md`), so
+  Claude Code sessions in this repo use it too.
+- Switch: Console → هوش مصنوعی → «قواعد فارسی‌نویسی» (on by default), stored as `writing.persian`
+  in the `ai` settings. «قواعد اضافه‌ی آراپوش» (`writing.notes`, up to 2,000 characters) are added
+  after the guide and win over it, for example a house spelling such as «تیوپ».
+
 Privacy: the text sent to the chosen service (article text, page text from links) leaves the
 server. Choose no service if that is not acceptable.
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Deps } from "../app.ts";
 import { inquiryKeys } from "../inquiries/crypto.ts";
+import type { WritingSettings } from "./persianWriting.ts";
 
 /**
  * AI services the console uses (translation, article drafting, keyword suggestions, cover images).
@@ -30,10 +31,17 @@ const Key = z.string().max(400).nullable().default(null).describe("Stored encryp
 export const AiConfig = z.strictObject({
   text: z.strictObject({ provider: z.enum(TEXT_PROVIDERS).default("none"), apiKey: Key, model: z.string().max(100).default("") }).default({ provider: "none", apiKey: null, model: "" }),
   image: z.strictObject({ provider: z.enum(IMAGE_PROVIDERS).default("none"), apiKey: Key, model: z.string().max(100).default("") }).default({ provider: "none", apiKey: null, model: "" }),
+  writing: z
+    .strictObject({
+      persian: z.boolean().default(true).describe("Add the persian-writing guide's rules whenever the AI writes or translates into Persian."),
+      notes: z.string().max(2000).default("").describe("Extra house rules for Persian text (they win over the guide)."),
+    })
+    .default({ persian: true, notes: "" })
+    .describe("Writing rules for AI text (github.com/ali2000hos/persian-writing)."),
 });
 export type AiConfigT = z.infer<typeof AiConfig>;
 
-export type TextAi = { provider: TextProvider; apiKey: string; model: string; source: "settings" | "env" };
+export type TextAi = { provider: TextProvider; apiKey: string; model: string; source: "settings" | "env"; writing?: WritingSettings };
 export type ImageAi = { provider: "openai"; apiKey: string; model: string };
 export type Ai = { text: TextAi | null; image: ImageAi | null };
 
@@ -60,7 +68,7 @@ function open(deps: Deps, v: string | null): string | null {
 export async function loadAiConfig(deps: Deps) {
   const c = await row(deps);
   return {
-    config: { text: { ...c.text, apiKey: c.text.apiKey ? MASK : null }, image: { ...c.image, apiKey: c.image.apiKey ? MASK : null } },
+    config: { text: { ...c.text, apiKey: c.text.apiKey ? MASK : null }, image: { ...c.image, apiKey: c.image.apiKey ? MASK : null }, writing: c.writing },
     env: { anthropicKey: !!deps.config.ANTHROPIC_API_KEY },
   };
 }
@@ -78,13 +86,14 @@ export async function saveAiConfig(deps: Deps, next: AiConfigT, by: string) {
   const stored: AiConfigT = {
     text: { ...next.text, apiKey: seal(next.text.apiKey, cur.text.apiKey) },
     image: { ...next.image, apiKey: seal(next.image.apiKey, cur.image.apiKey) },
+    writing: { persian: next.writing.persian, notes: next.writing.notes.trim() },
   };
   await deps.db.q(
     `INSERT INTO site_settings (tenant_id, section, data, updated_by) VALUES ($1,'ai',$2::jsonb,$3)
      ON CONFLICT (tenant_id, section) DO UPDATE SET data = EXCLUDED.data, updated_by = EXCLUDED.updated_by, updated_at = clock_timestamp()`,
     [deps.config.TENANT, JSON.stringify(stored), by],
   );
-  return { text: { ...stored.text, apiKey: stored.text.apiKey ? MASK : null }, image: { ...stored.image, apiKey: stored.image.apiKey ? MASK : null } };
+  return { text: { ...stored.text, apiKey: stored.text.apiKey ? MASK : null }, image: { ...stored.image, apiKey: stored.image.apiKey ? MASK : null }, writing: stored.writing };
 }
 
 /** The stored key of a part, when that part is set to `provider` (for listing models before a save). */
@@ -101,8 +110,8 @@ export async function resolveAi(deps: Deps): Promise<Ai> {
   const c = await row(deps);
   let text: TextAi | null = null;
   const key = open(deps, c.text.apiKey);
-  if (c.text.provider !== "none" && key) text = { provider: c.text.provider, apiKey: key, model: currentModel(c.text.provider, c.text.model), source: "settings" };
-  else if (deps.config.ANTHROPIC_API_KEY) text = { provider: "anthropic", apiKey: deps.config.ANTHROPIC_API_KEY, model: DEFAULT_MODEL.anthropic, source: "env" };
+  if (c.text.provider !== "none" && key) text = { provider: c.text.provider, apiKey: key, model: currentModel(c.text.provider, c.text.model), source: "settings", writing: c.writing };
+  else if (deps.config.ANTHROPIC_API_KEY) text = { provider: "anthropic", apiKey: deps.config.ANTHROPIC_API_KEY, model: DEFAULT_MODEL.anthropic, source: "env", writing: c.writing };
   const imageKey = open(deps, c.image.apiKey);
   const image: ImageAi | null = c.image.provider === "openai" && imageKey ? { provider: "openai", apiKey: imageKey, model: c.image.model || DEFAULT_MODEL["openai-image"] } : null;
   return { text, image };

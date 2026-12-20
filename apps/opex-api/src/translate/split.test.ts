@@ -86,6 +86,15 @@ test("translation: long paragraphs go in parts, over-long excerpts are shortened
     assert.equal(body.match(/Sentence 79 /g)?.length, 2);
     assert.ok(asked.some((a) => a.keys.some((k) => k.startsWith("body.p1.text~part"))), "the long paragraph went in parts");
     assert.ok(![...en.keys()].some((k) => k.includes("~part")), "parts never reach the content");
+    assert.ok(!asked.some((a) => a.system.includes("Persian writing rules")), "English targets get no Persian rules");
+
+    // Into Persian, translating and shortening follow the persian-writing rules.
+    asked.length = 0;
+    await engine.translate(deepseek, log, { from: "en", targets: [{ to: "fa", segments: [{ key: "stubborn", text: "One. Two two two. Three three three three.", max: 30 }] }] });
+    assert.ok(asked.length >= 2 && asked.every((a) => a.system.includes("Persian writing rules")));
+    asked.length = 0;
+    await engine.translate({ ...deepseek, writing: { persian: false, notes: "" } }, log, { from: "en", targets: [{ to: "fa", segments: [{ key: "a", text: "Hello." }] }] });
+    assert.ok(!asked.some((a) => a.system.includes("Persian writing rules")), "switched off in the settings");
   } finally {
     engines.json = real;
   }

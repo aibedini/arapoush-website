@@ -6,7 +6,8 @@ import { can, useAction, useApi, useMe } from "@/lib/hooks";
 import { ErrorNote, Loading, PageHead } from "@/components/ui";
 
 type Part = { provider: string; apiKey: string | null; model: string };
-type Settings = { config: { text: Part; image: Part }; env: { anthropicKey: boolean } };
+type Writing = { persian: boolean; notes: string };
+type Settings = { config: { text: Part; image: Part; writing: Writing }; env: { anthropicKey: boolean } };
 type Model = { id: string; name: string; contextWindow: number | null; maxOutput: number | null; vision: boolean; thinking: boolean };
 type Test = { ok: boolean; provider: string | null; model: string | null; error: string | null };
 
@@ -96,18 +97,20 @@ function ModelPicker({ source, apiKey, value, fallback, onChange, disabled }: { 
   );
 }
 
-/** AI services for translation, article drafting, keyword suggestions and cover images. */
+/** AI services for translation, article drafting, keyword suggestions and cover images, and the Persian writing rules. */
 export default function AiSettingsPage() {
   const me = useMe();
   const s = useApi<Settings>("/v1/manage/ai/settings");
   const act = useAction();
   const [text, setText] = useState<Part | null>(null);
   const [image, setImage] = useState<Part | null>(null);
+  const [writing, setWriting] = useState<Writing>({ persian: true, notes: "" });
   const [test, setTest] = useState<Test | null>(null);
   useEffect(() => {
     if (!s.data) return;
     setText(s.data.config.text);
     setImage(s.data.config.image);
+    setWriting(s.data.config.writing ?? { persian: true, notes: "" });
   }, [s.data]);
   const write = can(me, "settings.write");
 
@@ -115,7 +118,7 @@ export default function AiSettingsPage() {
   if (!s.data || !text || !image) return <Loading />;
   const save = () =>
     act.run(async () => {
-      await api("/v1/manage/ai/settings", { method: "PUT", body: { text, image } });
+      await api("/v1/manage/ai/settings", { method: "PUT", body: { text, image, writing } });
       setTest(null);
       s.reload();
     }, "ذخیره شد. ابزارهای هوش مصنوعی در ویرایشگر مجله و صفحهٔ ترجمه فعال شدند.");
@@ -188,6 +191,31 @@ export default function AiSettingsPage() {
                 <ModelPicker source="openai-image" apiKey={image.apiKey} value={image.model} fallback="gpt-image-1" disabled={!write} onChange={(model) => setImage({ ...image, model })} />
               </>
             )}
+          </div>
+        </fieldset>
+
+        <fieldset disabled={!write} className="card" style={{ padding: 0, margin: 0 }}>
+          <legend className="sr-only">قواعد فارسی‌نویسی</legend>
+          <div className="card-head">
+            <h2>قواعد فارسی‌نویسی</h2>
+          </div>
+          <div className="card-body stack">
+            <label className="check">
+              <input type="checkbox" checked={writing.persian} onChange={(e) => setWriting({ ...writing, persian: e.target.checked })} />
+              <span>متن فارسی هوش مصنوعی بر اساس راهنمای فارسی‌نویسی نوشته شود</span>
+            </label>
+            <p className="small muted">
+              وقتی روشن است، در نوشتن مقاله، پیشنهاد سئو و ترجمه به فارسی این قواعد به هوش مصنوعی داده می‌شود: نثر طبیعی به‌جای «می‌باشد» و عبارت‌های کلیشه‌ای، بدون خط تیره‌ی بلند، نیم‌فاصله، «ی» و «ک» فارسی، عدد فارسی و «گیومه». منبع:{" "}
+              <a href="https://github.com/ali2000hos/persian-writing" target="_blank" rel="noreferrer" dir="ltr">
+                persian-writing
+              </a>
+              . ترجمه به انگلیسی و ترکی تغییری نمی‌کند.
+            </p>
+            <label className="f">
+              <span>قواعد اضافه‌ی آراپوش (اختیاری)</span>
+              <textarea rows={3} maxLength={2000} value={writing.notes} placeholder="مثلاً: همیشه «تیوپ» بنویس، نه «تیوب»." onChange={(e) => setWriting({ ...writing, notes: e.target.value })} />
+            </label>
+            <p className="small muted">این قواعد بر قواعد راهنما مقدم‌اند.</p>
           </div>
         </fieldset>
 

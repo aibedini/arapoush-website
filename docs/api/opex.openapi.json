@@ -5007,11 +5007,29 @@
                             "model"
                           ],
                           "additionalProperties": false
+                        },
+                        "writing": {
+                          "type": "object",
+                          "properties": {
+                            "persian": {
+                              "type": "boolean",
+                              "description": "The persian-writing rules are added to Persian AI text."
+                            },
+                            "notes": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "persian",
+                            "notes"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "text",
-                        "image"
+                        "image",
+                        "writing"
                       ],
                       "additionalProperties": false
                     },
@@ -5182,6 +5200,28 @@
                       }
                     },
                     "additionalProperties": false
+                  },
+                  "writing": {
+                    "default": {
+                      "persian": true,
+                      "notes": ""
+                    },
+                    "description": "Writing rules for AI text (github.com/ali2000hos/persian-writing).",
+                    "type": "object",
+                    "properties": {
+                      "persian": {
+                        "default": true,
+                        "description": "Add the persian-writing guide's rules whenever the AI writes or translates into Persian.",
+                        "type": "boolean"
+                      },
+                      "notes": {
+                        "default": "",
+                        "description": "Extra house rules for Persian text (they win over the guide).",
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false
@@ -5242,11 +5282,29 @@
                         "model"
                       ],
                       "additionalProperties": false
+                    },
+                    "writing": {
+                      "type": "object",
+                      "properties": {
+                        "persian": {
+                          "type": "boolean",
+                          "description": "The persian-writing rules are added to Persian AI text."
+                        },
+                        "notes": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "persian",
+                        "notes"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "text",
-                    "image"
+                    "image",
+                    "writing"
                   ],
                   "additionalProperties": false
                 }
